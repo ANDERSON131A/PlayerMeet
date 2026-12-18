@@ -1,0 +1,6 @@
+PASS L1 Base36 endpoints, leading zeros, 1000 distinct pending codes, lowercase, invalid input
+PASS L2 single native copy action, exact /link XXXXX, previous code invalidated
+PASS L3 clipboard paste through MESSAGE_CREATE, identity verified, no MC echo or cross-path replay
+PASS L4 native slash option accepts lowercase
+PASS L5 history ignored, configured TTL, full pasted slash option
+RESULT: 5 clipboard and link groups passed

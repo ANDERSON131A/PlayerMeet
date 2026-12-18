@@ -68,7 +68,7 @@ final class DiscordTransport implements Transport {
         boolean own=mine(m);String owner=own?"core":bool(author,"bot")||!str(m,"webhook_id").isEmpty()?"foreign":"human";
         var ref=new Ref(Settings.ep(channel),id);
         if(own)putBounded(webhooks,ref,!str(m,"webhook_id").isEmpty());
-        return new Message(ref,new Content(str(author,"username"),"","",List.of(Part.text(str(m,"content"))),Format.PLAIN,List.of(),false),owner,1);
+        return new Message(ref,new Content(str(author,"username"),"","",List.of(Part.text(BridgeService.linkText(str(m,"content"))?"[link]":str(m,"content"))),Format.PLAIN,List.of(),false),owner,1);
     }
     Message observed(Map<String,Object> m){
         var message=decode(m);String ep=message.ref().endpoint();

@@ -67,7 +67,7 @@ SAMPLE virtualHour=12 Counts[pending=0, jobs=1, managed=3, dedup=2160, profiles=
 SAMPLE virtualHour=18 Counts[pending=0, jobs=1, managed=3, dedup=3240, profiles=0, trace=2, blocked=0] panel=m-1 history=m-3
 SAMPLE virtualHour=24 Counts[pending=0, jobs=1, managed=3, dedup=4320, profiles=0, trace=2, blocked=0] panel=m-1 history=m-3
 PASS S01 24 virtual hours, 4320 input calls, 12 disconnect/reconnect cycles, 24 codec restarts; chat=1440, one history, one panel, zero alerts
-MEASURE highPending=2 highJobs=2 maxCheckpointBytes=261243 elapsedMs=938
+MEASURE highPending=2 highJobs=2 maxCheckpointBytes=261243 elapsedMs=588
 RESULT: 1 virtual soak group passed
 PASS A01 independent destination completion while first held; FIFO on same destination
 PASS A02 write-ahead uncertainty survives unrelated checkpoint, restart does not resend unknown create
@@ -105,15 +105,15 @@ RESULT: 16 adapter tests passed
 PASS W01 actual concurrent HTTP: fast destination confirmed before held slow response; per-destination FIFO
 RESULT: 1 concurrent HTTP group passed
 PASS C01 real JVM halt(77) after external side effect: checkpoint recovered, no duplicate, lock released
-PASS C02 200 actual atomic checkpoint deliveries: elapsed_ms=738 checkpoint_bytes=9034
+PASS C02 200 actual atomic checkpoint deliveries: elapsed_ms=476 checkpoint_bytes=9034
 RESULT: 2 subprocess/filesystem groups passed
-Dec 19, 2026 12:11:31 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:01 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: Bridge not configured · 請設定 bridge.properties 的 Token、guild、chat，再執行 /playermeet reload
-Dec 19, 2026 12:11:32 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:01 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:32 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:01 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 已載入設定，正在連線
-Dec 19, 2026 12:11:32 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
+Dec 19, 2026 12:19:01 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
 WARNING: PlayerMeet Webhook · off (discord.webhook.enabled=false)
 PASS P01 onEnable missing settings / configured startup and listener registration
 PASS P02 command permissions and status
@@ -127,9 +127,9 @@ DISCORD chat count=4
   100000000000000008 小明: 看這張圖
   100000000000000009 PlayerMeet: Luna lava
 DISCORD events count=1
-  100000000000000006 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
+  100000000000000005 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
 DISCORD alerts count=3
-  100000000000000005 PlayerMeet: Steve died
+  100000000000000006 PlayerMeet: Steve died
   100000000000000007 PlayerMeet: Alex fell
   100000000000000010 PlayerMeet: Luna lava
 DISCORD rank count=0
@@ -157,23 +157,25 @@ DISCORD chat count=6
   100000000000000011 PlayerMeet: [Alice] <@444444444444444444> hi from MC
   100000000000000018 PlayerMeet: [小明] linked message
 DISCORD events count=1
-  100000000000000006 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
+  100000000000000005 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
 DISCORD alerts count=0
 DISCORD rank count=1
   100000000000000028 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=7
-  PlayerMeet  ›  Discord /link code:[fixture-redacted]（請勿分享給其他人）
+  丨 Discord 綁定 丨↣ [ /link [fixture-redacted] ]  點擊複製 · 30 秒內有效
+  CLICK [ /link [fixture-redacted] ] => copy_to_clipboard "/link [fixture-redacted]"
 PAPER Bob inbox=3
-  PlayerMeet  ›  Discord /link code:[fixture-redacted]（請勿分享給其他人）
+  丨 Discord 綁定 丨↣ [ /link [fixture-redacted] ]  點擊複製 · 30 秒內有效
+  CLICK [ /link [fixture-redacted] ] => copy_to_clipboard "/link [fixture-redacted]"
 PAPER Hidden inbox=0
 PASS P12 gateway offline / reconnect drains queue
 PASS P13 actual HTTP 429 retry through plugin
 PASS P14 HTTP 403 rejection and continued service
-Dec 19, 2026 12:11:33 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:03 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:33 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:03 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 已載入設定，正在連線
-Dec 19, 2026 12:11:33 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
+Dec 19, 2026 12:19:03 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
 WARNING: PlayerMeet Webhook · off (discord.webhook.enabled=false)
 PASS P15 disable cleanup, restart persisted link, unlink
 === SAMPLE t=160000ms status=disabled/not configured scheduler=0 ===
@@ -190,18 +192,19 @@ DISCORD chat count=11
   100000000000000032 PlayerMeet: [小明] after restart
   100000000000000033 PlayerMeet: [Alice] unlinked
 DISCORD events count=1
-  100000000000000006 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
+  100000000000000005 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
 DISCORD alerts count=0
 DISCORD rank count=1
   100000000000000028 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=8
   PlayerMeet  ›  已解除綁定
 PAPER Bob inbox=3
-  PlayerMeet  ›  Discord /link code:[fixture-redacted]（請勿分享給其他人）
+  丨 Discord 綁定 丨↣ [ /link [fixture-redacted] ]  點擊複製 · 30 秒內有效
+  CLICK [ /link [fixture-redacted] ] => copy_to_clipboard "/link [fixture-redacted]"
 PAPER Hidden inbox=0
-Dec 19, 2026 12:11:34 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:04 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:34 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:04 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 已載入設定，正在連線
 === SAMPLE t=0ms status=ready | webhook=manual | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready scheduler=2 ===
 DISCORD chat count=1
@@ -210,29 +213,30 @@ DISCORD events count=0
 DISCORD alerts count=0
 DISCORD rank count=0
 PAPER Alice inbox=1
-  PlayerMeet  ›  Discord /link code:[fixture-redacted]（請勿分享給其他人）
+  丨 Discord 綁定 丨↣ [ /link [fixture-redacted] ]  點擊複製 · 30 秒內有效
+  CLICK [ /link [fixture-redacted] ] => copy_to_clipboard "/link [fixture-redacted]"
 PAPER Bob inbox=0
 PAPER Hidden inbox=0
 PASS P16 actual HTTP webhook auth/linked nickname+avatar/create/edit
-Dec 19, 2026 12:11:35 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:04 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:35 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:04 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 已載入設定，正在連線
-Dec 19, 2026 12:11:35 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
+Dec 19, 2026 12:19:04 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
 WARNING: PlayerMeet Webhook · off (discord.webhook.enabled=false)
-Dec 19, 2026 12:11:35 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:05 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:35 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:05 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 已載入設定，正在連線
-Dec 19, 2026 12:11:35 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
+Dec 19, 2026 12:19:05 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
 WARNING: PlayerMeet Webhook · off (discord.webhook.enabled=false)
 === SAMPLE t=244000ms status=ready | webhook=off (discord.webhook.enabled=false) | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000011 recovered=0 failures=0 scheduler=2 ===
 DISCORD chat count=3
-  100000000000000007 PlayerMeet: before process restart
+  100000000000000008 PlayerMeet: before process restart
   100000000000000010 PlayerMeet: [Alice] durable queued while offline
   100000000000000011 PlayerMeet: after restart
 DISCORD events count=1
-  100000000000000009 PlayerMeet: ``` | before process restart | after restart | ```
+  100000000000000007 PlayerMeet: ``` | before process restart | after restart | ```
 DISCORD alerts count=0
 DISCORD rank count=1
   100000000000000006 PlayerMeet: ``` | 1. Bob: 9000.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
@@ -242,11 +246,11 @@ PAPER Bob inbox=1
   你沒有權限執行這個指令
 PAPER Hidden inbox=0
 PASS P17 actual checkpoint file / plugin instance restart: TTL, history, queued chat, panel same id, admin recovery
-Dec 19, 2026 12:11:36 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:06 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:36 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:06 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 已載入設定，正在連線
-Dec 19, 2026 12:11:36 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
+Dec 19, 2026 12:19:06 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
 WARNING: PlayerMeet Webhook · off (discord.webhook.enabled=false)
 === SAMPLE t=22000ms status=resumed | webhook=off (discord.webhook.enabled=false) | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000005 recovered=0 failures=0 scheduler=2 ===
 DISCORD chat count=3
@@ -263,11 +267,11 @@ PAPER Bob inbox=1
   你沒有權限執行這個指令
 PAPER Hidden inbox=0
 PASS P18 policy rollback, offline refusal, command reconciliation, custom provider and panel controls
-Dec 19, 2026 12:11:37 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:07 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:37 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:07 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 已載入設定，正在連線
-Dec 19, 2026 12:11:37 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
+Dec 19, 2026 12:19:07 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
 WARNING: PlayerMeet Webhook · off (discord.webhook.enabled=false)
 === SAMPLE t=0ms status=resumed | webhook=off (discord.webhook.enabled=false) | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000007 recovered=2 failures=0 scheduler=2 ===
 DISCORD chat count=5
@@ -289,41 +293,41 @@ PAPER Bob inbox=3
   CLICK  [house.png] => open_url "https://cdn.discordapp.com/attachments/123/456/house.png?sig=fixture"
 PAPER Hidden inbox=0
 PASS P19 startup baseline, name tag, permission gated completion, reconnect history, late Gateway dedup
-Dec 19, 2026 12:11:38 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:08 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:38 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:08 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 已載入設定，正在連線
-Dec 19, 2026 12:11:38 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
+Dec 19, 2026 12:19:08 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
 WARNING: PlayerMeet Webhook · off (discord.webhook.enabled=false)
 PASS P20 persistent cursor restart, HTTP 403 isolation, manual recovery retries
-Dec 19, 2026 12:11:38 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:08 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 正在確認 Discord 聊天頻道…
-Dec 19, 2026 12:11:39 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:09 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:39 AM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
+Dec 19, 2026 12:19:09 AM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
 INFO: 已載入設定，正在連線，請用 /playermeet status 確認
-Dec 19, 2026 12:11:39 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:09 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 正在確認 Discord 聊天頻道…
-Dec 19, 2026 12:11:39 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:09 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:39 AM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
+Dec 19, 2026 12:19:09 AM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
 INFO: 已載入設定，正在連線，請用 /playermeet status 確認
 PASS P21 token-only guild/chat discovery, webhook ownership, creation, reuse and codeblock
 PASS P22 clickable help, command permissions, root, prefix and live panel completion
-Dec 19, 2026 12:11:40 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:10 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 正在確認 Discord 聊天頻道…
-Dec 19, 2026 12:11:40 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:10 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:40 AM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
+Dec 19, 2026 12:19:10 AM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
 INFO: 已載入設定，正在連線，請用 /playermeet status 確認
-Dec 19, 2026 12:11:40 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
+Dec 19, 2026 12:19:10 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
 WARNING: PlayerMeet Webhook · bot fallback · list HTTP 403 code=0 請檢查此頻道的管理 Webhook 權限 · 30 秒後重試，或使用 /playermeet reload
 PASS P23 configured chat resolves guild, permission fallback and repair
-Dec 19, 2026 12:11:40 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:10 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 正在確認 Discord 聊天頻道…
-Dec 19, 2026 12:11:40 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:10 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:40 AM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
+Dec 19, 2026 12:19:10 AM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
 INFO: 已載入設定，正在連線，請用 /playermeet status 確認
 PASS P24 online list and custom exact-match replies
 PASS P25 multi-guild discovery fails closed
@@ -339,7 +343,7 @@ PASS H03 gap > 500 rejected without cursor advance
 PASS H04 wrong scope, wrong guild, malformed cursor rejected
 PASS H05 ambiguous name fails closed, exact username/ID resolves
 RESULT: 5 history and mention groups passed
-Dec 19, 2026 12:11:48 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:16 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: Bridge not configured · 請設定 config.yml 的 discord.token，再執行 /playermeet reload
 PASS CLI01 packaged command metadata [bridge, playermeet, discord] • /<command> help
 bob > /bridge => PlayerMeet  ·  跨服聊天 |   /bridge link  取得 Discord 綁定碼 |   /bridge unlink  解除帳號綁定 |   /bridge tag  <暱稱> <訊息>　按 Tab 選人 |   /bridge say  <Discord ID> <訊息>
@@ -367,7 +371,7 @@ console > /bridge reload => 設定載入失敗，請檢查 config.yml、messages
 alice > /playermeet reload => 正在確認 Discord 聊天頻道…
 alice > /playermeet reload => 正在確認 Discord 頻道，請稍後使用 /playermeet status
 console > /bridge reload => 正在確認 Discord 聊天頻道…
-Dec 19, 2026 12:11:49 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:17 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
 alice > /discord status => ready | webhook=managed | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready
 PASS CLI04 bad YAML, discovery failure, retry and activation without restart
@@ -382,35 +386,53 @@ bob > /discord status => 第二版
 alice > /playermeet panel refresh <TAB> => [wealth]
 PASS CLI05 live config, templates, rollback, restart notice, no duplicate listeners or timers
 RESULT: 5 CLI command groups passed
-Dec 19, 2026 12:11:51 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:19 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 正在確認 Discord 聊天頻道…
-Dec 19, 2026 12:11:51 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:20 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:51 AM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
+Dec 19, 2026 12:19:20 AM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
 INFO: 已載入設定，正在連線，請用 /playermeet status 確認
 PASS S1 MC 丨 小明 丨↣ hi | author #6283A0 clickable, text #FFFFFF
 PASS S2 Discord webhook username=[一般玩家]POTOCO76 content=hi avatar=MC
 PASS S3 Discord webhook username=小明 content=hi avatar=Discord
 PASS S4 previous defaults, literal user text, filename preserved
-Dec 19, 2026 12:11:52 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:21 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:52 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:21 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 已載入設定，正在連線
-Dec 19, 2026 12:11:53 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:22 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:53 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:22 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 已載入設定，正在連線
 PASS S5 legacy properties, application ownership, restart reuse
-Dec 19, 2026 12:11:53 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+Dec 19, 2026 12:19:22 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
 INFO: 正在確認 Discord 聊天頻道…
-Dec 19, 2026 12:11:53 AM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 19, 2026 12:19:23 AM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 19, 2026 12:11:53 AM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
+Dec 19, 2026 12:19:23 AM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
 INFO: 已載入設定，正在連線，請用 /playermeet status 確認
-Dec 19, 2026 12:11:53 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
+Dec 19, 2026 12:19:23 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
 WARNING: PlayerMeet Webhook · bot fallback · list HTTP 403 code=0 請檢查此頻道的管理 Webhook 權限 · 30 秒後重試，或使用 /playermeet reload
 PASS S6 precise list HTTP 403, reload repairs without waiting, confirmed webhook
-Dec 19, 2026 12:11:54 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
+Dec 19, 2026 12:19:23 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
 WARNING: PlayerMeet Webhook · repair pending · execute HTTP 404
 PASS S7 deleted webhook: 404, auto-create and one confirmed delivery
 RESULT: 7 style and webhook groups passed
+PASS L1 Base36 endpoints, leading zeros, 1000 distinct pending codes, lowercase, invalid input
+Dec 19, 2026 12:19:24 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 正在確認 Discord 聊天頻道…
+Dec 19, 2026 12:19:25 AM one.ancraft.bridge.paper.BridgePlugin activate
+INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 19, 2026 12:19:25 AM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
+INFO: 已載入設定，正在連線，請用 /playermeet status 確認
+PASS L2 single native copy action, exact /link XXXXX, previous code invalidated
+PASS L3 clipboard paste through MESSAGE_CREATE, identity verified, no MC echo or cross-path replay
+PASS L4 native slash option accepts lowercase
+Dec 19, 2026 12:19:26 AM one.ancraft.bridge.paper.BridgePlugin activate
+INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 19, 2026 12:19:26 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 已載入設定，正在連線
+Dec 19, 2026 12:19:26 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
+WARNING: PlayerMeet Webhook · off (discord.webhook.enabled=false)
+PASS L5 history ignored, configured TTL, full pasted slash option
+RESULT: 5 clipboard and link groups passed

@@ -94,15 +94,25 @@ final class BridgeService implements AutoCloseable {
         }
     }
     void players(List<String> names){onlineNames=List.copyOf(names);online(names.size());}
+    private static final Pattern PASTE=Pattern.compile("(?i)^/link[ \t]+([a-z0-9]{5})$");
+    static boolean linkText(String input){return input.strip().matches("(?is)^/link(?:\\s.*)?$");}
     private boolean chatCommand(Map<String,Object> d,boolean live){
         String input=str(d,"content").strip(),mid=str(d,"id");
-        String answer=replies.get(input);
-        if(!listTrigger.isBlank()&&listTrigger.equalsIgnoreCase(input)){
+        boolean link=linkText(input);
+        String answer=link?"":replies.get(input);
+        if(!link&&!listTrigger.isBlank()&&listTrigger.equalsIgnoreCase(input)){
             var names=onlineNames;answer=listFormat.replace("{count}",Integer.toString(names.size())).replace("{players}",String.join("、",names));
         }
         if(answer==null)return false;
         if(!live||!responded.add(mid))return true;
         while(responded.size()>4096)responded.remove(responded.iterator().next());
+        if(link){
+            Matcher match=PASTE.matcher(input);
+            if(!match.matches())return true;
+            try{answer=bind(obj(d.get("author")),obj(d.get("member")),match.group(1));}
+            catch(IOException e){answer="綁定儲存失敗，請重新取得綁定碼。";}
+            if(answer.equals("Wait before retrying."))return true;
+        }
         String body=answer.length()>1900?answer.substring(0,1900)+"…":answer;
         pendingReplies.incrementAndGet();
         try{interactions.execute(()->{
@@ -175,7 +185,7 @@ final class BridgeService implements AutoCloseable {
             Map<String,Map<String,Object>> existing=new HashMap<>();
             for(Object item:arr(listed.body())){var m=obj(item);if(lng(m,"type")==1||!m.containsKey("type"))existing.put(str(m,"name"),m);}
             Map<String,Map<String,Object>> desired=new LinkedHashMap<>();
-            desired.put("link",map("name","link","description","PlayerMeet: link Minecraft account","type",1,"options",List.of(map("name","code","description","One-time code from /bridge link","type",3,"required",true))));
+            desired.put("link",map("name","link","description","PlayerMeet: link Minecraft account","type",1,"options",List.of(map("name","code","description","五位英數綁定碼，不分大小寫","type",3,"required",true))));
             for(Panel p:engine.configuration().panels())desired.put(p.command(),map("name",p.command(),"description","PlayerMeet panel: "+p.id(),"type",1));
             Set<String> known=new HashSet<>();boolean success=true;
             for(var old:existing.values())if(ourCommand(old))known.add(str(old,"name"));
@@ -212,7 +222,7 @@ final class BridgeService implements AutoCloseable {
     private Engine.Intake message(Map<String,Object> d,boolean live){
         String ch=str(d,"channel_id");if(!config.endpoints().contains(Settings.ep(ch))||!id(str(d,"id"))||!str(d,"guild_id").equals(config.guild()))return Engine.Intake.OBSERVED;
         var msg=transport.observed(d);if(transport.isTail(msg))engine.observe(msg);
-        var author=obj(d.get("author"));if(!ch.equals(config.chat())||!config.toMc()||transport.mine(d)||bool(author,"bot")||!str(d,"webhook_id").isBlank()||!str(d,"guild_id").equals(config.guild()))return Engine.Intake.OBSERVED;
+        var author=obj(d.get("author"));if(!ch.equals(config.chat())||(!config.toMc()&&!linkText(str(d,"content")))||transport.mine(d)||bool(author,"bot")||!str(d,"webhook_id").isBlank()||!str(d,"guild_id").equals(config.guild()))return Engine.Intake.OBSERVED;
         String id=str(author,"id");if(!id(id))return Engine.Intake.OBSERVED;
         engine.identity().profile(profile(author,obj(d.get("member"))));
         if(chatCommand(d,live))return Engine.Intake.OBSERVED;
@@ -250,7 +260,14 @@ final class BridgeService implements AutoCloseable {
         });
     }
     void event(String kind,String text){submit(()->{if(engine.accept(Event.text(UUID.randomUUID().toString(),Settings.MC,kind,"",text))==Engine.Intake.REJECTED)dropped.incrementAndGet();});}
-    void linkCode(String uuid,Consumer<String> response){if(!submit(()->response.accept("Discord /link code:"+links.issue("mc:"+uuid,clock.now(),config.linkTtl())+"（請勿分享給其他人）")))response.accept("Bridge busy");}
+    void linkCode(String uuid,BiConsumer<String,Long> success,Consumer<String> error){
+        if(!submit(()->{
+            if(links.links().containsKey("mc:"+uuid)){error.accept("已綁定 Discord。如需更換，請先解除綁定。");return;}
+            long ttl=config.linkTtl();
+            try{success.accept(links.issue("mc:"+uuid,clock.now(),ttl),ttl/1000);}
+            catch(IllegalStateException e){error.accept("綁定請求過多，請稍後再試");}
+        }))error.accept("系統忙碌，請稍後再試");
+    }
     void unlink(String uuid,Consumer<String> response){if(!submit(()->{try{String mc="mc:"+uuid;boolean done=links.unlink(mc);if(done)engine.identity().unlink(mc);response.accept(done?"已解除綁定":"尚未綁定");}catch(IOException e){response.accept("儲存失敗，未解除");}}))response.accept("Bridge busy");}
     private void interaction(Map<String,Object> d){
         if(!str(d,"guild_id").equals(config.guild()))return;
@@ -270,7 +287,8 @@ final class BridgeService implements AutoCloseable {
         });}catch(RejectedExecutionException ignored){}
     }
     private void reply(String token,String text){
-        try{rest.request("PATCH","webhooks/"+transport.ownId()+"/"+token+"/messages/@original",map("content",text,"allowed_mentions",map("parse",List.of())),false);}catch(Exception e){log.accept("Interaction reply failed");}
+        pendingReplies.incrementAndGet();
+        try{rest.request("PATCH","webhooks/"+transport.ownId()+"/"+token+"/messages/@original",map("content",text,"allowed_mentions",map("parse",List.of())),false);}catch(Exception e){log.accept("Interaction reply failed");}finally{pendingReplies.decrementAndGet();}
     }
     private static boolean guildManager(Map<String,Object> member){
         String bits=str(member,"permissions");
@@ -279,9 +297,14 @@ final class BridgeService implements AutoCloseable {
     private String handleCommand(String command,Map<String,Object> d)throws IOException{
         var member=obj(d.get("member"));var user=obj(member.get("user"));String id=str(user,"id");if(!id(id))return "Invalid user";
         if(!command.equals("link")){if(!config.panelAdmins().contains(id)&&!(config.panelAdmins().isEmpty()&&guildManager(member)))return "You are not authorized to create a public panel.";return engine.command(command,dc(id))?"Panel requested.":"Panel disabled."; }
+        var options=arr(obj(d.get("data")).get("options"));
+        String code=options.isEmpty()?"":str(obj(options.getFirst()),"value").strip();
+        Matcher pasted=PASTE.matcher(code);
+        return bind(user,member,pasted.matches()?pasted.group(1):code);
+    }
+    private String bind(Map<String,Object> user,Map<String,Object> member,String code)throws IOException{
+        String id=str(user,"id");
         long now=clock.now();if(now-linkAttempts.getOrDefault(id,0L)<3000)return "Wait before retrying.";linkAttempts.put(id,now);bound(linkAttempts);
-        var options=arr(obj(d.get("data")).get("options"));String code=options.isEmpty()?"":str(obj(options.getFirst()),"value");
-        if(!code.matches("[0-9]{8}"))return "Invalid or expired code.";
         var candidate=links.consume(code,now);if(candidate.isEmpty())return "Invalid or expired code.";
         String mc=candidate.get();if(!links.put(mc,dc(id)))return "An account is already linked. Unlink first.";
         if(!engine.identity().link(mc,dc(id),true)){links.unlink(mc);return "Link conflict";}

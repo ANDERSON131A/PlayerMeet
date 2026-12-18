@@ -1,0 +1,27 @@
+0.6.3-SNAPSHOT | 134 offline checks/groups | core run and final Paper rerun | no real client
+RESULT: 39 passed, 0 failed
+RESULT: 4 scenarios passed
+RESULT: 11 durability groups passed
+RESULT: 6 customization groups passed
+RESULT: 1 virtual soak group passed
+RESULT: 3 asynchronous mutation groups passed
+RESULT: 16 adapter tests passed
+RESULT: 1 concurrent HTTP group passed
+RESULT: 2 subprocess/filesystem groups passed
+RESULT: 25 Paper fixture integration groups passed
+RESULT: 4 Gateway wire tests passed
+RESULT: 5 history and mention groups passed
+RESULT: 5 CLI command groups passed
+RESULT: 7 style and webhook groups passed
+RESULT: 5 clipboard and link groups passed
+  丨 Discord 綁定 丨↣ [ /link [fixture-redacted] ]  點擊複製 · 30 秒內有效
+  CLICK [ /link [fixture-redacted] ] => copy_to_clipboard "/link [fixture-redacted]"
+PASS L1 Base36 endpoints, leading zeros, 1000 distinct pending codes, lowercase, invalid input
+PASS L2 single native copy action, exact /link XXXXX, previous code invalidated
+PASS L3 clipboard paste through MESSAGE_CREATE, identity verified, no MC echo or cross-path replay
+PASS L4 native slash option accepts lowercase
+PASS L5 history ignored, configured TTL, full pasted slash option
+RESULT: 5 clipboard and link groups passed
+PASS: 85 production classes, version 0.6.3-SNAPSHOT, copyToClipboard, no fixtures or test classes.
+SHA256: b436aff2882eac53e856161aa2d13b3216914bb694f67c253526638d98394866
+Not validated on real Paper.

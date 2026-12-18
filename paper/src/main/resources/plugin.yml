@@ -1,5 +1,5 @@
 name: PlayerMeet
-version: '0.6.2-SNAPSHOT'
+version: '0.6.3-SNAPSHOT'
 main: one.ancraft.bridge.paper.BridgePlugin
 api-version: '26.1'
 description: PlayerMeet connects Minecraft players and Discord communities.

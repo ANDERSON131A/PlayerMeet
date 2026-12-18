@@ -109,7 +109,7 @@ final class DebugWorld implements AutoCloseable {
         await(()->discord.reply(token)!=null);flush();return discord.reply(token);
     }
     String linkCode(String player){
-        var m=Pattern.compile("code:([0-9]{8})").matcher(paper.player(player).last());
+        var m=Pattern.compile("/link ([A-Z0-9]{5})\\b").matcher(paper.player(player).last());
         if(!m.find())throw new IllegalStateException("no link code in player's last message");return m.group(1);
     }
     List<Map<String,Object>> messages(String channel){return discord.snapshot(switch(channel){case "chat"->CHAT;case "events"->EVENTS;case "alerts"->ALERTS;case "rank"->RANK;default->channel;});}
@@ -117,17 +117,18 @@ final class DebugWorld implements AutoCloseable {
     String status(){return service==null?"disabled/not configured":service.status();}
     String visible(Component c){return PlainTextComponentSerializer.plainText().serialize(c);}
     long elapsed(){return clock.get()-epoch;}
+    private static String redact(String s){return s.replaceAll("(?i)/link [a-z0-9]{5}","/link [fixture-redacted]");}
     void snapshot(){
         System.out.println("=== SAMPLE t="+elapsed()+"ms status="+status()+" scheduler="+scheduled()+" ===");
         for(String name:List.of("chat","events","alerts","rank")){
             var ms=messages(name);System.out.println("DISCORD "+name+" count="+ms.size());
-            for(var m:ms)System.out.println("  "+str(m,"id")+" "+str(obj(m.get("author")),"username")+": "+str(m,"content").replace("\n"," | "));
+            for(var m:ms)System.out.println("  "+str(m,"id")+" "+str(obj(m.get("author")),"username")+": "+redact(str(m,"content")).replace("\n"," | "));
         }
         for(var p:List.of(paper.alice,paper.bob,paper.hidden)){
             System.out.println("PAPER "+p.name+" inbox="+p.messages.size());
             if(p.messages.isEmpty())continue;
-            Component c=p.messages.getLast();System.out.println("  "+visible(c).replaceAll("code:[0-9]{8}","code:[fixture-redacted]"));
-            for(var segment:c.fixtureSegments())if(segment.click()!=null)System.out.println("  CLICK "+segment.text()+" => "+segment.click().fixtureAction()+" "+Wire.json(segment.click().fixtureValue()));
+            Component c=p.messages.getLast();System.out.println("  "+redact(visible(c)));
+            for(var segment:c.fixtureSegments())if(segment.click()!=null)System.out.println("  CLICK "+redact(segment.text())+" => "+segment.click().fixtureAction()+" "+Wire.json(redact(segment.click().fixtureValue())));
         }
     }
     @Override public void close()throws IOException{

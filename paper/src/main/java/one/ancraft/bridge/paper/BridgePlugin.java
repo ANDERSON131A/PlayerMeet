@@ -128,6 +128,22 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         });
     }
     private String msg(String key,String fallback){return messages.getProperty(key,fallback);}
+    private void showLink(UUID id,String code,long seconds){
+        Bukkit.getScheduler().runTask(this,()->{
+            Player player=Bukkit.getPlayer(id);
+            if(player==null||!player.hasPermission("ancraftbridge.link"))return;
+            String command="/link "+code;
+            var white=net.kyori.adventure.text.format.TextColor.color(0xffffff);
+            var blue=net.kyori.adventure.text.format.TextColor.color(0x6283a0);
+            String ttl=seconds%60==0?(seconds/60)+" 分鐘":seconds+" 秒";
+            Component copy=Component.text("[ "+command+" ]",NamedTextColor.AQUA)
+                .clickEvent(ClickEvent.copyToClipboard(command))
+                .hoverEvent(HoverEvent.showText(Component.text(msg("command.link-hover","點擊複製整行指令，貼到 Discord"))));
+            player.sendMessage(Component.text("丨 ",white).append(Component.text("Discord 綁定",blue))
+                .append(Component.text(" 丨↣ ",white)).append(copy)
+                .append(Component.text("  "+msg("command.link-hint","點擊複製 · {ttl}內有效").replace("{ttl}",ttl),white)));
+        });
+    }
     private Consumer<String> feedback(UUID id){return message->Bukkit.getScheduler().runTask(this,()->{Player player=Bukkit.getPlayer(id);if(player!=null)player.sendMessage(Component.text("PlayerMeet  ›  ",NamedTextColor.AQUA).append(Component.text(message)));});}
     private static final Map<String,String> HELP=Map.ofEntries(
         Map.entry("help","顯示指令與用法"),Map.entry("link","取得 Discord 綁定碼"),
@@ -206,7 +222,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         if(!(sender instanceof Player player)){sender.sendMessage("In-game player required");return true;}
         String id=player.getUniqueId().toString();
         switch(args[0].toLowerCase(Locale.ROOT)){
-            case "link"->{if(player.hasPermission("ancraftbridge.link"))s.linkCode(id,feedback(player.getUniqueId()));else denied(sender);}
+            case "link"->{if(player.hasPermission("ancraftbridge.link"))s.linkCode(id,(code,ttl)->showLink(UUID.fromString(id),code,ttl),feedback(player.getUniqueId()));else denied(sender);}
             case "unlink"->{if(player.hasPermission("ancraftbridge.link"))s.unlink(id,feedback(player.getUniqueId()));else denied(sender);}
             case "say","tag"->{
                 if(!player.hasPermission("ancraftbridge.chat")){denied(sender);break;}

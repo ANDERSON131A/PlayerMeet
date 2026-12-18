@@ -1,6 +1,6 @@
 # PlayerMeet 需求與驗收清單
 
-2026-12-19 · paper 分支 · v0.6.2-SNAPSHOT
+2026-12-19 · paper 分支 · v0.6.3-SNAPSHOT
 
 **結論：可進入隔離測試服驗證，尚未達到正式服替換 DiscordSRV 的條件。**
 
@@ -10,7 +10,7 @@
 
 - [x] U01　獨立 Java 核心。核心可單獨編譯，無 Paper、Discord SDK 或平台連線依賴。外殼負責事件及輸出。T01、T31。
 - [x] U02　SITL、可重播回歸與瞬間抽樣。含故障、重啟、虛擬時間、壓力測試與可見訊息紀錄。T02、T30、T32、S01。
-- [x] U03　帳號綁定後使用 Discord 暱稱、頭像。一次性驗證碼、解除、重啟保存與未綁定回退均有測試。P09、P15、P16、A1。
+- [x] U03　帳號綁定後使用 Discord 暱稱、頭像。一次性驗證碼、解除、重啟保存與未綁定回退均有測試。P09、P15、P16、A1。五位 Base36、不分大小寫、點擊複製完整指令、原生斜線指令與指定頻道純文字貼上、歷史不執行見 L1–L5。
 - [x] U04　死亡與成就用程式碼區塊彙整，編輯相同訊息。固定歷史和聊天室自適應彙整可分開使用。P04、P21。
 - [x] U05　遊戲內點暱稱填入指定 Discord 使用者的提及草稿，輸入訊息後送出。按 Tab 可補已觀察過的名字或 ID。尚無全群即時搜尋。P05、P07、P19。
 - [x] U06　Discord 上傳附件在遊戲內只顯示可點擊檔名。純文字貼上的 URL 不在這項測試內。P05。
@@ -58,7 +58,7 @@
 
 ## 自檢紀錄
 
-- ./paper/build-offline.sh 回傳 0，共 129 項測試與情境組。含 25 組 Paper 模擬及 5 組 CLI。數量不等同功能數或覆蓋率。
-- 另跑 A1–A3，未併入 129 項。來源在 paper/debug/src/one/ancraft/bridge/paper/ExtraAudit.java。實測記錄在 paper/reports/requirements-audit.txt。
+- ./paper/build-offline.sh 回傳 0，共 134 項測試與情境組。含 25 組 Paper 模擬及 5 組 CLI。數量不等同功能數或覆蓋率。
+- 另跑 A1–A3，未併入 134 項。來源在 paper/debug/src/one/ancraft/bridge/paper/ExtraAudit.java。實測記錄在 paper/reports/requirements-audit.txt。
 - 重建 JAR 與交付候選 JAR 逐一比對封裝項目，內容零差異。沒有使用私人 Token。正式建置缺工具，未執行真實連線。
 - 重跑指令見 paper/debug/README.md。既有證據包含 paper/reports/command-smoke.txt、paper/reports/paper-fixture-tests.txt、reports/soak-tests.txt 和 docs/ACCEPTANCE.md。
