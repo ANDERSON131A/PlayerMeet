@@ -7,5 +7,6 @@
 | [001](001-core-first.md) | Accepted | 平台無關核心 + SITL 優先 |
 | [002](002-message-model.md) | Proposed | 語意訊息與生命週期、尾端聚合 |
 | [003](003-runtime.md) | Proposed | Port、序列化與不確定結果、工具鏈 |
+| [004](004-reference-runtime.md) | Accepted | Java 21、標準 JDK 工具、離線測試 |
 
 新增決策應列背景、方案、取捨、驗證方式。

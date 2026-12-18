@@ -1,0 +1,18 @@
+name: Core SITL
+on: [push, pull_request]
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-sitl
+          path: |
+            build/ancraft-bridge-core.jar
+            reports/*.txt

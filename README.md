@@ -2,7 +2,7 @@
 
 跨平台、事件驅動的社群訊息與互動核心。第一個預定交付是 Minecraft Paper × Discord 整合插件，但核心不知道這兩個平台的存在。以可自動回歸測試的 Software-in-the-Loop (SITL) 實現作為第一階段交付門檻，而非依靠人工開服測試。
 
-> 此分支是開發規劃基線，尚未包含核心實作、真實平台 Adapter 或已通過的實作測試。規劃完成不等於產品已完成。
+> 此分支（dev/core）是 Java 21 核心實作與 SITL 交付；原 plan 分支仍保留規劃基線。未包含真實平台 Adapter 或生產部署。
 
 ## 閱讀順序
 
@@ -40,4 +40,19 @@ cd ancraft-bridge-core
 git switch -c dev/core
 ```
 
-技術選型暫建議 Java 21 + Gradle Wrapper（利於後續 JVM 插件包裝），非使用者已指定條件。確認目標執行環境後以 ADR 定案。
+技術選型已由使用者確認 Java 21；因環境無 Gradle，採用 JDK 標準編譯／打包工具。詳見 ADR-004。
+
+## Java 核心運行
+
+```bash
+./build.sh
+```
+
+需要 Java 21（JDK 或包含 jdk.compiler、jdk.jartool 的 runtime image）。無外部依賴；不需要帳號、網路、伺服器或 Gradle。編譯產物為 `build/ancraft-bridge-core.jar`。測試報告在 reports/，示例設定檔和場景均可執行。
+
+```bash
+java -ea -cp build/classes:build/test-classes one.ancraft.bridge.sitl.ScenarioRunner examples/scenarios.json
+java -cp build/classes:build/test-classes one.ancraft.bridge.sitl.Demo
+```
+
+使用方式、實作範圍及剩餘限制見 [IMPLEMENTATION.md](docs/IMPLEMENTATION.md)。

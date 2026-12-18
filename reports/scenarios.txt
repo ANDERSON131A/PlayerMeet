@@ -1,0 +1,5 @@
+PASS scenario T15-T16-adaptive-boundary (8 steps)
+PASS scenario T12-T13-T23-ttl-and-restart (6 steps)
+PASS scenario T10-T11-fixed-panel (8 steps)
+PASS scenario T25-unknown-after-remote-commit (4 steps)
+RESULT: 4 scenarios passed

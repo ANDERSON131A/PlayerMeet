@@ -1,0 +1,40 @@
+PASS T01 arbitrary namespace
+PASS T02 deterministic replay
+PASS T03 linked name/avatar
+PASS T04 fallback and unlink
+PASS T05 fixed append and rolling window
+PASS T06 Unicode size/codefence/day rotation
+PASS T07 mention stable target
+PASS T08 revoked expired broadcast throttled
+PASS T09 filename semantic link and fallback
+PASS T10 same panel ref
+PASS T11 no-op stale partial ties
+PASS T12 TTL exact
+PASS T13 restart across TTL
+PASS T14 reject invalid reload and disable
+PASS T15 adaptive last responder
+PASS T16 human boundary
+PASS T17 foreign bot and cap
+PASS T18 old edits not tail / own echo
+PASS T19 reconnect resync
+PASS T20 debounce human split
+PASS T21 edit race
+PASS T22 deleted boundary not reopen
+PASS T23 fanout TTL independent
+PASS T24 fault retry/forbidden/not found
+PASS T25 unknown remote commit reconcile
+PASS T26 dedup own echo trace
+PASS T27 scope and panel auth
+PASS T28 isolated destinations
+PASS T29 missing panel stop/recreate
+PASS T30 pending restart identity
+PASS T31 offline-only ports
+PASS T32 model based seed 742
+PASS T33 capabilities reject
+PASS T34 bounded queue
+PASS T35 uniqueness verification
+PASS T36 no fixed time boundary
+PASS JSON config sample loads
+PASS JSON malformed duplicate unknown fields
+PASS stress 10000 events
+RESULT: 39 passed, 0 failed

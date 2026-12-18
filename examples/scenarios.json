@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "Illustrative fixtures; runner and exact schema are not implemented yet.",
+  "note": "Executable SITL fixtures on dev/core.",
   "scenarios": [
     {
       "id": "T15-T16-adaptive-boundary",
@@ -52,8 +52,8 @@
       "steps": [
         {"injectFault": {"operation": "create", "endpoint": "beta/chat", "outcome": "UnknownOutcome", "remoteCommit": true, "canReconcile": true}},
         {"emit": {"eventId": "D2", "type": "actor.death", "text": "died"}},
-        {"restart": {"offlineDuration": "PT1S"}},
-        {"assert": {"endpoint": "beta/chat", "messageCount": 1, "noDuplicate": true}}
+        {"restart": {"offlineDuration": "PT2S"}},
+        {"assert": {"endpoint": "beta/chat", "messageCount": 1, "noDuplicate": true, "pending": 0}}
       ]
     }
   ]

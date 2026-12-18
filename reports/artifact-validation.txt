@@ -1,0 +1,1 @@
+PASS: 37 core-only class files, Java 21 classfile major 65, no platform SDK imports. Tests execute against JAR.
