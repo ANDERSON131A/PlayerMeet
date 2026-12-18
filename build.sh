@@ -14,4 +14,6 @@ java -ea -cp build/ancraft-bridge-core.jar:build/test-classes one.ancraft.bridge
 java -ea -cp build/ancraft-bridge-core.jar:build/test-classes one.ancraft.bridge.sitl.ScenarioRunner | tee reports/scenarios.txt
 java -ea -cp build/ancraft-bridge-core.jar:build/test-classes one.ancraft.bridge.sitl.DurabilityTest | tee reports/durability-tests.txt
 java -ea -cp build/ancraft-bridge-core.jar:build/test-classes one.ancraft.bridge.sitl.CustomizationTest | tee reports/customization-tests.txt
+java -ea -cp build/ancraft-bridge-core.jar:build/test-classes one.ancraft.bridge.sitl.SoakTest | tee reports/soak-tests.txt
+java -ea -cp build/ancraft-bridge-core.jar:build/test-classes one.ancraft.bridge.sitl.AsyncMutationTest | tee reports/async-tests.txt
 java -cp build/ancraft-bridge-core.jar:build/test-classes one.ancraft.bridge.sitl.Demo | tee reports/demo.txt

@@ -12,3 +12,5 @@
 | [006](006-customization.md) | Implemented | Safe templates, policy reload, provider snapshots and route limits |
 
 新增決策應列背景、方案、取捨、驗證方式。
+
+- [ADR 007 — Per-destination asynchronous mutations](007-async-mutation.md)

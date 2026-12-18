@@ -60,3 +60,7 @@ java -cp build/classes:build/test-classes one.ancraft.bridge.sitl.Demo
 ## v0.4 Customization
 
 Safe route templates preserve semantic message parts; metric panels and the bounded push SnapshotRegistry are available without any platform dependency. Checkpoint v2 reads the v1 fixture from v0.3. See docs/adr/006-customization.md and reports/customization-tests.txt. The Paper branch runs the same core tests.
+
+## v0.5 async transport and virtual soak
+
+The optional AsyncTransport port maintains one outstanding mutation per destination, with write-ahead uncertainty across unrelated checkpoints. The deterministic synchronous transport stays supported. See ADR 007 and the async/soak test suites, which are also run on the Paper branch.
