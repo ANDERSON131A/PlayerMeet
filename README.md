@@ -2,11 +2,15 @@
 
 **PlayerMeet**（原 ANCRAFT Bridge）是一個跨平台、事件驅動的社群訊息與互動核心。第一個預定交付是 Minecraft Paper × Discord 整合插件，但核心不知道這兩個平台的存在。以可自動回歸測試的 Software-in-the-Loop (SITL) 實現作為第一階段交付門檻，而非依靠人工開服測試。
 
-> 此分支（paper）在原本 Java 21 核心上新增 Paper／Purpur 26.x 與 Discord 外殼。原 plan、dev/core 分支完整保留；目前為 v0.6.0-SNAPSHOT 候選整合版本，尚未經真實伺服器載入驗證。
+> 此分支（paper）在原本 Java 21 核心上新增 Paper／Purpur 26.x 與 Discord 外殼。原 plan、dev/core 分支完整保留；目前為 v0.6.1-SNAPSHOT 候選整合版本，尚未經真實伺服器載入驗證。
 
 ## 0.6 安裝與遊戲指令
 
 請先看 [設定與切換手冊](paper/OPERATIONS-v06.md)。新版使用 `config.yml`、`messages.yml`。指定既有聊天頻道後，只需提供 Bot Token 這一組密鑰。遊戲內輸入 `/playermeet` 可開啟互動選單，按 Tab 列出有權限的子指令，管理員另有 `/playermeet help admin`。
+
+### 指令驗收
+
+每次 `./paper/build-offline.sh` 均會用空白資料目錄測試候選 JAR。單獨執行 `./paper/debug.sh commands` 可重現玩家、管理員與主控台操作，詳細紀錄在 [command-smoke.txt](paper/reports/command-smoke.txt)。離線測試從 JAR 讀取 plugin.yml，透過模擬命令分派呼叫實際處理函式。真正的 Paper 註冊、全域 /help 和客戶端渲染需另驗證。
 
 ## 名稱變更與相容性
 

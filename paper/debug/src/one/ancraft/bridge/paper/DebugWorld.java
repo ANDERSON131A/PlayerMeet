@@ -51,6 +51,8 @@ final class DebugWorld implements AutoCloseable {
     void yaml(String text)throws IOException{Files.deleteIfExists(root.resolve("bridge.properties"));Files.writeString(root.resolve("config.yml"),text);}
     void policy(String json)throws IOException{Files.writeString(root.resolve("policies.json"),json);}
     boolean publish(String key,one.ancraft.bridge.core.Model.Snapshot snapshot){return plugin.publishSnapshot(key,snapshot);}
+    BridgePlugin entry(){return plugin;}
+    void fresh()throws IOException{configured=false;Files.deleteIfExists(root.resolve("bridge.properties"));}
     void enable()throws Exception{
         if(plugin!=null)throw new IllegalStateException("already enabled");
         plugin=new BridgePlugin((config,path,mc,logger)->{

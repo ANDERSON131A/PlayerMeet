@@ -76,6 +76,13 @@ final class PaperFixture {
         Bukkit.fixtureInstall(plugins,scheduler,services,List.of(alice,bob,hidden),new OfflinePlayer[]{alice,bob,hidden});
     }
     SimPlayer player(String name){SimPlayer p=players.get(name.toLowerCase(Locale.ROOT));if(p==null)throw new IllegalArgumentException("unknown player "+name);return p;}
-    void command(BridgePlugin plugin,String player,String line){plugin.onCommand(player(player),new Command(){},"bridge",line.split(" "));}
+    void command(BridgePlugin plugin,String player,String line){String text=line.strip();
+        String label="bridge";
+        if(text.startsWith("/")){
+            String[] parts=text.substring(1).split(" +",2);
+            label=parts[0];text=parts.length==1?"":parts[1];
+            if(!Set.of("bridge","playermeet","discord").contains(label))throw new IllegalArgumentException("Unknown plugin label");
+        }
+        plugin.onCommand(player(player),new Command(){},label,text.isEmpty()?new String[0]:text.split(" +"));}
     void chat(String player,String text,boolean cancelled){plugins.fire(new io.papermc.paper.event.player.AsyncChatEvent(player(player),Component.text(text),cancelled));}
 }

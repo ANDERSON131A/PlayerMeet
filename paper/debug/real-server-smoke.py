@@ -26,6 +26,20 @@ with tempfile.TemporaryDirectory(prefix="playermeet-paper-real-") as root:
     lines=queue.Queue()
     threading.Thread(target=lambda:[lines.put(line) for line in proc.stdout],daemon=True).start()
     deadline=time.monotonic()+args.timeout; ready=False; enabled=False; configured=False; failed=False
+    checks=[
+        ("help", ("/help", "/minecraft:", "/bukkit:", "Help:")),
+        ("bukkit:help bridge", ("開啟 PlayerMeet", "/bridge help")),
+        ("playermeet", ("/playermeet reload",)),
+        ("discord help admin", ("/discord reload",)),
+        ("bridge reload", ("Bridge not configured",)),
+        ("playermeet status", ("Bridge not configured",)),
+    ]
+    index=0
+    def issue():
+        cmd=checks[index][0]
+        print("CONSOLE >",cmd,flush=True)
+        proc.stdin.write(cmd+"\n")
+        proc.stdin.flush()
     try:
         while time.monotonic()<deadline and proc.poll() is None:
             try: line=lines.get(timeout=.2)
@@ -34,11 +48,18 @@ with tempfile.TemporaryDirectory(prefix="playermeet-paper-real-") as root:
             if "Enabling PlayerMeet" in line: enabled=True
             if "Error occurred while enabling PlayerMeet" in line or "Could not load" in line and "PlayerMeet" in line: failed=True
             if "Done (" in line and not ready:
-                ready=True;proc.stdin.write("bridge status\n");proc.stdin.flush()
-            if ready and "Bridge not configured" in line: configured=True;break
+                ready=True
+                issue()
+                continue
+            if ready and any(marker in line for marker in checks[index][1]):
+                index+=1
+                if index==len(checks):
+                    configured=True
+                    break
+                issue()
         if not (ready and enabled and configured and not failed):
-            raise SystemExit("FAIL: real server startup / plugin command smoke")
-        print("PASS: real Paper server loaded plugin and /bridge status responded (unconfigured, no live Discord)")
+            raise SystemExit(f"FAIL: server startup or command check {index}/{len(checks)}")
+        print("PASS: real Paper server loaded plugin and help, aliases, reload, status responded (unconfigured, no live Discord)")
     finally:
         if proc.poll() is None:
             try: proc.stdin.write("stop\n");proc.stdin.flush();proc.wait(timeout=30)

@@ -22,7 +22,7 @@ final class DiscordRest {
         URI uri=path.startsWith("https://")?URI.create(path):base.resolve(path);
         if(authenticated&&!uri.getHost().equals(base.getHost()))throw new IllegalArgumentException("Refusing external credential destination");
         long delay=limiter.before(method,uri,authenticated);if(delay>0)return new Reply(429,map("retry_after",delay/1000.0));
-        var builder=HttpRequest.newBuilder(route.apply(uri)).timeout(Duration.ofSeconds(10)).header("User-Agent","DiscordBot (https://ancraft.one, 0.6.0)");
+        var builder=HttpRequest.newBuilder(route.apply(uri)).timeout(Duration.ofSeconds(10)).header("User-Agent","DiscordBot (https://ancraft.one, 0.6.1)");
         if(authenticated)builder.header("Authorization","Bot "+token);
         if(body!=null)builder.header("Content-Type","application/json");
         var resp=client.send(builder.method(method,body==null?HttpRequest.BodyPublishers.noBody():HttpRequest.BodyPublishers.ofString(json(body))).build(),HttpResponse.BodyHandlers.ofString());

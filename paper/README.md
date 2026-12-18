@@ -60,4 +60,4 @@ PlayerMeet was previously named AncraftBridge. If upgrading an old candidate, st
 - Attachment URLs may expire; only HTTPS Discord CDN URLs are accepted from incoming attachment metadata. No permanent file proxy. UI linking is clickable text, not in-game image rendering.
 - Vault has no all-accounts enumeration contract; scan calls may still block if a provider performs slow I/O. Use a staging environment to measure per-tick budget.
 - Only public channels configured by the operator; no private/group permission mirroring, multi-server orchestration, or automated migration from DiscordSRV.
-- Property changes require restart; policy-only reload and push-provider API are documented in [CUSTOMIZATION.md](CUSTOMIZATION.md).
+- Reload boundaries and push-provider API are documented in [CUSTOMIZATION.md](CUSTOMIZATION.md).

@@ -87,14 +87,14 @@ public final class DebugCli {
         try(var w=new DebugWorld()){
             w.discord.foreignCommand("foreign");w.enable();
             w.command("bob","reload");equal(w.paper.bob.last(),"你沒有權限執行這個指令","admin reload permission");
-            w.policy("{bad");w.command("alice","reload");require(w.paper.alice.last().contains("rejected"),"invalid reload rejected");
+            w.policy("{bad");w.command("alice","reload");require(w.paper.alice.last().contains("失敗"),"invalid reload rejected");
             w.chat("alice","old policy",false);require(lastContent(w,"chat").contains("old policy"),"old policy preserved");
             w.policy("""
                 {"schemaVersion":1,"routes":[{"id":"chat-out","source":"mc:chat","destination":"dc:%s","kind":"chat.received","template":"[new] {message}"}],
                 "panels":[{"id":"stats","command":"stats","provider":"custom.stats","destination":"dc:%s","style":"metrics","title":"Server metrics","refreshInterval":"PT10S","format":"codeblock"}]}
                 """.formatted(CHAT,RANK));
-            w.disconnect();w.chat("alice","offline policy",false);w.command("alice","reload");require(w.paper.alice.last().contains("refused"),"pending work blocks reload");
-            w.reconnect();w.command("alice","reload");require(w.paper.alice.last().contains("reloaded"),"valid reload");
+            w.disconnect();w.chat("alice","offline policy",false);w.command("alice","reload");require(w.paper.alice.last().contains("暫緩"),"pending work blocks reload");
+            w.reconnect();w.command("alice","reload");require(w.paper.alice.last().contains("已重載"),"valid reload");
             w.await(()->w.discord.commandNames().contains("stats")&&!w.discord.commandNames().contains("topmoney"));
             require(w.discord.commandNames().contains("foreign"),"foreign command retained");
             w.chat("alice","custom template",false);require(lastContent(w,"chat").contains("[new] custom template"),"new policy active");

@@ -43,7 +43,7 @@ DISCORD events count=1
   100000000000000005 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
 DISCORD alerts count=0
 DISCORD rank count=1
-  100000000000000028 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
+  100000000000000027 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=7
   PlayerMeet  ›  Discord /link code:[fixture-redacted]（請勿分享給其他人）
 PAPER Bob inbox=3
@@ -70,7 +70,7 @@ DISCORD events count=1
   100000000000000005 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
 DISCORD alerts count=0
 DISCORD rank count=1
-  100000000000000028 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
+  100000000000000027 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=8
   PlayerMeet  ›  已解除綁定
 PAPER Bob inbox=3
@@ -89,11 +89,11 @@ PAPER Hidden inbox=0
 PASS P16 actual HTTP webhook auth/linked nickname+avatar/create/edit
 === SAMPLE t=244000ms status=ready | webhook=off | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000011 recovered=0 failures=0 scheduler=2 ===
 DISCORD chat count=3
-  100000000000000008 PlayerMeet: before process restart
+  100000000000000007 PlayerMeet: before process restart
   100000000000000010 PlayerMeet: [Alice] durable queued while offline
   100000000000000011 PlayerMeet: after restart
 DISCORD events count=1
-  100000000000000007 PlayerMeet: ``` | before process restart | after restart | ```
+  100000000000000008 PlayerMeet: ``` | before process restart | after restart | ```
 DISCORD alerts count=0
 DISCORD rank count=1
   100000000000000006 PlayerMeet: ``` | 1. Bob: 9000.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```

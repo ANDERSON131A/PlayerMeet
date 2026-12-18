@@ -67,7 +67,7 @@ SAMPLE virtualHour=12 Counts[pending=0, jobs=1, managed=3, dedup=2160, profiles=
 SAMPLE virtualHour=18 Counts[pending=0, jobs=1, managed=3, dedup=3240, profiles=0, trace=2, blocked=0] panel=m-1 history=m-3
 SAMPLE virtualHour=24 Counts[pending=0, jobs=1, managed=3, dedup=4320, profiles=0, trace=2, blocked=0] panel=m-1 history=m-3
 PASS S01 24 virtual hours, 4320 input calls, 12 disconnect/reconnect cycles, 24 codec restarts; chat=1440, one history, one panel, zero alerts
-MEASURE highPending=2 highJobs=2 maxCheckpointBytes=261243 elapsedMs=573
+MEASURE highPending=2 highJobs=2 maxCheckpointBytes=261243 elapsedMs=1211
 RESULT: 1 virtual soak group passed
 PASS A01 independent destination completion while first held; FIFO on same destination
 PASS A02 write-ahead uncertainty survives unrelated checkpoint, restart does not resend unknown create
@@ -105,12 +105,14 @@ RESULT: 16 adapter tests passed
 PASS W01 actual concurrent HTTP: fast destination confirmed before held slow response; per-destination FIFO
 RESULT: 1 concurrent HTTP group passed
 PASS C01 real JVM halt(77) after external side effect: checkpoint recovered, no duplicate, lock released
-PASS C02 200 actual atomic checkpoint deliveries: elapsed_ms=280 checkpoint_bytes=9034
+PASS C02 200 actual atomic checkpoint deliveries: elapsed_ms=289 checkpoint_bytes=9034
 RESULT: 2 subprocess/filesystem groups passed
-Dec 18, 2026 11:29:27 PM one.ancraft.bridge.paper.BridgePlugin onEnable
-WARNING: Set Bot Token in config.yml or ANCRAFT_DISCORD_TOKEN. Legacy properties require guild and chat.
-Dec 18, 2026 11:29:28 PM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 18, 2026 11:34:53 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: Bridge not configured · 請設定 bridge.properties 的 Token、guild、chat，再執行 /playermeet reload
+Dec 18, 2026 11:34:54 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 18, 2026 11:34:54 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 已載入設定，正在連線
 PASS P01 onEnable missing settings / configured startup and listener registration
 PASS P02 command permissions and status
 PASS P03 AsyncChatEvent, cancellation, permission gating
@@ -156,7 +158,7 @@ DISCORD events count=1
   100000000000000005 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
 DISCORD alerts count=0
 DISCORD rank count=1
-  100000000000000028 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
+  100000000000000027 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=7
   PlayerMeet  ›  Discord /link code:[fixture-redacted]（請勿分享給其他人）
 PAPER Bob inbox=3
@@ -165,8 +167,10 @@ PAPER Hidden inbox=0
 PASS P12 gateway offline / reconnect drains queue
 PASS P13 actual HTTP 429 retry through plugin
 PASS P14 HTTP 403 rejection and continued service
-Dec 18, 2026 11:29:29 PM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 18, 2026 11:34:56 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 18, 2026 11:34:56 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 已載入設定，正在連線
 PASS P15 disable cleanup, restart persisted link, unlink
 === SAMPLE t=160000ms status=disabled/not configured scheduler=0 ===
 DISCORD chat count=11
@@ -185,14 +189,16 @@ DISCORD events count=1
   100000000000000005 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
 DISCORD alerts count=0
 DISCORD rank count=1
-  100000000000000028 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
+  100000000000000027 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=8
   PlayerMeet  ›  已解除綁定
 PAPER Bob inbox=3
   PlayerMeet  ›  Discord /link code:[fixture-redacted]（請勿分享給其他人）
 PAPER Hidden inbox=0
-Dec 18, 2026 11:29:30 PM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 18, 2026 11:34:56 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 18, 2026 11:34:56 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 已載入設定，正在連線
 === SAMPLE t=0ms status=ready | webhook=manual | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready scheduler=2 ===
 DISCORD chat count=1
   100000000000000006 小明: webhook first | webhook second
@@ -204,17 +210,21 @@ PAPER Alice inbox=1
 PAPER Bob inbox=0
 PAPER Hidden inbox=0
 PASS P16 actual HTTP webhook auth/linked nickname+avatar/create/edit
-Dec 18, 2026 11:29:31 PM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 18, 2026 11:34:57 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 18, 2026 11:29:31 PM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 18, 2026 11:34:57 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 已載入設定，正在連線
+Dec 18, 2026 11:34:58 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 18, 2026 11:34:58 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 已載入設定，正在連線
 === SAMPLE t=244000ms status=ready | webhook=off | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000011 recovered=0 failures=0 scheduler=2 ===
 DISCORD chat count=3
-  100000000000000008 PlayerMeet: before process restart
+  100000000000000007 PlayerMeet: before process restart
   100000000000000010 PlayerMeet: [Alice] durable queued while offline
   100000000000000011 PlayerMeet: after restart
 DISCORD events count=1
-  100000000000000007 PlayerMeet: ``` | before process restart | after restart | ```
+  100000000000000008 PlayerMeet: ``` | before process restart | after restart | ```
 DISCORD alerts count=0
 DISCORD rank count=1
   100000000000000006 PlayerMeet: ``` | 1. Bob: 9000.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
@@ -224,8 +234,10 @@ PAPER Bob inbox=1
   你沒有權限執行這個指令
 PAPER Hidden inbox=0
 PASS P17 actual checkpoint file / plugin instance restart: TTL, history, queued chat, panel same id, admin recovery
-Dec 18, 2026 11:29:32 PM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 18, 2026 11:34:58 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 18, 2026 11:34:58 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 已載入設定，正在連線
 === SAMPLE t=22000ms status=resumed | webhook=off | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000005 recovered=0 failures=0 scheduler=2 ===
 DISCORD chat count=3
   100000000000000004 PlayerMeet: [Alice] old policy
@@ -241,8 +253,10 @@ PAPER Bob inbox=1
   你沒有權限執行這個指令
 PAPER Hidden inbox=0
 PASS P18 policy rollback, offline refusal, command reconciliation, custom provider and panel controls
-Dec 18, 2026 11:29:33 PM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 18, 2026 11:34:59 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 18, 2026 11:34:59 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 已載入設定，正在連線
 === SAMPLE t=0ms status=resumed | webhook=off | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000007 recovered=2 failures=0 scheduler=2 ===
 DISCORD chat count=5
   100000000000000001 小明: before first installation
@@ -263,20 +277,38 @@ PAPER Bob inbox=3
   CLICK  [house.png] => open_url "https://cdn.discordapp.com/attachments/123/456/house.png?sig=fixture"
 PAPER Hidden inbox=0
 PASS P19 startup baseline, name tag, permission gated completion, reconnect history, late Gateway dedup
-Dec 18, 2026 11:29:34 PM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 18, 2026 11:35:00 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 18, 2026 11:35:00 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 已載入設定，正在連線
 PASS P20 persistent cursor restart, HTTP 403 isolation, manual recovery retries
-Dec 18, 2026 11:29:35 PM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 18, 2026 11:35:01 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 正在確認 Discord 聊天頻道…
+Dec 18, 2026 11:35:01 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 18, 2026 11:29:36 PM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 18, 2026 11:35:01 PM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
+INFO: 已載入設定，正在連線，請用 /playermeet status 確認
+Dec 18, 2026 11:35:02 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 正在確認 Discord 聊天頻道…
+Dec 18, 2026 11:35:02 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 18, 2026 11:35:02 PM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
+INFO: 已載入設定，正在連線，請用 /playermeet status 確認
 PASS P21 token-only guild/chat discovery, webhook ownership, creation, reuse and codeblock
 PASS P22 clickable help, command permissions, root, prefix and live panel completion
-Dec 18, 2026 11:29:36 PM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 18, 2026 11:35:02 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 正在確認 Discord 聊天頻道…
+Dec 18, 2026 11:35:02 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 18, 2026 11:35:02 PM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
+INFO: 已載入設定，正在連線，請用 /playermeet status 確認
 PASS P23 configured chat resolves guild, permission fallback and repair
-Dec 18, 2026 11:29:36 PM one.ancraft.bridge.paper.BridgePlugin activate
+Dec 18, 2026 11:35:03 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 正在確認 Discord 聊天頻道…
+Dec 18, 2026 11:35:03 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 18, 2026 11:35:03 PM one.ancraft.bridge.paper.BridgePlugin lambda$loadSettings$4
+INFO: 已載入設定，正在連線，請用 /playermeet status 確認
 PASS P24 online list and custom exact-match replies
 PASS P25 multi-guild discovery fails closed
 RESULT: 25 Paper fixture integration groups passed
@@ -291,3 +323,46 @@ PASS H03 gap > 500 rejected without cursor advance
 PASS H04 wrong scope, wrong guild, malformed cursor rejected
 PASS H05 ambiguous name fails closed, exact username/ID resolves
 RESULT: 5 history and mention groups passed
+Dec 18, 2026 11:35:08 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: Bridge not configured · 請設定 config.yml 的 discord.token，再執行 /playermeet reload
+PASS CLI01 packaged command metadata [bridge, playermeet, discord] • /<command> help
+bob > /bridge => PlayerMeet  ·  跨服聊天 |   /bridge link  取得 Discord 綁定碼 |   /bridge unlink  解除帳號綁定 |   /bridge tag  <暱稱> <訊息>　按 Tab 選人 |   /bridge say  <Discord ID> <訊息>
+bob > /bridge help => PlayerMeet  ·  跨服聊天 |   /bridge link  取得 Discord 綁定碼 |   /bridge unlink  解除帳號綁定 |   /bridge tag  <暱稱> <訊息>　按 Tab 選人 |   /bridge say  <Discord ID> <訊息>
+alice > /bridge help admin => PlayerMeet  ·  管理工具 |   /bridge status  查看連線與 Webhook |   /bridge panel  list / refresh / stop　管理面板 |   /bridge diagnose  診斷路由與資料來源 |   /bridge metrics  顯示執行統計 |   /bridge reload  重載設定、文案與事件規則 |   /bridge recover-history  補回遺漏的聊天訊息 |   /bridge queue  檢查待送佇列 |   /bridge retry  重新核對未確認操作 |   /bridge abandon  <操作 ID> confirm　放棄操作 |   /bridge help  › 玩家指令
+bob > /playermeet => PlayerMeet  ·  跨服聊天 |   /playermeet link  取得 Discord 綁定碼 |   /playermeet unlink  解除帳號綁定 |   /playermeet tag  <暱稱> <訊息>　按 Tab 選人 |   /playermeet say  <Discord ID> <訊息>
+bob > /playermeet help => PlayerMeet  ·  跨服聊天 |   /playermeet link  取得 Discord 綁定碼 |   /playermeet unlink  解除帳號綁定 |   /playermeet tag  <暱稱> <訊息>　按 Tab 選人 |   /playermeet say  <Discord ID> <訊息>
+alice > /playermeet help admin => PlayerMeet  ·  管理工具 |   /playermeet status  查看連線與 Webhook |   /playermeet panel  list / refresh / stop　管理面板 |   /playermeet diagnose  診斷路由與資料來源 |   /playermeet metrics  顯示執行統計 |   /playermeet reload  重載設定、文案與事件規則 |   /playermeet recover-history  補回遺漏的聊天訊息 |   /playermeet queue  檢查待送佇列 |   /playermeet retry  重新核對未確認操作 |   /playermeet abandon  <操作 ID> confirm　放棄操作 |   /playermeet help  › 玩家指令
+bob > /discord => PlayerMeet  ·  跨服聊天 |   /discord link  取得 Discord 綁定碼 |   /discord unlink  解除帳號綁定 |   /discord tag  <暱稱> <訊息>　按 Tab 選人 |   /discord say  <Discord ID> <訊息>
+bob > /discord help => PlayerMeet  ·  跨服聊天 |   /discord link  取得 Discord 綁定碼 |   /discord unlink  解除帳號綁定 |   /discord tag  <暱稱> <訊息>　按 Tab 選人 |   /discord say  <Discord ID> <訊息>
+alice > /discord help admin => PlayerMeet  ·  管理工具 |   /discord status  查看連線與 Webhook |   /discord panel  list / refresh / stop　管理面板 |   /discord diagnose  診斷路由與資料來源 |   /discord metrics  顯示執行統計 |   /discord reload  重載設定、文案與事件規則 |   /discord recover-history  補回遺漏的聊天訊息 |   /discord queue  檢查待送佇列 |   /discord retry  重新核對未確認操作 |   /discord abandon  <操作 ID> confirm　放棄操作 |   /discord help  › 玩家指令
+console > /playermeet => PlayerMeet  ·  管理工具 |   /playermeet status  查看連線與 Webhook |   /playermeet panel  list / refresh / stop　管理面板 |   /playermeet diagnose  診斷路由與資料來源 |   /playermeet metrics  顯示執行統計 |   /playermeet reload  重載設定、文案與事件規則 |   /playermeet recover-history  補回遺漏的聊天訊息 |   /playermeet queue  檢查待送佇列 |   /playermeet retry  重新核對未確認操作 |   /playermeet abandon  <操作 ID> confirm　放棄操作
+bob > /discord ? => PlayerMeet  ·  跨服聊天 |   /discord link  取得 Discord 綁定碼 |   /discord unlink  解除帳號綁定 |   /discord tag  <暱稱> <訊息>　按 Tab 選人 |   /discord say  <Discord ID> <訊息>
+bob > /bridge missing => 未知指令。輸入 /bridge help 查看可用指令
+bob > /playermeet reload => 你沒有權限執行這個指令
+alice > /playermeet reload extra => 用法 /playermeet reload
+console > /bridge reload => Bridge not configured · 請設定 config.yml 的 discord.token，再執行 /playermeet reload
+PASS CLI02 fresh install, root, help, aliases, console, missing token, permissions and invalid input
+bob > /playermeet <TAB> => [help, link, unlink, tag, say]
+bob > /discord re<TAB> => []
+alice > /bridge rel<TAB> => [reload]
+alice > /bridge help <TAB> => [admin]
+PASS CLI03 Tab without Discord
+console > /bridge reload => 設定載入失敗，請檢查 config.yml、messages.yml 或 policies 檔，修正後可重新 reload
+alice > /playermeet reload => 正在確認 Discord 聊天頻道…
+alice > /playermeet reload => 正在確認 Discord 頻道，請稍後使用 /playermeet status
+console > /bridge reload => 正在確認 Discord 聊天頻道…
+Dec 18, 2026 11:35:09 PM one.ancraft.bridge.paper.BridgePlugin activate
+INFO: PlayerMeet core initialized; Discord connects asynchronously.
+alice > /discord status => ready | webhook=managed | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready
+PASS CLI04 bad YAML, discovery failure, retry and activation without restart
+alice > /playermeet reload => 已重載設定、文案與規則 · 2 條路由 · 1 個面板
+bob > /bridge status => 禁止操作
+console > /bridge reload => 設定載入失敗，請檢查 config.yml、messages.yml 或 policies 檔，保留原設定
+bob > /discord status => 禁止操作
+alice > /bridge reload => 連線、頻道、同步開關或掃描設定有變更，請重啟。保留原設定
+bob > /bridge status => 禁止操作
+console > /playermeet reload => 已重載設定、文案與規則 · 3 條路由 · 1 個面板
+bob > /discord status => 第二版
+alice > /playermeet panel refresh <TAB> => [wealth]
+PASS CLI05 live config, templates, rollback, restart notice, no duplicate listeners or timers
+RESULT: 5 CLI command groups passed

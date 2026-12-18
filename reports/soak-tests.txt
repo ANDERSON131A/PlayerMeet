@@ -3,5 +3,5 @@ SAMPLE virtualHour=12 Counts[pending=0, jobs=1, managed=3, dedup=2160, profiles=
 SAMPLE virtualHour=18 Counts[pending=0, jobs=1, managed=3, dedup=3240, profiles=0, trace=2, blocked=0] panel=m-1 history=m-3
 SAMPLE virtualHour=24 Counts[pending=0, jobs=1, managed=3, dedup=4320, profiles=0, trace=2, blocked=0] panel=m-1 history=m-3
 PASS S01 24 virtual hours, 4320 input calls, 12 disconnect/reconnect cycles, 24 codec restarts; chat=1440, one history, one panel, zero alerts
-MEASURE highPending=2 highJobs=2 maxCheckpointBytes=261243 elapsedMs=573
+MEASURE highPending=2 highJobs=2 maxCheckpointBytes=261243 elapsedMs=1211
 RESULT: 1 virtual soak group passed

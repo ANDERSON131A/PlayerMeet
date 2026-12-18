@@ -2,6 +2,11 @@
 
 Checked means implemented and tested locally; not production certification.
 
+## v0.6.1
+- [x] Required offline command smoke from an empty data folder and packaged plugin.yml
+- [x] Missing token recovery via reload, live messages and policy reload, malformed input rollback
+- [ ] Real Paper global help and command registration smoke, client UI checks
+
 ## v0.6
 - [x] config.yml, messages.yml, optional policies.yml and legacy properties fallback
 - [x] Bot discovery, ownership-checked webhooks, fallback and permission recovery

@@ -1,0 +1,26 @@
+Dec 18, 2026 11:35:08 PM one.ancraft.bridge.paper.BridgePlugin activate
+INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 18, 2026 11:35:08 PM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 已載入設定，正在連線
+OK BridgePlugin.onCommand
+=== SAMPLE t=0ms status=ready | webhook=off | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready scheduler=2 ===
+DISCORD chat count=0
+DISCORD events count=0
+DISCORD alerts count=0
+DISCORD rank count=0
+PAPER Alice inbox=0
+PAPER Bob inbox=1
+  PlayerMeet  ·  跨服聊天
+  /playermeet link  取得 Discord 綁定碼
+  /playermeet unlink  解除帳號綁定
+  /playermeet tag  <暱稱> <訊息>　按 Tab 選人
+  /playermeet say  <Discord ID> <訊息>
+  CLICK
+  /playermeet link => suggest_command "/playermeet link "
+  CLICK
+  /playermeet unlink => suggest_command "/playermeet unlink "
+  CLICK
+  /playermeet tag => suggest_command "/playermeet tag "
+  CLICK
+  /playermeet say => suggest_command "/playermeet say "
+PAPER Hidden inbox=0

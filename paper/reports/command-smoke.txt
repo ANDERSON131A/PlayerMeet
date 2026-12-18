@@ -1,0 +1,39 @@
+PASS CLI01 packaged command metadata [bridge, playermeet, discord] • /<command> help
+bob > /bridge => PlayerMeet  ·  跨服聊天 |   /bridge link  取得 Discord 綁定碼 |   /bridge unlink  解除帳號綁定 |   /bridge tag  <暱稱> <訊息>　按 Tab 選人 |   /bridge say  <Discord ID> <訊息>
+bob > /bridge help => PlayerMeet  ·  跨服聊天 |   /bridge link  取得 Discord 綁定碼 |   /bridge unlink  解除帳號綁定 |   /bridge tag  <暱稱> <訊息>　按 Tab 選人 |   /bridge say  <Discord ID> <訊息>
+alice > /bridge help admin => PlayerMeet  ·  管理工具 |   /bridge status  查看連線與 Webhook |   /bridge panel  list / refresh / stop　管理面板 |   /bridge diagnose  診斷路由與資料來源 |   /bridge metrics  顯示執行統計 |   /bridge reload  重載設定、文案與事件規則 |   /bridge recover-history  補回遺漏的聊天訊息 |   /bridge queue  檢查待送佇列 |   /bridge retry  重新核對未確認操作 |   /bridge abandon  <操作 ID> confirm　放棄操作 |   /bridge help  › 玩家指令
+bob > /playermeet => PlayerMeet  ·  跨服聊天 |   /playermeet link  取得 Discord 綁定碼 |   /playermeet unlink  解除帳號綁定 |   /playermeet tag  <暱稱> <訊息>　按 Tab 選人 |   /playermeet say  <Discord ID> <訊息>
+bob > /playermeet help => PlayerMeet  ·  跨服聊天 |   /playermeet link  取得 Discord 綁定碼 |   /playermeet unlink  解除帳號綁定 |   /playermeet tag  <暱稱> <訊息>　按 Tab 選人 |   /playermeet say  <Discord ID> <訊息>
+alice > /playermeet help admin => PlayerMeet  ·  管理工具 |   /playermeet status  查看連線與 Webhook |   /playermeet panel  list / refresh / stop　管理面板 |   /playermeet diagnose  診斷路由與資料來源 |   /playermeet metrics  顯示執行統計 |   /playermeet reload  重載設定、文案與事件規則 |   /playermeet recover-history  補回遺漏的聊天訊息 |   /playermeet queue  檢查待送佇列 |   /playermeet retry  重新核對未確認操作 |   /playermeet abandon  <操作 ID> confirm　放棄操作 |   /playermeet help  › 玩家指令
+bob > /discord => PlayerMeet  ·  跨服聊天 |   /discord link  取得 Discord 綁定碼 |   /discord unlink  解除帳號綁定 |   /discord tag  <暱稱> <訊息>　按 Tab 選人 |   /discord say  <Discord ID> <訊息>
+bob > /discord help => PlayerMeet  ·  跨服聊天 |   /discord link  取得 Discord 綁定碼 |   /discord unlink  解除帳號綁定 |   /discord tag  <暱稱> <訊息>　按 Tab 選人 |   /discord say  <Discord ID> <訊息>
+alice > /discord help admin => PlayerMeet  ·  管理工具 |   /discord status  查看連線與 Webhook |   /discord panel  list / refresh / stop　管理面板 |   /discord diagnose  診斷路由與資料來源 |   /discord metrics  顯示執行統計 |   /discord reload  重載設定、文案與事件規則 |   /discord recover-history  補回遺漏的聊天訊息 |   /discord queue  檢查待送佇列 |   /discord retry  重新核對未確認操作 |   /discord abandon  <操作 ID> confirm　放棄操作 |   /discord help  › 玩家指令
+console > /playermeet => PlayerMeet  ·  管理工具 |   /playermeet status  查看連線與 Webhook |   /playermeet panel  list / refresh / stop　管理面板 |   /playermeet diagnose  診斷路由與資料來源 |   /playermeet metrics  顯示執行統計 |   /playermeet reload  重載設定、文案與事件規則 |   /playermeet recover-history  補回遺漏的聊天訊息 |   /playermeet queue  檢查待送佇列 |   /playermeet retry  重新核對未確認操作 |   /playermeet abandon  <操作 ID> confirm　放棄操作
+bob > /discord ? => PlayerMeet  ·  跨服聊天 |   /discord link  取得 Discord 綁定碼 |   /discord unlink  解除帳號綁定 |   /discord tag  <暱稱> <訊息>　按 Tab 選人 |   /discord say  <Discord ID> <訊息>
+bob > /bridge missing => 未知指令。輸入 /bridge help 查看可用指令
+bob > /playermeet reload => 你沒有權限執行這個指令
+alice > /playermeet reload extra => 用法 /playermeet reload
+console > /bridge reload => Bridge not configured · 請設定 config.yml 的 discord.token，再執行 /playermeet reload
+PASS CLI02 fresh install, root, help, aliases, console, missing token, permissions and invalid input
+bob > /playermeet <TAB> => [help, link, unlink, tag, say]
+bob > /discord re<TAB> => []
+alice > /bridge rel<TAB> => [reload]
+alice > /bridge help <TAB> => [admin]
+PASS CLI03 Tab without Discord
+console > /bridge reload => 設定載入失敗，請檢查 config.yml、messages.yml 或 policies 檔，修正後可重新 reload
+alice > /playermeet reload => 正在確認 Discord 聊天頻道…
+alice > /playermeet reload => 正在確認 Discord 頻道，請稍後使用 /playermeet status
+console > /bridge reload => 正在確認 Discord 聊天頻道…
+alice > /discord status => ready | webhook=managed | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready
+PASS CLI04 bad YAML, discovery failure, retry and activation without restart
+alice > /playermeet reload => 已重載設定、文案與規則 · 2 條路由 · 1 個面板
+bob > /bridge status => 禁止操作
+console > /bridge reload => 設定載入失敗，請檢查 config.yml、messages.yml 或 policies 檔，保留原設定
+bob > /discord status => 禁止操作
+alice > /bridge reload => 連線、頻道、同步開關或掃描設定有變更，請重啟。保留原設定
+bob > /bridge status => 禁止操作
+console > /playermeet reload => 已重載設定、文案與規則 · 3 條路由 · 1 個面板
+bob > /discord status => 第二版
+alice > /playermeet panel refresh <TAB> => [wealth]
+PASS CLI05 live config, templates, rollback, restart notice, no duplicate listeners or timers
+RESULT: 5 CLI command groups passed

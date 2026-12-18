@@ -11,7 +11,7 @@ import static one.ancraft.bridge.core.Model.*;
 import static one.ancraft.bridge.paper.Wire.*;
 
 final class BridgeService implements AutoCloseable {
-    private final Settings config;private final Consumer<String> log;private final DiscordRest rest;private final DiscordTransport transport;
+    private volatile Settings config;private final Consumer<String> log;private final DiscordRest rest;private final DiscordTransport transport;
     private final AsyncMutations mutations;private final LinkRegistry links;private Engine engine;private final FileCheckpoint checkpoint;private final GatewayLink gateway;
     private final one.ancraft.bridge.core.Ports.Clock clock;
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"ancraft-core-worker");t.setDaemon(true);return t;});
@@ -29,7 +29,7 @@ final class BridgeService implements AutoCloseable {
     private final MentionDirectory directory=new MentionDirectory();
     private volatile String status="starting";private volatile boolean closed;private volatile String health="initializing";
     private final SnapshotRegistry providers;
-    private final Path policyFile;
+
     private volatile List<String> panelIds=List.of();
     List<String> panelIds(){return panelIds;}
     private volatile Set<String> activeCommands=Set.of(),registeredCommands=Set.of();
@@ -40,7 +40,7 @@ final class BridgeService implements AutoCloseable {
         this(config,root,mc,log,new DiscordRest(config.token()),Gateway::new,System::currentTimeMillis);
     }
     BridgeService(Settings config,Path root,Consumer<Content> mc,Consumer<String> log,DiscordRest rest,GatewayLink.Factory gatewayFactory,one.ancraft.bridge.core.Ports.Clock clock)throws IOException{
-        this.config=config;this.log=log;this.rest=rest;this.clock=clock;this.policyFile=root.resolve("policies.json");providers=new SnapshotRegistry(clock,180000);configureProviders(config.configuration());transport=new DiscordTransport(rest,config,mc,clock);links=new LinkRegistry(root.resolve("account-links.properties"));mutations=new AsyncMutations(transport);
+        this.config=config;this.log=log;this.rest=rest;this.clock=clock;providers=new SnapshotRegistry(clock,180000);configureProviders(config.configuration());transport=new DiscordTransport(rest,config,mc,clock);links=new LinkRegistry(root.resolve("account-links.properties"));mutations=new AsyncMutations(transport);
         checkpoint=new FileCheckpoint(root.resolve("runtime-state.bin"),FileCheckpoint.scope(config));
         try{
             State recovered=checkpoint.load().withoutLinks();
@@ -86,7 +86,7 @@ final class BridgeService implements AutoCloseable {
     private final Map<String,String> replies=new LinkedHashMap<>();
     private final Set<String> responded=new LinkedHashSet<>();
     void configureChat(Properties messages){
-        listTrigger=messages.getProperty("list.trigger","list");listFormat=messages.getProperty("list.format","線上 {count} 人　{players}");
+        replies.clear();listTrigger=messages.getProperty("list.trigger","list");listFormat=messages.getProperty("list.format","線上 {count} 人　{players}");
         for(int n=1;n<=32;n++){
             String key="replies.r"+n+".",trigger=messages.getProperty(key+"trigger",""),text=messages.getProperty(key+"text","");
             if(!trigger.isBlank()&&!text.isBlank())replies.put(trigger,text);
@@ -286,18 +286,28 @@ final class BridgeService implements AutoCloseable {
         if(!engine.identity().link(mc,dc(id),true)){links.unlink(mc);return "Link conflict";}
         engine.identity().profile(profile(user,member));return "Account linked.";
     }
+    void reload(Settings raw,Properties messages,boolean legacy,BiConsumer<Boolean,String> reply){
+        if(!submit(()->{
+            if(engine.pending()!=0||engine.inFlight()!=0){reply.accept(false,"重載暫緩，請等待佇列清空或檢查 /playermeet queue");return;}
+            try{
+                Settings c=legacy?raw:raw.resolved(raw.guild().isBlank()?config.guild():raw.guild(),raw.chat().isBlank()?config.chat():raw.chat());
+                if(!FileCheckpoint.scope(c).equals(FileCheckpoint.scope(config))||!c.token().equals(config.token())
+                    ||!c.webhook().equals(config.webhook())||c.autoWebhook()!=config.autoWebhook()
+                    ||c.rank()!=config.rank()||c.scan()!=config.scan()||c.recoverHistory()!=config.recoverHistory()
+                    ||c.toDc()!=config.toDc()||c.toMc()!=config.toMc()){
+                    reply.accept(false,"連線、頻道、同步開關或掃描設定有變更，請重啟。保留原設定");return;
+                }
+                Configuration next=c.configuration();
+                Engine staged=new Engine(clock,mutations,providers,authorization,engine.configuration(),engine.snapshot(),4096,checkpoint);
+                staged.reload(next);staged.checkpoint();engine=staged;config=c;configureProviders(next);configureChat(messages);
+                commandsPending=true;nextCommandSync=clock.now();
+                reply.accept(true,"已重載設定、文案與規則 · "+next.rules().size()+" 條路由 · "+next.panels().size()+" 個面板");
+            }catch(RuntimeException ex){reply.accept(false,"重載失敗，請檢查設定及資料檔");}
+        }))reply.accept(false,"系統忙碌，請稍後重試");
+    }
     void recovery(String action,String operation,Consumer<String> reply){
         if(!submit(()->{
-            if(action.equals("reload")){
-                if(engine.pending()!=0){reply.accept("Policy reload refused: pending/uncertain work must drain first.");return;}
-                try{
-                    Configuration next=config.reloadPolicies(policyFile);
-                    Engine staged=new Engine(clock,mutations,providers,authorization,engine.configuration(),engine.snapshot(),4096,checkpoint);
-                    staged.reload(next);staged.checkpoint();engine=staged;configureProviders(next);
-                    commandsPending=true;nextCommandSync=clock.now();reply.accept("Policies reloaded: "+next.rules().size()+" routes, "+next.panels().size()+" panels; slash sync queued.");
-                }catch(IOException|RuntimeException ex){reply.accept("Policy reload rejected ("+safe(ex)+"); previous runtime unchanged.");}
-            }
-            else if(action.equals("metrics")){
+            if(action.equals("metrics")){
                 Map<String,Long> counts=engine.trace().stream().collect(java.util.stream.Collectors.groupingBy(State.Trace::code,TreeMap::new,java.util.stream.Collectors.counting()));
                 reply.accept("Recent trace="+counts+" | "+engine.counts()+" | dropped="+dropped.get()+" | REST "+rest.metrics());
             }

@@ -23,3 +23,4 @@ find paper/debug/src -name '*.java' | sort > paper/build/debug-sources.txt
 ANCRAFT_DISCORD_TOKEN=fixture-token java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs:paper/build/debug one.ancraft.bridge.paper.DebugCli selftest | tee paper/reports/paper-fixture-tests.txt
 java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/debug one.ancraft.bridge.paper.GatewayWireTest | tee paper/reports/gateway-wire-tests.txt
 java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/debug one.ancraft.bridge.paper.HistoryRecoveryTest | tee paper/reports/history-tests.txt
+env -u ANCRAFT_DISCORD_TOKEN java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs:paper/build/debug one.ancraft.bridge.paper.CommandSmoke | tee paper/reports/command-smoke.txt

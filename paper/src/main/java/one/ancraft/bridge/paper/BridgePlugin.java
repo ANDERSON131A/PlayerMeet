@@ -29,28 +29,55 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
     public BridgePlugin(){this(BridgeService::new);}
     BridgePlugin(RuntimeFactory runtimeFactory){this(runtimeFactory,c->new DiscordRest(c.token()));}
     BridgePlugin(RuntimeFactory runtimeFactory,java.util.function.Function<Settings,DiscordRest> restFactory){this.runtimeFactory=Objects.requireNonNull(runtimeFactory);this.restFactory=restFactory;}
-    @Override public void onEnable(){
+    private boolean discovering;
+    private record Fileset(Settings config,Properties messages,boolean legacy){}
+    private Fileset readFiles()throws java.io.IOException{
+        var folder=getDataFolder().toPath();
+        boolean old=java.nio.file.Files.notExists(folder.resolve("config.yml"))&&java.nio.file.Files.exists(folder.resolve("bridge.properties"));
+        String name=old?"bridge.properties":"config.yml";
+        Settings config=Settings.load(folder.resolve(name),Objects.requireNonNull(getResource(name)));
+        var file=folder.resolve("messages.yml");
+        if(java.nio.file.Files.notExists(file))try(var defaults=Objects.requireNonNull(getResource("messages.yml"))){java.nio.file.Files.copy(defaults,file);}
+        return new Fileset(config,YamlConfig.properties(YamlConfig.read(file)),old);
+    }
+    private void applyMessages(Fileset files){messages=files.messages();invite=files.config().invite();}
+    @Override public void onEnable(){active=true;loadSettings(getLogger()::info);}
+    private void loadSettings(Consumer<String> reply){
+        if(discovering){reply.accept("正在確認 Discord 頻道，請稍後使用 /playermeet status");return;}
         try{
-            var folder=getDataFolder().toPath();var yaml=folder.resolve("config.yml");var legacy=folder.resolve("bridge.properties");
-            // New installs use YAML. Existing properties installations keep their previous settings until explicitly migrated.
-            boolean old=java.nio.file.Files.notExists(yaml)&&java.nio.file.Files.exists(legacy);
-            Settings config=Settings.load(old?legacy:yaml,Objects.requireNonNull(getResource(old?"bridge.properties":"config.yml")));
-            var messageFile=folder.resolve("messages.yml");
-            if(java.nio.file.Files.notExists(messageFile))try(var defaults=Objects.requireNonNull(getResource("messages.yml"))){java.nio.file.Files.copy(defaults,messageFile);}
-            messages=YamlConfig.properties(YamlConfig.read(messageFile));invite=config.invite();
-            active=true;
-            if(config.token().isBlank()||old&&!config.ready()){getLogger().warning("Set Bot Token in config.yml or ANCRAFT_DISCORD_TOKEN. Legacy properties require guild and chat.");return;}
-            if(old){activate(config);return;}
-            setup="正在確認 Discord 聊天頻道…";
+            Fileset files=readFiles();
+            Settings config=files.config();
+            BridgeService current=service;
+            if(current!=null){
+                current.reload(config,files.messages(),files.legacy(),(ok,text)->Bukkit.getScheduler().runTask(this,()->{
+                    if(active&&service==current){if(ok)applyMessages(files);reply.accept(text);}
+                }));
+                return;
+            }
+            applyMessages(files);
+            if(config.token().isBlank()||files.legacy()&&!config.ready()){
+                setup="Bridge not configured · 請設定 "+(files.legacy()?"bridge.properties 的 Token、guild、chat":"config.yml 的 discord.token")+"，再執行 /playermeet reload";
+                reply.accept(setup);return;
+            }
+            if(files.legacy()){activate(config);reply.accept(service==null?setup:"已載入設定，正在連線");return;}
+            setup="正在確認 Discord 聊天頻道…";discovering=true;reply.accept(setup);
             discovery=java.util.concurrent.CompletableFuture.supplyAsync(()->{
                 try{return BotSetup.resolve(config,restFactory.apply(config));}
                 catch(Exception ex){throw new java.util.concurrent.CompletionException(ex);}
             }).whenComplete((resolved,error)->{
                 if(!active)return;
-                if(error!=null){setup="Discord 初始化失敗，請檢查 Token、discord.chat、頻道權限及伺服器，然後重啟。";getLogger().warning(setup);return;}
-                Bukkit.getScheduler().runTask(this,()->{if(active)activate(resolved);});
+                Bukkit.getScheduler().runTask(this,()->{
+                    if(!active)return;
+                    discovering=false;
+                    if(error!=null){setup="Discord 初始化失敗，請檢查 Token、discord.chat、頻道權限後執行 /playermeet reload";reply.accept(setup);return;}
+                    activate(resolved);reply.accept(service==null?setup:"已載入設定，正在連線，請用 /playermeet status 確認");
+                });
             });
-        }catch(Exception e){setup="讀取設定失敗，請檢查 config.yml 和 messages.yml";getLogger().severe(setup+" ("+e.getClass().getSimpleName()+")");}
+        }catch(Exception e){
+            String error="設定載入失敗，請檢查 config.yml、messages.yml 或 policies 檔";
+            if(service==null)setup=error;
+            reply.accept(error+(service==null?"，修正後可重新 reload":"，保留原設定"));
+        }
     }
     private void activate(Settings config){
         try{
@@ -63,7 +90,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
             }
             Bukkit.getScheduler().runTaskTimer(this,()->runtime.players(Bukkit.getOnlinePlayers().stream().filter(p->p.hasPermission("ancraftbridge.chat")).map(Player::getName).sorted().toList()),1L,20L);
             runtime.start();getLogger().info("PlayerMeet core initialized; Discord connects asynchronously.");
-        }catch(Exception e){BridgeService failed=service;service=null;if(failed!=null)failed.close();Bukkit.getScheduler().cancelTasks(this);getLogger().severe("Bridge configuration/startup error: "+e.getClass().getSimpleName()+". Verify configuration and runtime-state.bin checksum/scope/permissions; do not delete existing state. Token not logged.");}
+        }catch(Exception e){setup="啟動失敗，請檢查資料檔、頻道範圍和寫入權限";BridgeService failed=service;service=null;if(failed!=null)failed.close();Bukkit.getScheduler().cancelTasks(this);getLogger().severe("Bridge configuration/startup error: "+e.getClass().getSimpleName()+". Verify configuration and runtime-state.bin checksum/scope/permissions; do not delete existing state. Token not logged.");}
     }
     @Override public void onDisable(){active=false;if(discovery!=null)discovery.cancel(true);BridgeService s=service;service=null;if(s!=null)s.close();Bukkit.getScheduler().cancelTasks(this);}
     @Override public boolean publishSnapshot(String provider,Snapshot snapshot){BridgeService s=service;return s!=null&&s.publishCustom(provider,snapshot);}
@@ -107,7 +134,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         Map.entry("say","<Discord ID> <訊息>"),Map.entry("status","查看連線與 Webhook"),
         Map.entry("panel","list / refresh / stop　管理面板"),Map.entry("queue","檢查待送佇列"),
         Map.entry("retry","重新核對未確認操作"),Map.entry("abandon","<操作 ID> confirm　放棄操作"),
-        Map.entry("reload","重載事件規則"),Map.entry("diagnose","診斷路由與資料來源"),
+        Map.entry("reload","重載設定、文案與事件規則"),Map.entry("diagnose","診斷路由與資料來源"),
         Map.entry("metrics","顯示執行統計"),Map.entry("recover-history","補回遺漏的聊天訊息"));
     private List<String> commands(CommandSender sender){
         var names=new ArrayList<String>();names.add("help");
@@ -127,7 +154,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
                 .append(Component.text("  "+HELP.get(name)));
         }
         if(!admin&&invite.startsWith("https://discord.gg/"))menu=menu.append(Component.text("\n  "+msg("command.invite","加入 Discord：{invite}").replace("{invite}",invite),NamedTextColor.BLUE).clickEvent(ClickEvent.openUrl(invite)));
-        if(sender.hasPermission("ancraftbridge.admin")){
+        if(sender instanceof Player&&sender.hasPermission("ancraftbridge.admin")){
             String switchPage="/"+label+" help"+(admin?"":" admin");
             menu=menu.append(Component.text("\n  "+switchPage+"  › "+(admin?"玩家指令":"管理工具"),NamedTextColor.AQUA).clickEvent(ClickEvent.suggestCommand(switchPage)));
         }
@@ -151,12 +178,19 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
     }
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args){
         if(args.length==0||args[0].equals("?")||args[0].equalsIgnoreCase("help")){
-            help(sender,label,args.length>1&&args[1].equalsIgnoreCase("admin"));return true;
+            help(sender,label,args.length>1?args[1].equalsIgnoreCase("admin"):!(sender instanceof Player)&&sender.hasPermission("ancraftbridge.admin"));return true;
         }
         BridgeService s=service;
         if(args[0].equalsIgnoreCase("status")){if(sender.hasPermission("ancraftbridge.admin"))sender.sendMessage(s==null?setup:s.status());else denied(sender);return true;}
-        if(s==null){sender.sendMessage(setup);return true;}
-        if(Set.of("queue","retry","abandon","reload","metrics","diagnose","recover-history","panel").contains(args[0].toLowerCase(Locale.ROOT))){
+        if(args[0].equalsIgnoreCase("reload")){
+            if(!sender.hasPermission("ancraftbridge.admin"))denied(sender);
+            else if(args.length!=1)sender.sendMessage("用法 /"+label+" reload");
+            else loadSettings(sender::sendMessage);
+            return true;
+        }
+        if(!HELP.containsKey(args[0].toLowerCase(Locale.ROOT))){sender.sendMessage("未知指令。輸入 /"+label+" help 查看可用指令");return true;}
+        if(s==null){sender.sendMessage(sender.hasPermission("ancraftbridge.admin")?setup:"跨服聊天尚未就緒，請稍後再試");return true;}
+        if(Set.of("queue","retry","abandon","metrics","diagnose","recover-history","panel").contains(args[0].toLowerCase(Locale.ROOT))){
             if(!sender.hasPermission("ancraftbridge.admin")){denied(sender);return true;}
             String action=args[0].toLowerCase(Locale.ROOT);
             if(action.equals("abandon")&&(args.length!=3||!args[1].matches("op-[0-9]+")||!args[2].equals("confirm"))){sender.sendMessage("/bridge abandon <op-id> confirm (inspect Discord first; never resends)");return true;}

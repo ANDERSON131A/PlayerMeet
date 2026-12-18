@@ -12,6 +12,8 @@ From repository root, with Java 21+:
 
 ```bash
 ./paper/build-offline.sh       # compile + run every test
+./paper/debug.sh commands      # packaged aliases, permissions, help, Tab, reload from zero setup, rollback
+./paper/debug.sh call BridgePlugin.onCommand bob /playermeet  # root menu and click actions
 ./paper/debug.sh list          # supported function/class entrypoints
 ./paper/debug.sh selftest      # Paper fixture integration groups
 ./paper/debug.sh unit          # HTTP adapter unit/integration tests
