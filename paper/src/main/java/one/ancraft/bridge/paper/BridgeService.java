@@ -177,6 +177,14 @@ final class BridgeService implements AutoCloseable {
         String name=str(command,"name"),desc=str(command,"description");
         return desc.startsWith("PlayerMeet panel: ")||name.equals("link")&&(desc.equals("PlayerMeet: link Minecraft account")||desc.equals("Link your Minecraft account"))||name.equals("topmoney")&&desc.equals("Create or refresh the live wealth panel");
     }
+    private static boolean linkOptionsCurrent(Map<String,Object> old,Map<String,Object> desired){
+        var options=arr(old.get("options"));
+        if(options.size()!=1)return false;
+        var option=obj(options.getFirst());
+        return str(option,"name").equals("code")&&lng(option,"type")==3&&bool(option,"required")
+            &&str(option,"description").equals(str(obj(arr(desired.get("options")).getFirst()),"description"))
+            &&!option.containsKey("choices")&&!option.containsKey("min_length")&&!option.containsKey("max_length");
+    }
     private void syncCommands(){
         nextCommandSync=clock.now()+30000;commandsPending=true;
         try{
@@ -192,7 +200,7 @@ final class BridgeService implements AutoCloseable {
             for(var e:desired.entrySet()){
                 var old=existing.get(e.getKey());
                 if(old!=null&&!ourCommand(old)){success=false;log.accept("Slash command name conflict: "+e.getKey());continue;}
-                if(old!=null&&str(old,"description").equals(str(e.getValue(),"description"))){known.add(e.getKey());continue;}
+                if(old!=null&&str(old,"description").equals(str(e.getValue(),"description"))&&(!e.getKey().equals("link")||linkOptionsCurrent(old,e.getValue()))){known.add(e.getKey());continue;}
                 var result=rest.request("POST",root,e.getValue(),true);
                 if(result.code()/100==2)known.add(e.getKey());else{success=false;log.accept("Register /"+e.getKey()+" HTTP "+result.code());}
             }
@@ -214,10 +222,15 @@ final class BridgeService implements AutoCloseable {
         if(!id(id))throw new IllegalArgumentException("Invalid Discord user");
 
         String av=str(user,"avatar"),gav=str(member,"avatar");
+        // REST history and mention objects may omit guild fields. Explicit null clears them.
+        var previous=engine.identity().knownProfile(dc(id));
+        if(!member.containsKey("nick"))nick=previous.map(Profile::realmLabel).orElse("");
         String label=global.isBlank()?u:global;directory.observe(id,nick.isBlank()?label:nick,u);
         String avatar=av.isBlank()?"https://cdn.discordapp.com/embed/avatars/"+(new java.math.BigInteger(id).shiftRight(22).mod(java.math.BigInteger.valueOf(6)))+".png":"https://cdn.discordapp.com/avatars/"+id+"/"+av+".png?size=128";
         String realm=gav.isBlank()?"":"https://cdn.discordapp.com/guilds/"+config.guild()+"/users/"+id+"/avatars/"+gav+".png?size=128";
-        return new Profile(dc(id),label,avatar,nick,realm);
+        if(!member.containsKey("avatar"))realm=previous.map(Profile::realmAvatar).orElse("");
+        if(!user.containsKey("avatar"))avatar=previous.map(Profile::avatar).orElse(avatar);
+        return new Profile(dc(id),nick.isBlank()?label:nick,avatar,nick,realm);
     }
     private Engine.Intake message(Map<String,Object> d,boolean live){
         String ch=str(d,"channel_id");if(!config.endpoints().contains(Settings.ep(ch))||!id(str(d,"id"))||!str(d,"guild_id").equals(config.guild()))return Engine.Intake.OBSERVED;
@@ -228,7 +241,13 @@ final class BridgeService implements AutoCloseable {
         if(chatCommand(d,live))return Engine.Intake.OBSERVED;
         List<Part> parts=new ArrayList<>();parts.add(new Part(Kind.ACTION,"[@] ",dc(id)));
         Map<String,String> mentions=new HashMap<>();
-        for(Object item:arr(d.get("mentions"))){var u=obj(item);String uid=str(u,"id");if(id(uid)){String label=str(u,"global_name");mentions.put(uid,label.isBlank()?str(u,"username"):label);engine.identity().profile(profile(u,Map.of()));}}
+        for(Object item:arr(d.get("mentions"))){
+            var u=obj(item);String uid=str(u,"id");
+            if(!id(uid))continue;
+            Profile mentioned=profile(u,obj(u.get("member")));
+            mentions.put(uid,mentioned.label());
+            engine.identity().profile(mentioned);
+        }
         String content=str(d,"content");Matcher m=Pattern.compile("<@!?([0-9]{16,22})>").matcher(content);int from=0;
         while(m.find()){if(m.start()>from)parts.add(Part.text(content.substring(from,m.start())));String target=m.group(1);parts.add(mentions.containsKey(target)?new Part(Kind.MENTION,"@"+mentions.get(target),dc(target)):Part.text("@user"));from=m.end();}
         if(from<content.length())parts.add(Part.text(content.substring(from)));
@@ -315,11 +334,14 @@ final class BridgeService implements AutoCloseable {
             if(engine.pending()!=0||engine.inFlight()!=0){reply.accept(false,"重載暫緩，請等待佇列清空或檢查 /playermeet queue");return;}
             try{
                 Settings c=legacy?raw:raw.resolved(raw.guild().isBlank()?config.guild():raw.guild(),raw.chat().isBlank()?config.chat():raw.chat());
-                if(!FileCheckpoint.scope(c).equals(FileCheckpoint.scope(config))||!c.token().equals(config.token())
+                if(!FileCheckpoint.scope(c).equals(FileCheckpoint.scope(config))){
+                    reply.accept(false,"頻道或手動 Webhook 已變更。保留原設定，重啟前請還原原設定或先遷移狀態，勿刪除 runtime-state.bin。");return;
+                }
+                if(!c.token().equals(config.token())
                     ||!c.webhook().equals(config.webhook())||c.autoWebhook()!=config.autoWebhook()
                     ||c.rank()!=config.rank()||c.scan()!=config.scan()||c.recoverHistory()!=config.recoverHistory()
                     ||c.toDc()!=config.toDc()||c.toMc()!=config.toMc()){
-                    reply.accept(false,"連線、頻道、同步開關或掃描設定有變更，請重啟。保留原設定");return;
+                    reply.accept(false,"連線、同步開關或掃描設定有變更，請重啟。保留原設定");return;
                 }
                 Configuration next=c.configuration();
                 Engine staged=new Engine(clock,mutations,providers,authorization,engine.configuration(),engine.snapshot(),4096,checkpoint);

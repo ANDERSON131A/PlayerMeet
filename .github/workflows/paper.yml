@@ -1,5 +1,16 @@
-name: Paper candidate
-on: [push, pull_request]
+name: PlayerMeet verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      accept_eula:
+        description: "I have read and accept the Minecraft EULA (https://aka.ms/MinecraftEULA) for this isolated test"
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
 jobs:
   offline-regression:
     runs-on: ubuntu-latest
@@ -29,7 +40,19 @@ jobs:
           cache: maven
           cache-dependency-path: paper/pom.xml
       - run: ./paper/build.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: official-paper-candidate
-          path: paper/target/PlayerMeet.jar
+      - name: Verify official build contents
+        run: |
+          jar tf paper/target/PlayerMeet.jar > "$RUNNER_TEMP/classes.txt"
+          grep -Fx 'plugin.yml' "$RUNNER_TEMP/classes.txt"
+          grep -Fx 'one/ancraft/bridge/paper/BridgePlugin.class' "$RUNNER_TEMP/classes.txt"
+          if grep -Eq '^(org/bukkit|net/kyori|io/papermc)/|DebugCli.class|Fixture.class' "$RUNNER_TEMP/classes.txt"; then exit 1; fi
+      - name: Run with real Adventure classes from the Paper API dependency
+        run: |
+          mvn -B -f paper/pom.xml dependency:build-classpath -Dmdep.outputFile="$RUNNER_TEMP/api.txt"
+          cp="paper/target/PlayerMeet.jar:$(cat "$RUNNER_TEMP/api.txt")"
+          javac -proc:none -encoding UTF-8 -cp "$cp" -d "$RUNNER_TEMP" paper/debug/official/AdventureSmoke.java
+          java -ea -cp "$cp:$RUNNER_TEMP" one.ancraft.bridge.paper.AdventureSmoke
+      - name: Isolated Purpur 26.1.2 build 2591
+        if: github.event_name == 'workflow_dispatch' && inputs.accept_eula
+        timeout-minutes: 10
+        run: ./paper/debug/purpur-smoke.sh --accept-eula

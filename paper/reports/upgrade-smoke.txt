@@ -1,0 +1,7 @@
+seed SHA256 228f14fb380a6d1fd74b7d9d3e553285eb08d23ffe263c8029b86dcd43796df1
+PASS U1 previous JVM persisted account, history cursor and pending chat
+verify SHA256 228f14fb380a6d1fd74b7d9d3e553285eb08d23ffe263c8029b86dcd43796df1
+PASS U2 pending sent once, webhook reused, stale link schema repaired, foreign command preserved
+PASS U3 preserved link, nickname precedence, upgraded old layout, retained attachment
+PASS U4 scope change safely refused, settings restored, second restart without duplicates or overwrites
+RESULT: 4 upgrade groups passed

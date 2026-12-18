@@ -84,6 +84,14 @@ public final class CommandSmoke {
             cli.run("alice","/discord status","ready");
             check(w.paper.plugins.listeners.size()==1&&w.discord.hookCreates==1,"one activation");
             System.out.println("PASS CLI04 bad YAML, discovery failure, retry and activation without restart");
+            cli.run("bob","/discord help invalid","用法 /discord help");
+            cli.run("alice","/playermeet say invalid hello","say <Discord ID>");
+            cli.run("bob","/bridge tag","tag <暱稱或 ID>");
+            cli.run("alice","/playermeet unlink accidental","用法 /playermeet unlink");
+            cli.run("alice","/playermeet status extra","用法 /playermeet status");
+            cli.run("bob","/playermeet help admin","沒有權限");
+            cli.run("alice","/bridge panel stop","/bridge panel list");
+            System.out.println("PASS CLI06 wrong syntax, aliases, permissions and destructive action guarded");
             int scheduled=w.scheduled();
             w.templates("command:\n  permission-denied: '禁止操作'\n");
             w.yaml("discord:\n  token: fixture-token\nevents:\n  adaptive: false\n");
@@ -102,6 +110,6 @@ public final class CommandSmoke {
             check(cli.tab("alice","/playermeet panel refresh ").contains("wealth"),"panel Tab");
             System.out.println("PASS CLI05 live config, templates, rollback, restart notice, no duplicate listeners or timers");
         }
-        System.out.println("RESULT: 5 CLI command groups passed");
+        System.out.println("RESULT: 6 CLI command groups passed");
     }
 }

@@ -1,0 +1,28 @@
+Offline only. Fresh synthetic data per version, separate JVMs.
+
+0.6.1 (d4a6fe5)
+seed SHA256 515e49584b9092fcf0ed1dd01e39be4803861c82bcfe9103b89b8472b7e77768
+PASS U1 previous JVM persisted account, history cursor and pending chat
+verify SHA256 228f14fb380a6d1fd74b7d9d3e553285eb08d23ffe263c8029b86dcd43796df1
+PASS U2 pending sent once, webhook reused, stale link schema repaired, foreign command preserved
+PASS U3 preserved link, nickname precedence, upgraded old layout, retained attachment
+PASS U4 scope change safely refused, settings restored, second restart without duplicates or overwrites
+RESULT: 4 upgrade groups passed
+
+0.6.2 (dbccabc)
+seed SHA256 6dab2e86fd0b5fa669b8799928dc9e93a7869aee2f3ff391fe3a0c81619c7619
+PASS U1 previous JVM persisted account, history cursor and pending chat
+verify SHA256 228f14fb380a6d1fd74b7d9d3e553285eb08d23ffe263c8029b86dcd43796df1
+PASS U2 pending sent once, webhook reused, stale link schema repaired, foreign command preserved
+PASS U3 preserved link, nickname precedence, upgraded old layout, retained attachment
+PASS U4 scope change safely refused, settings restored, second restart without duplicates or overwrites
+RESULT: 4 upgrade groups passed
+
+0.6.3 (previous offline JAR)
+seed SHA256 b436aff2882eac53e856161aa2d13b3216914bb694f67c253526638d98394866
+PASS U1 previous JVM persisted account, history cursor and pending chat
+verify SHA256 228f14fb380a6d1fd74b7d9d3e553285eb08d23ffe263c8029b86dcd43796df1
+PASS U2 pending sent once, webhook reused, stale link schema repaired, foreign command preserved
+PASS U3 preserved link, nickname precedence, upgraded old layout, retained attachment
+PASS U4 scope change safely refused, settings restored, second restart without duplicates or overwrites
+RESULT: 4 upgrade groups passed

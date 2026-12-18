@@ -26,3 +26,4 @@ java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/debug one.
 env -u ANCRAFT_DISCORD_TOKEN java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs:paper/build/debug one.ancraft.bridge.paper.CommandSmoke | tee paper/reports/command-smoke.txt
 env -u ANCRAFT_DISCORD_TOKEN java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs:paper/build/debug one.ancraft.bridge.paper.StyleSmoke | tee paper/reports/style-smoke.txt
 env -u ANCRAFT_DISCORD_TOKEN java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs:paper/build/debug one.ancraft.bridge.paper.LinkSmoke | tee paper/reports/link-smoke.txt
+./paper/debug/upgrade.sh | tee paper/reports/upgrade-smoke.txt

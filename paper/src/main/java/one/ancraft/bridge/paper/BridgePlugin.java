@@ -187,7 +187,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         if(action.equals("help")&&args.length==2&&sender.hasPermission("ancraftbridge.admin"))return matches(List.of("admin"),args[1]);
         if(action.equals("panel")&&args.length==2)return matches(List.of("list","refresh","stop"),args[1]);
         var s=service;if(s==null)return List.of();
-        if(action.equals("panel")&&args.length==3&&Set.of("refresh","stop").contains(args[1]))return matches(s.panelIds(),args[2]);
+        if(action.equals("panel")&&args.length==3&&Set.of("refresh","stop").contains(args[1].toLowerCase(Locale.ROOT)))return matches(s.panelIds(),args[2]);
         if(args.length==2&&(action.equals("tag")||action.equals("say"))){
             var results=s.completeMention(args[1]);return action.equals("say")?results.stream().filter(Wire::id).toList():results;
         }
@@ -195,10 +195,13 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
     }
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args){
         if(args.length==0||args[0].equals("?")||args[0].equalsIgnoreCase("help")){
+            if(args.length>2||args.length==2&&!args[1].equalsIgnoreCase("admin")){
+                sender.sendMessage("用法 /"+label+" help"+(sender.hasPermission("ancraftbridge.admin")?" [admin]":""));return true;
+            }
             help(sender,label,args.length>1?args[1].equalsIgnoreCase("admin"):!(sender instanceof Player)&&sender.hasPermission("ancraftbridge.admin"));return true;
         }
         BridgeService s=service;
-        if(args[0].equalsIgnoreCase("status")){if(sender.hasPermission("ancraftbridge.admin"))sender.sendMessage(s==null?setup:s.status());else denied(sender);return true;}
+        if(args[0].equalsIgnoreCase("status")){if(sender.hasPermission("ancraftbridge.admin"))sender.sendMessage(args.length!=1?"用法 /"+label+" status":s==null?setup:s.status());else denied(sender);return true;}
         if(args[0].equalsIgnoreCase("reload")){
             if(!sender.hasPermission("ancraftbridge.admin"))denied(sender);
             else if(args.length!=1)sender.sendMessage("用法 /"+label+" reload");
@@ -206,6 +209,11 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
             return true;
         }
         if(!HELP.containsKey(args[0].toLowerCase(Locale.ROOT))){sender.sendMessage("未知指令。輸入 /"+label+" help 查看可用指令");return true;}
+        String sub=args[0].toLowerCase(Locale.ROOT);
+        if(!commands(sender).contains(sub)){denied(sender);return true;}
+        if(args.length>1&&!Set.of("tag","say","abandon","panel").contains(sub)){
+            sender.sendMessage("用法 /"+label+" "+sub);return true;
+        }
         if(s==null){sender.sendMessage(sender.hasPermission("ancraftbridge.admin")?setup:"跨服聊天尚未就緒，請稍後再試");return true;}
         if(Set.of("queue","retry","abandon","metrics","diagnose","recover-history","panel").contains(args[0].toLowerCase(Locale.ROOT))){
             if(!sender.hasPermission("ancraftbridge.admin")){denied(sender);return true;}
@@ -213,9 +221,9 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
             if(action.equals("abandon")&&(args.length!=3||!args[1].matches("op-[0-9]+")||!args[2].equals("confirm"))){sender.sendMessage("/bridge abandon <op-id> confirm (inspect Discord first; never resends)");return true;}
             String operation=args.length>1?args[1]:"";
             if(action.equals("panel")){
-                if(args.length==2&&args[1].equals("list"))action="panel-list";
-                else if(args.length==3&&Set.of("refresh","stop").contains(args[1])){action="panel-"+args[1];operation=args[2];}
-                else{sender.sendMessage("/playermeet panel list | refresh <id> | stop <id>");return true;}
+                if(args.length==2&&args[1].equalsIgnoreCase("list"))action="panel-list";
+                else if(args.length==3&&Set.of("refresh","stop").contains(args[1].toLowerCase(Locale.ROOT))){action="panel-"+args[1].toLowerCase(Locale.ROOT);operation=args[2];}
+                else{sender.sendMessage("/"+label+" panel list | refresh <id> | stop <id>");return true;}
             }
             s.recovery(action,operation,message->Bukkit.getScheduler().runTask(this,()->sender.sendMessage(message)));return true;
         }
@@ -226,7 +234,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
             case "unlink"->{if(player.hasPermission("ancraftbridge.link"))s.unlink(id,feedback(player.getUniqueId()));else denied(sender);}
             case "say","tag"->{
                 if(!player.hasPermission("ancraftbridge.chat")){denied(sender);break;}
-                if(args.length<3||(args[0].equalsIgnoreCase("say")&&!Wire.id(args[1]))){sender.sendMessage("/playermeet tag <暱稱或 ID> <訊息>　按 Tab 選人");break;}
+                if(args.length<3||(args[0].equalsIgnoreCase("say")&&!Wire.id(args[1]))){sender.sendMessage("用法 /"+label+(sub.equals("say")?" say <Discord ID>":" tag <暱稱或 ID>")+" <訊息>　按 Tab 選人");break;}
                 String message=String.join(" ",Arrays.copyOfRange(args,2,args.length));
                 if(message.length()>500){sender.sendMessage("訊息最多 500 字元");break;}
                 if(!s.chat(id,displayName(player),message,args[1],feedback(player.getUniqueId())))sender.sendMessage("Bridge busy");

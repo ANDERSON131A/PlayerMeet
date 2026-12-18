@@ -2,7 +2,7 @@
 
 **PlayerMeet**（原 ANCRAFT Bridge）是一個跨平台、事件驅動的社群訊息與互動核心。第一個預定交付是 Minecraft Paper × Discord 整合插件，但核心不知道這兩個平台的存在。以可自動回歸測試的 Software-in-the-Loop (SITL) 實現作為第一階段交付門檻，而非依靠人工開服測試。
 
-> 此分支（paper）在原本 Java 21 核心上新增 Paper／Purpur 26.x 與 Discord 外殼。原 plan、dev/core 分支完整保留；目前為 v0.6.3-SNAPSHOT 候選整合版本，尚未經真實伺服器載入驗證。
+> 此分支（paper）在原本 Java 21 核心上新增 Paper／Purpur 26.x 與 Discord 外殼。原 plan、dev/core 分支完整保留；目前為 v0.6.4-SNAPSHOT 開發中，未發行，尚未經真實伺服器載入驗證。
 
 ## 0.6 安裝與遊戲指令
 
@@ -19,7 +19,9 @@
 - Paper 資料目錄變為 `plugins/PlayerMeet/`。若使用過舊候選版，請停服後移除舊 JAR，備份並移動原 `plugins/AncraftBridge/` 目錄；不會自動遷移。
 - 歷史 plan、dev/core 分支及其原始封存檔保留原名稱。
 
-## 一、專案交付
+## 一、歷史開發封存檔
+
+以下是舊版封存檔。0.6.4 尚未發行，請勿使用離線測試 JAR 替換正式服插件。
 
 | 交付物 | 說明 |
 |---|---|

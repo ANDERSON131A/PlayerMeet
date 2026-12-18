@@ -1,6 +1,6 @@
 # PlayerMeet 需求與驗收清單
 
-2026-12-19 · paper 分支 · v0.6.3-SNAPSHOT
+2026-12-19 · paper 分支 · v0.6.4-SNAPSHOT（開發中，未發行）
 
 **結論：可進入隔離測試服驗證，尚未達到正式服替換 DiscordSRV 的條件。**
 
@@ -26,7 +26,7 @@
 - [x] U13　新安裝使用 config.yml、messages.yml，可選 policies.yml。支援舊版 properties 回退。限兩格縮排等 YAML 子集，無法直接套用整份 DiscordSRV YAML。
 - [x] U14　Bot Token 是唯一必填密鑰。Bot 查詢伺服器、自建及重用自己管理的 Webhook、同步斜線指令、處理權限降級。多伺服器須明確指定目的地。P18、P21、P23、P25。另見 paper/reports/style-smoke.txt 的 S1–S7，涵蓋舊設定升級、實際色碼、Webhook 自動重建及權限恢復。
 - [ ] U15　部分達成。ANCRAFT 已保留 global、邀請連結、聊天分隔符、list、四組自動回覆及雙向聊天。P24 與私人包比對通過。舊版差異見下方。
-- [ ] U16　部分達成。根指令、別名、中文說明、權限、Tab、管理員與主控台、reload 初次連線與錯誤回退已通過。CLI01–05、P22。仍有兩個輸入提示問題，真實 /help 與客戶端顯示待驗。
+- [ ] U16　部分達成。根指令、別名、中文說明、權限、Tab、管理員與主控台、reload 初次連線與錯誤回退已通過。CLI01–06、P22。真實 /help 與客戶端顯示待驗。
 - [x] U17　VM 可從 CLI 呼叫插件、注入事件、檢查輸出。空白資料目錄的基本指令驗收已列入 build-offline.sh。Debug 類別不打進候選 JAR。
 - [ ] U18　部分達成。Paper 外殼與離線 JAR 已有。Java 25、官方 Paper 26.x 編譯、Purpur 載入、真實 Discord 和 Vault 經濟供應者尚未驗證。
 - [ ] U19　未完成。遠端指向 ANDERSON131A/PlayerMeet，VM 無法解析 github.com，無法確認遠端分支或完成 SSH 推送。
@@ -49,7 +49,7 @@
 
 1. **上線前**　用 Java 25、Maven 3.9+ 和官方 API 建置。隔離服驗證 /help、/bukkit:help bridge、/playermeet、/discord、權限、點擊與 Tab。測試其他插件佔用別名時的行為。
 2. **上線前**　以測試 Discord 頻道及實際 Vault 供應者驗證頭像、通知刪除、提及、附件、管理員建立排行與更新。驗證重新連線、備份還原和變更頻道後的安全遷移。
-3. **已重現**　輸入 /playermeet say invalid hello 顯示 tag 的用法。應回覆 say 的 ID 語法。輸入 /playermeet help invalid 靜默回到一般選單。應指出有效頁面。修正時加入負向斷言。
+3. **已修正並離線驗收**　say 和 help 的錯誤語法會提示正確用法。unlink 帶多餘參數時不會解除綁定。
 4. **長期運行**　真實連續 24 小時測量主執行緒耗時、記憶體、佇列及斷線復原。檢查同步讀取對工作執行緒的影響。完成 GitHub 推送及遠端 commit 比對。
 
 ### DiscordSRV 差異與選配
@@ -58,7 +58,8 @@
 
 ## 自檢紀錄
 
-- ./paper/build-offline.sh 回傳 0，共 134 項測試與情境組。含 25 組 Paper 模擬及 5 組 CLI。數量不等同功能數或覆蓋率。
-- 另跑 A1–A3，未併入 134 項。來源在 paper/debug/src/one/ancraft/bridge/paper/ExtraAudit.java。實測記錄在 paper/reports/requirements-audit.txt。
-- 重建 JAR 與交付候選 JAR 逐一比對封裝項目，內容零差異。沒有使用私人 Token。正式建置缺工具，未執行真實連線。
+- ./paper/build-offline.sh 回傳 0，共 139 項測試與情境組。含 25 組 Paper 模擬及 6 組 CLI 和 4 組跨程序升級驗證。數量不等同功能數或覆蓋率。
+- 另跑 A1–A3，未併入 139 項。來源在 paper/debug/src/one/ancraft/bridge/paper/ExtraAudit.java。實測記錄在 paper/reports/requirements-audit.txt。
+- 0.6.1、0.6.2、0.6.3 分別建立資料，再由新版本接手。三輪均通過 U1–U4，詳見 paper/reports/upgrade-matrix.txt。僅使用合成資料和模擬服務。
+- 本輪未交付 JAR。沒有使用私人 Token。正式建置缺工具，未執行真實連線。
 - 重跑指令見 paper/debug/README.md。既有證據包含 paper/reports/command-smoke.txt、paper/reports/paper-fixture-tests.txt、reports/soak-tests.txt 和 docs/ACCEPTANCE.md。

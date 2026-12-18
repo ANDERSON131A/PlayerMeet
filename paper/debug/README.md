@@ -103,3 +103,9 @@ After the offline build, run this additional check from the repository root. It 
 ```bash
 env -u ANCRAFT_DISCORD_TOKEN java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs:paper/build/debug one.ancraft.bridge.paper.ExtraAudit
 ```
+
+### Upgrade checks
+
+Run `./paper/build-offline.sh` first. It runs two separate JVMs with the current test JAR. To exercise a previous release, use `./paper/debug/upgrade.sh /path/to/trusted-previous.jar`. The seed process runs the old code against synthetic data in a temporary directory. The verify process runs the new code against those files and the loopback Discord service. Both use the current offline test harness. No production folders or credentials are required.
+
+The official-api job separately checks the Java 25 Maven JAR and executes AdventureSmoke against real dependencies. The manual Purpur job requires EULA consent and checks startup and console commands without credentials. Actual player clicks, live Discord and the Vault provider require separate staging verification.

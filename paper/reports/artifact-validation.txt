@@ -1,3 +1,3 @@
-PASS: 85 production classes, version 0.6.3-SNAPSHOT, copyToClipboard, no fixtures or test classes.
-SHA256: b436aff2882eac53e856161aa2d13b3216914bb694f67c253526638d98394866
-Not validated on real Paper.
+Internal offline build only, 0.6.4-SNAPSHOT. 85 classes, ZIP integrity and clipboard symbol checked, no fixture packages.
+SHA256: 228f14fb380a6d1fd74b7d9d3e553285eb08d23ffe263c8029b86dcd43796df1
+Not released. No official API, Purpur or live Discord validation.

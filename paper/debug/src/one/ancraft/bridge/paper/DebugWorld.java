@@ -51,6 +51,7 @@ final class DebugWorld implements AutoCloseable {
     void yaml(String text)throws IOException{Files.deleteIfExists(root.resolve("bridge.properties"));Files.writeString(root.resolve("config.yml"),text);}
     void policy(String json)throws IOException{Files.writeString(root.resolve("policies.json"),json);}
     boolean publish(String key,one.ancraft.bridge.core.Model.Snapshot snapshot){return plugin.publishSnapshot(key,snapshot);}
+    Path data(){return root;}
     BridgePlugin entry(){return plugin;}
     void legacyAuto()throws IOException{
         var file=root.resolve("bridge.properties");Files.writeString(file,Files.readString(file).replace("discord.webhook.enabled=false\n",""));

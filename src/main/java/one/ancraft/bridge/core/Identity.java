@@ -9,6 +9,7 @@ public final class Identity {
     private final Clock clock;
     Identity(State state,Authorization authorization,Clock clock){this.state=state;this.authorization=authorization;this.clock=clock;}
     public record Presentation(String label,String avatar){}
+    public synchronized Optional<Profile> knownProfile(String actor){return Optional.ofNullable(state.profiles.get(actor));}
     public synchronized void profile(Profile p){state.profiles.put(p.actor(),p);while(state.profiles.size()>16384)state.profiles.remove(state.profiles.keySet().iterator().next());}
     /** Caller must prove control of both accounts before passing verified=true. */
     public synchronized boolean link(String origin,String linked,boolean verified){

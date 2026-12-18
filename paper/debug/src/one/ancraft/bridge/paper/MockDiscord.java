@@ -28,6 +28,8 @@ final class MockDiscord implements AutoCloseable {
     synchronized List<Map<String,Object>> snapshot(String channel){return list(channel).stream().map(Map::copyOf).toList();}
     synchronized List<String> trace(){return List.copyOf(operations);}
     synchronized Set<String> commandNames(){return Set.copyOf(commands.keySet());}
+    synchronized void staleLink(){commands.put("link",map("id",next(),"name","link","type",1,"description","PlayerMeet: link Minecraft account","options",List.of(map("name","code","description","8 digits","type",4,"required",true))));}
+    synchronized boolean stringCode(){var opt=obj(arr(commands.get("link").get("options")).getFirst());return lng(opt,"type")==3&&bool(opt,"required");}
     synchronized void foreignCommand(String name){commands.put(name,map("id",next(),"name",name,"description","Foreign application command","type",1));}
     synchronized String reply(String token){return replies.get(token);}
     synchronized void rateLimit(){rateLimit=true;}
