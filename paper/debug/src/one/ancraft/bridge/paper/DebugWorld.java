@@ -45,6 +45,10 @@ final class DebugWorld implements AutoCloseable {
             "discord.token=fixture-token\ndiscord.guild="+GUILD+"\ndiscord.chat="+CHAT+"\ndiscord.events="+EVENTS+"\ndiscord.alerts="+ALERTS+"\ndiscord.rankings="+RANK+"\ndiscord.panel-admins="+USER+"\nevents.ttl-seconds=60\nrank.refresh-seconds=60\nrank.scan-per-tick=1\nidentity.link-seconds=30\n"+(webhook?"discord.chat-webhook=https://discord.com/api/webhooks/"+WEBHOOK+"/fixture-webhook\nchat.aggregate-same-author=true\n":""):
             "discord.guild=\ndiscord.chat=\n");
     }
+    List<String> tabs(String player,String...args){return plugin.onTabComplete(paper.player(player),new org.bukkit.command.Command(){},"playermeet",args);}
+    void templates(String text)throws IOException{Files.writeString(root.resolve("messages.yml"),text);}
+    Settings settings()throws IOException{return Settings.load(root.resolve("config.yml"),InputStream.nullInputStream());}
+    void yaml(String text)throws IOException{Files.deleteIfExists(root.resolve("bridge.properties"));Files.writeString(root.resolve("config.yml"),text);}
     void policy(String json)throws IOException{Files.writeString(root.resolve("policies.json"),json);}
     boolean publish(String key,one.ancraft.bridge.core.Model.Snapshot snapshot){return plugin.publishSnapshot(key,snapshot);}
     void enable()throws Exception{
@@ -55,7 +59,7 @@ final class DebugWorld implements AutoCloseable {
                 if(!"127.0.0.1".equals(uri.getHost()))throw new IllegalArgumentException("fixture network isolation");return uri;
             },clock::get),(token,event,status)->{gateway=new FakeGateway(event,status);return gateway;},clock::get);
             return service;
-        });
+        },c->new DiscordRest(c.token(),discord.base()));
         plugin.onEnable();
         if(configured){await(()->service!=null&&service.status().startsWith("ready"));flush();}
     }

@@ -16,6 +16,7 @@ final class MockDiscord implements AutoCloseable {
     private final List<String> operations=new ArrayList<>();
     private final Map<String,String> nonces=new HashMap<>();
     private final Map<String,Map<String,Object>> commands=new LinkedHashMap<>();
+    boolean hookExists,hookDenied,multi;int hookCreates;
     private boolean rateLimit,denyNext,historyDenied;
     MockDiscord()throws IOException{
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
@@ -46,6 +47,15 @@ final class MockDiscord implements AutoCloseable {
             boolean interaction=path.startsWith("interactions/")||path.startsWith("webhooks/");
             if(!interaction&&!"Bot fixture-token".equals(e.getRequestHeaders().getFirst("Authorization"))){response(e,401,map("message","bad fixture token"));return;}
             operations.add(method+" "+path.replaceAll("interactions/[0-9]+/[^/]+","interactions/[id]/[token]").replaceAll("webhooks/[0-9]+/[^/]+","webhooks/[id]/[token]"));
+            if(path.equals("users/@me/guilds")){response(e,200,multi?List.of(map("id",GUILD),map("id",OTHER)):List.of(map("id",GUILD)));return;}
+            if(path.equals("guilds/"+GUILD+"/channels")){response(e,200,List.of(map("id",CHAT,"type",0,"name","playermeet")));return;}
+            if(path.equals("channels/"+CHAT+"/webhooks")){
+                if(hookDenied){response(e,403,map("message","no permission"));return;}
+                var mine=map("id",WEBHOOK,"name","PlayerMeet","type",1,"channel_id",CHAT,"token","fixture-webhook","user",map("id",BOT));
+                var foreign=map("id",OTHER,"name","PlayerMeet","type",1,"channel_id",CHAT,"token","foreign","user",map("id",OTHER));
+                if(method.equals("GET")){response(e,200,hookExists?List.of(foreign,mine):List.of(foreign));return;}
+                if(method.equals("POST")){hookCreates++;hookExists=true;response(e,200,mine);return;}
+            }
             if(path.equals("users/@me")){response(e,200,map("id",BOT));return;}
             if(path.endsWith("/commands")){
                 if(method.equals("GET")){response(e,200,List.copyOf(commands.values()));return;}
@@ -73,7 +83,7 @@ final class MockDiscord implements AutoCloseable {
                 }
             }
             String[] parts=path.split("/");
-            if(parts.length==2&&parts[0].equals("channels")&&method.equals("GET")){response(e,200,map("id",parts[1],"guild_id",GUILD));return;}
+            if(parts.length==2&&parts[0].equals("channels")&&method.equals("GET")){response(e,200,map("id",parts[1],"guild_id",GUILD,"type",0));return;}
             if(parts.length>=3&&parts[0].equals("channels")&&parts[2].equals("messages")){
                 String channel=parts[1];List<Map<String,Object>> messages=list(channel);
                 if(parts.length==3&&method.equals("GET")){

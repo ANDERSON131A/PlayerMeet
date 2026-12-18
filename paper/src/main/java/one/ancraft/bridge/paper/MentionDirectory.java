@@ -19,10 +19,10 @@ final class MentionDirectory {
         users.put(id,new Entry(id,name,fold(name),fold(user)));while(users.size()>MAX)users.remove(users.keySet().iterator().next());
     }
     synchronized Resolution resolve(String input){
-        if(Wire.id(input))return users.containsKey(input)?new Resolution(input,""):new Resolution("","Unknown Discord user; wait until they speak or link.");
+        if(Wire.id(input))return users.containsKey(input)?new Resolution(input,""):new Resolution("","尚未找到此人，請等對方發言或綁定後再試。");
         String key=fold(input);
         List<Entry> candidates=users.values().stream().filter(e->!key.isBlank()&&(e.alias.equals(key)||e.username.equals(key))).limit(2).toList();
-        return candidates.size()==1?new Resolution(candidates.getFirst().id,""):new Resolution("",candidates.isEmpty()?"Unknown Discord name.":"Ambiguous Discord name; use their Discord ID.");
+        return candidates.size()==1?new Resolution(candidates.getFirst().id,""):new Resolution("",candidates.isEmpty()?"找不到 Discord 暱稱，請按 Tab 選人。":"有多位同名使用者，請指定 Discord ID。");
     }
     synchronized List<String> complete(String prefix){
         String p=fold(prefix);var entries=new ArrayList<>(users.values());var out=new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);

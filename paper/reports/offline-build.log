@@ -67,7 +67,7 @@ SAMPLE virtualHour=12 Counts[pending=0, jobs=1, managed=3, dedup=2160, profiles=
 SAMPLE virtualHour=18 Counts[pending=0, jobs=1, managed=3, dedup=3240, profiles=0, trace=2, blocked=0] panel=m-1 history=m-3
 SAMPLE virtualHour=24 Counts[pending=0, jobs=1, managed=3, dedup=4320, profiles=0, trace=2, blocked=0] panel=m-1 history=m-3
 PASS S01 24 virtual hours, 4320 input calls, 12 disconnect/reconnect cycles, 24 codec restarts; chat=1440, one history, one panel, zero alerts
-MEASURE highPending=2 highJobs=2 maxCheckpointBytes=261243 elapsedMs=1107
+MEASURE highPending=2 highJobs=2 maxCheckpointBytes=261243 elapsedMs=573
 RESULT: 1 virtual soak group passed
 PASS A01 independent destination completion while first held; FIFO on same destination
 PASS A02 write-ahead uncertainty survives unrelated checkpoint, restart does not resend unknown create
@@ -105,18 +105,18 @@ RESULT: 16 adapter tests passed
 PASS W01 actual concurrent HTTP: fast destination confirmed before held slow response; per-destination FIFO
 RESULT: 1 concurrent HTTP group passed
 PASS C01 real JVM halt(77) after external side effect: checkpoint recovered, no duplicate, lock released
-PASS C02 200 actual atomic checkpoint deliveries: elapsed_ms=368 checkpoint_bytes=9034
+PASS C02 200 actual atomic checkpoint deliveries: elapsed_ms=280 checkpoint_bytes=9034
 RESULT: 2 subprocess/filesystem groups passed
-Dec 18, 2026 11:12:47 PM one.ancraft.bridge.paper.BridgePlugin onEnable
-WARNING: Configure bridge.properties: Discord token, guild and chat channel; restart server.
-Dec 18, 2026 11:12:47 PM one.ancraft.bridge.paper.BridgePlugin onEnable
+Dec 18, 2026 11:29:27 PM one.ancraft.bridge.paper.BridgePlugin onEnable
+WARNING: Set Bot Token in config.yml or ANCRAFT_DISCORD_TOKEN. Legacy properties require guild and chat.
+Dec 18, 2026 11:29:28 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
 PASS P01 onEnable missing settings / configured startup and listener registration
 PASS P02 command permissions and status
 PASS P03 AsyncChatEvent, cancellation, permission gating
 PASS P04 death and achievement fanout plus same-message aggregation
 PASS P05 Discord message -> scheduled main-thread Adventure components + click/hover
-=== SAMPLE t=0ms status=ready | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready scheduler=2 ===
+=== SAMPLE t=0ms status=ready | webhook=off | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready scheduler=2 ===
 DISCORD chat count=4
   100000000000000003 PlayerMeet: [Alice] hello from Minecraft
   100000000000000004 PlayerMeet: Steve died | Alex fell | Kuro advancement
@@ -144,7 +144,7 @@ PASS P08 own Gateway echo ignored
 PASS P09 two-sided link, replay rejection, expiry and linked profile
 PASS P10 Vault reflection, main-thread scan, authorized slash command and refresh
 PASS P11 virtual time expires alerts but preserves history
-=== SAMPLE t=155000ms status=ready | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000018 recovered=0 failures=0 scheduler=2 ===
+=== SAMPLE t=155000ms status=ready | webhook=off | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000018 recovered=0 failures=0 scheduler=2 ===
 DISCORD chat count=6
   100000000000000003 PlayerMeet: [Alice] hello from Minecraft
   100000000000000004 PlayerMeet: Steve died | Alex fell | Kuro advancement
@@ -158,14 +158,14 @@ DISCORD alerts count=0
 DISCORD rank count=1
   100000000000000028 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=7
-  Discord /link code:[fixture-redacted]（請勿分享給其他人）
+  PlayerMeet  ›  Discord /link code:[fixture-redacted]（請勿分享給其他人）
 PAPER Bob inbox=3
-  Discord /link code:[fixture-redacted]（請勿分享給其他人）
+  PlayerMeet  ›  Discord /link code:[fixture-redacted]（請勿分享給其他人）
 PAPER Hidden inbox=0
 PASS P12 gateway offline / reconnect drains queue
 PASS P13 actual HTTP 429 retry through plugin
 PASS P14 HTTP 403 rejection and continued service
-Dec 18, 2026 11:12:49 PM one.ancraft.bridge.paper.BridgePlugin onEnable
+Dec 18, 2026 11:29:29 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
 PASS P15 disable cleanup, restart persisted link, unlink
 === SAMPLE t=160000ms status=disabled/not configured scheduler=0 ===
@@ -187,46 +187,46 @@ DISCORD alerts count=0
 DISCORD rank count=1
   100000000000000028 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=8
-  已解除綁定
+  PlayerMeet  ›  已解除綁定
 PAPER Bob inbox=3
-  Discord /link code:[fixture-redacted]（請勿分享給其他人）
+  PlayerMeet  ›  Discord /link code:[fixture-redacted]（請勿分享給其他人）
 PAPER Hidden inbox=0
-Dec 18, 2026 11:12:50 PM one.ancraft.bridge.paper.BridgePlugin onEnable
+Dec 18, 2026 11:29:30 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-=== SAMPLE t=0ms status=ready | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready scheduler=2 ===
+=== SAMPLE t=0ms status=ready | webhook=manual | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready scheduler=2 ===
 DISCORD chat count=1
   100000000000000006 小明: webhook first | webhook second
 DISCORD events count=0
 DISCORD alerts count=0
 DISCORD rank count=0
 PAPER Alice inbox=1
-  Discord /link code:[fixture-redacted]（請勿分享給其他人）
+  PlayerMeet  ›  Discord /link code:[fixture-redacted]（請勿分享給其他人）
 PAPER Bob inbox=0
 PAPER Hidden inbox=0
 PASS P16 actual HTTP webhook auth/linked nickname+avatar/create/edit
-Dec 18, 2026 11:12:50 PM one.ancraft.bridge.paper.BridgePlugin onEnable
+Dec 18, 2026 11:29:31 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-Dec 18, 2026 11:12:51 PM one.ancraft.bridge.paper.BridgePlugin onEnable
+Dec 18, 2026 11:29:31 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-=== SAMPLE t=244000ms status=ready | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000011 recovered=0 failures=0 scheduler=2 ===
+=== SAMPLE t=244000ms status=ready | webhook=off | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000011 recovered=0 failures=0 scheduler=2 ===
 DISCORD chat count=3
-  100000000000000007 PlayerMeet: before process restart
+  100000000000000008 PlayerMeet: before process restart
   100000000000000010 PlayerMeet: [Alice] durable queued while offline
   100000000000000011 PlayerMeet: after restart
 DISCORD events count=1
-  100000000000000008 PlayerMeet: ``` | before process restart | after restart | ```
+  100000000000000007 PlayerMeet: ``` | before process restart | after restart | ```
 DISCORD alerts count=0
 DISCORD rank count=1
   100000000000000006 PlayerMeet: ``` | 1. Bob: 9000.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=2
   /bridge abandon <op-id> confirm (inspect Discord first; never resends)
 PAPER Bob inbox=1
-  Permission denied
+  你沒有權限執行這個指令
 PAPER Hidden inbox=0
 PASS P17 actual checkpoint file / plugin instance restart: TTL, history, queued chat, panel same id, admin recovery
-Dec 18, 2026 11:12:51 PM one.ancraft.bridge.paper.BridgePlugin onEnable
+Dec 18, 2026 11:29:32 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-=== SAMPLE t=22000ms status=resumed | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000005 recovered=0 failures=0 scheduler=2 ===
+=== SAMPLE t=22000ms status=resumed | webhook=off | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000005 recovered=0 failures=0 scheduler=2 ===
 DISCORD chat count=3
   100000000000000004 PlayerMeet: [Alice] old policy
   100000000000000005 PlayerMeet: [Alice] offline policy
@@ -238,12 +238,12 @@ DISCORD rank count=1
 PAPER Alice inbox=6
   Recent trace={CONFIRMED=6} | Counts[pending=0, jobs=1, managed=2, dedup=3, profiles=1, trace=6, blocked=0] | dropped=0 | REST requests=29, local429=0, remote429=0, routes=0, cooldowns=0
 PAPER Bob inbox=1
-  Permission denied
+  你沒有權限執行這個指令
 PAPER Hidden inbox=0
 PASS P18 policy rollback, offline refusal, command reconciliation, custom provider and panel controls
-Dec 18, 2026 11:12:52 PM one.ancraft.bridge.paper.BridgePlugin onEnable
+Dec 18, 2026 11:29:33 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
-=== SAMPLE t=0ms status=resumed | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000007 recovered=2 failures=0 scheduler=2 ===
+=== SAMPLE t=0ms status=resumed | webhook=off | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000007 recovered=2 failures=0 scheduler=2 ===
 DISCORD chat count=5
   100000000000000001 小明: before first installation
   100000000000000004 小明: live before disconnect
@@ -263,10 +263,23 @@ PAPER Bob inbox=3
   CLICK  [house.png] => open_url "https://cdn.discordapp.com/attachments/123/456/house.png?sig=fixture"
 PAPER Hidden inbox=0
 PASS P19 startup baseline, name tag, permission gated completion, reconnect history, late Gateway dedup
-Dec 18, 2026 11:12:53 PM one.ancraft.bridge.paper.BridgePlugin onEnable
+Dec 18, 2026 11:29:34 PM one.ancraft.bridge.paper.BridgePlugin activate
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
 PASS P20 persistent cursor restart, HTTP 403 isolation, manual recovery retries
-RESULT: 20 Paper fixture integration groups passed
+Dec 18, 2026 11:29:35 PM one.ancraft.bridge.paper.BridgePlugin activate
+INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 18, 2026 11:29:36 PM one.ancraft.bridge.paper.BridgePlugin activate
+INFO: PlayerMeet core initialized; Discord connects asynchronously.
+PASS P21 token-only guild/chat discovery, webhook ownership, creation, reuse and codeblock
+PASS P22 clickable help, command permissions, root, prefix and live panel completion
+Dec 18, 2026 11:29:36 PM one.ancraft.bridge.paper.BridgePlugin activate
+INFO: PlayerMeet core initialized; Discord connects asynchronously.
+PASS P23 configured chat resolves guild, permission fallback and repair
+Dec 18, 2026 11:29:36 PM one.ancraft.bridge.paper.BridgePlugin activate
+INFO: PlayerMeet core initialized; Discord connects asynchronously.
+PASS P24 online list and custom exact-match replies
+PASS P25 multi-guild discovery fails closed
+RESULT: 25 Paper fixture integration groups passed
 PASS G01 actual WebSocket handshake + HELLO + IDENTIFY
 PASS G02 heartbeat and ACK over WebSocket
 PASS G03 reconnect + RESUME

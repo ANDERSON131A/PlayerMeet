@@ -30,6 +30,8 @@ final class BridgeService implements AutoCloseable {
     private volatile String status="starting";private volatile boolean closed;private volatile String health="initializing";
     private final SnapshotRegistry providers;
     private final Path policyFile;
+    private volatile List<String> panelIds=List.of();
+    List<String> panelIds(){return panelIds;}
     private volatile Set<String> activeCommands=Set.of(),registeredCommands=Set.of();
     private boolean commandsPending=true;
     private long nextCommandSync;
@@ -73,19 +75,51 @@ final class BridgeService implements AutoCloseable {
     }
     private void flushStep(CompletableFuture<Void> done){
         if(closed){done.completeExceptionally(new IllegalStateException("closed"));return;}
-        pump();if(engine.inFlight()==0){done.complete(null);return;}
+        pump();if(engine.inFlight()==0&&pendingReplies.get()==0){done.complete(null);return;}
         try{worker.schedule(()->flushStep(done),10,TimeUnit.MILLISECONDS);}catch(RejectedExecutionException ex){done.completeExceptionally(ex);}
     }
     one.ancraft.bridge.core.Ports.Clock clock(){return clock;}
     void economy(Snapshot snap){providers.publish("economy",snap);}
+    private final AtomicInteger pendingReplies=new AtomicInteger();
+    private volatile List<String> onlineNames=List.of();
+    private String listTrigger="", listFormat="";
+    private final Map<String,String> replies=new LinkedHashMap<>();
+    private final Set<String> responded=new LinkedHashSet<>();
+    void configureChat(Properties messages){
+        listTrigger=messages.getProperty("list.trigger","list");listFormat=messages.getProperty("list.format","線上 {count} 人　{players}");
+        for(int n=1;n<=32;n++){
+            String key="replies.r"+n+".",trigger=messages.getProperty(key+"trigger",""),text=messages.getProperty(key+"text","");
+            if(!trigger.isBlank()&&!text.isBlank())replies.put(trigger,text);
+        }
+    }
+    void players(List<String> names){onlineNames=List.copyOf(names);online(names.size());}
+    private boolean chatCommand(Map<String,Object> d,boolean live){
+        String input=str(d,"content").strip(),mid=str(d,"id");
+        String answer=replies.get(input);
+        if(!listTrigger.isBlank()&&listTrigger.equalsIgnoreCase(input)){
+            var names=onlineNames;answer=listFormat.replace("{count}",Integer.toString(names.size())).replace("{players}",String.join("、",names));
+        }
+        if(answer==null)return false;
+        if(!live||!responded.add(mid))return true;
+        while(responded.size()>4096)responded.remove(responded.iterator().next());
+        String body=answer.length()>1900?answer.substring(0,1900)+"…":answer;
+        pendingReplies.incrementAndGet();
+        try{interactions.execute(()->{
+            try{var result=rest.request("POST","channels/"+config.chat()+"/messages",map("content",body,"allowed_mentions",map("parse",List.of()),"nonce",mid,"enforce_nonce",true),true);
+                if(result.code()/100==2)submit(()->{var m=transport.observed(result.object());if(transport.isTail(m))engine.observe(m);});
+                else log.accept("Chat command response HTTP "+result.code());
+            }catch(Exception ex){log.accept("Chat command response failed");}finally{pendingReplies.decrementAndGet();}
+        });}catch(RejectedExecutionException ex){pendingReplies.decrementAndGet();dropped.incrementAndGet();}
+        return true;
+    }
     void online(int count){providers.publish("online",new Snapshot(List.of(new Rank("Online players",count)),true));}
     boolean publishCustom(String key,Snapshot snap){return !closed&&key!=null&&key.startsWith("custom.")&&providers.publish(key,snap);}
     boolean withdrawCustom(String key){return !closed&&key!=null&&key.startsWith("custom.")&&providers.withdraw(key);}
     private void configureProviders(Configuration c){
         Set<String> keys=new HashSet<>(Set.of("economy","online"));Set<String> commands=new HashSet<>();
-        for(Panel p:c.panels()){keys.add(p.provider());commands.add(p.command());}providers.configure(keys);activeCommands=Set.copyOf(commands);
+        for(Panel p:c.panels()){keys.add(p.provider());commands.add(p.command());}providers.configure(keys);panelIds=c.panels().stream().map(Panel::id).sorted().toList();activeCommands=Set.copyOf(commands);
     }
-    String status(){return status+" | queued tasks="+waiting.get()+" | "+health+" dropped="+dropped.get()+" | history="+historyStatus;}
+    String status(){return status+" | webhook="+transport.hookStatus()+" | queued tasks="+waiting.get()+" | "+health+" dropped="+dropped.get()+" | history="+historyStatus;}
     private static String safe(Exception e){return e.getClass().getSimpleName();} // never include HTTP credentials
     private boolean submit(Runnable r){
         if(closed)return false;
@@ -115,7 +149,7 @@ final class BridgeService implements AutoCloseable {
                     if(error!=null){historyFailures++;historyStatus="deferred: "+error;return;}
                     long accepted=0;
                     for(var m:result.messages()){
-                        var intake=message(m);
+                        var intake=message(m,false);
                         if(intake==Engine.Intake.REJECTED)throw new IOException("History intake full");
                         if(intake==Engine.Intake.ACCEPTED)accepted++;
                     }
@@ -160,7 +194,7 @@ final class BridgeService implements AutoCloseable {
     }
     private void gatewayEvent(String type,Map<String,Object> d){
         if(type.equals("INTERACTION_CREATE")){interaction(d);return;}
-        if(type.equals("MESSAGE_CREATE")){if(!submit(()->{if(message(d)==Engine.Intake.REJECTED){dropped.incrementAndGet();nextHistory=clock.now();}}))needsResync.set(true);}
+        if(type.equals("MESSAGE_CREATE")){if(!submit(()->{if(message(d,true)==Engine.Intake.REJECTED){dropped.incrementAndGet();nextHistory=clock.now();}}))needsResync.set(true);}
         else if(type.equals("MESSAGE_DELETE")){if(!submit(()->{String ch=str(d,"channel_id");if(config.endpoints().contains(Settings.ep(ch))){var ref=new Ref(Settings.ep(ch),str(d,"id"));transport.removed(ref);engine.deleted(ref);}}))needsResync.set(true);}
         else if(type.equals("MESSAGE_DELETE_BULK")){if(!submit(()->{String ch=str(d,"channel_id");if(config.endpoints().contains(Settings.ep(ch)))for(Object id:arr(d.get("ids"))){var ref=new Ref(Settings.ep(ch),id.toString());transport.removed(ref);engine.deleted(ref);}}))needsResync.set(true);}
     }
@@ -174,12 +208,13 @@ final class BridgeService implements AutoCloseable {
         String realm=gav.isBlank()?"":"https://cdn.discordapp.com/guilds/"+config.guild()+"/users/"+id+"/avatars/"+gav+".png?size=128";
         return new Profile(dc(id),label,avatar,nick,realm);
     }
-    private Engine.Intake message(Map<String,Object> d){
+    private Engine.Intake message(Map<String,Object> d,boolean live){
         String ch=str(d,"channel_id");if(!config.endpoints().contains(Settings.ep(ch))||!id(str(d,"id"))||!str(d,"guild_id").equals(config.guild()))return Engine.Intake.OBSERVED;
         var msg=transport.observed(d);if(transport.isTail(msg))engine.observe(msg);
         var author=obj(d.get("author"));if(!ch.equals(config.chat())||!config.toMc()||transport.mine(d)||bool(author,"bot")||!str(d,"webhook_id").isBlank()||!str(d,"guild_id").equals(config.guild()))return Engine.Intake.OBSERVED;
         String id=str(author,"id");if(!id(id))return Engine.Intake.OBSERVED;
         engine.identity().profile(profile(author,obj(d.get("member"))));
+        if(chatCommand(d,live))return Engine.Intake.OBSERVED;
         List<Part> parts=new ArrayList<>();parts.add(new Part(Kind.ACTION,"[@] ",dc(id)));
         Map<String,String> mentions=new HashMap<>();
         for(Object item:arr(d.get("mentions"))){var u=obj(item);String uid=str(u,"id");if(id(uid)){String label=str(u,"global_name");mentions.put(uid,label.isBlank()?str(u,"username"):label);engine.identity().profile(profile(u,Map.of()));}}
@@ -204,12 +239,12 @@ final class BridgeService implements AutoCloseable {
                 var resolved=directory.resolve(target);
                 if(resolved.id().isEmpty()){if(feedback!=null)feedback.accept(resolved.error());return;}
                 var mention=engine.identity().mention(actor,dc(resolved.id()),clock.now()+30000,true);
-                if(mention.isEmpty()){if(feedback!=null)feedback.accept("Mention rate limited; wait before retrying.");return;}
+                if(mention.isEmpty()){if(feedback!=null)feedback.accept("標註過於頻繁，請稍後再試。");return;}
                 parts.add(mention.get());parts.add(Part.text(" "));
             }
             parts.add(Part.text(text));
             var result=engine.accept(new Event(UUID.randomUUID().toString(),Settings.MC,"chat.received",actor,"public",parts,Set.of(Settings.MC),false));
-            if(result==Engine.Intake.REJECTED){dropped.incrementAndGet();if(feedback!=null)feedback.accept("Bridge queue full; not accepted.");}
+            if(result==Engine.Intake.REJECTED){dropped.incrementAndGet();if(feedback!=null)feedback.accept("佇列已滿，訊息未送出。");}
             else if(feedback!=null)feedback.accept(result==Engine.Intake.ACCEPTED?"已加入跨平台訊息佇列":"沒有啟用的轉送規則");
         });
     }
@@ -236,9 +271,13 @@ final class BridgeService implements AutoCloseable {
     private void reply(String token,String text){
         try{rest.request("PATCH","webhooks/"+transport.ownId()+"/"+token+"/messages/@original",map("content",text,"allowed_mentions",map("parse",List.of())),false);}catch(Exception e){log.accept("Interaction reply failed");}
     }
+    private static boolean guildManager(Map<String,Object> member){
+        String bits=str(member,"permissions");
+        return bits.matches("[0-9]{1,32}")&&new java.math.BigInteger(bits).and(java.math.BigInteger.valueOf(40)).signum()!=0;
+    }
     private String handleCommand(String command,Map<String,Object> d)throws IOException{
         var member=obj(d.get("member"));var user=obj(member.get("user"));String id=str(user,"id");if(!id(id))return "Invalid user";
-        if(!command.equals("link")){if(!config.panelAdmins().contains(id))return "You are not authorized to create a public panel.";return engine.command(command,dc(id))?"Panel requested.":"Panel disabled."; }
+        if(!command.equals("link")){if(!config.panelAdmins().contains(id)&&!(config.panelAdmins().isEmpty()&&guildManager(member)))return "You are not authorized to create a public panel.";return engine.command(command,dc(id))?"Panel requested.":"Panel disabled."; }
         long now=clock.now();if(now-linkAttempts.getOrDefault(id,0L)<3000)return "Wait before retrying.";linkAttempts.put(id,now);bound(linkAttempts);
         var options=arr(obj(d.get("data")).get("options"));String code=options.isEmpty()?"":str(obj(options.getFirst()),"value");
         if(!code.matches("[0-9]{8}"))return "Invalid or expired code.";

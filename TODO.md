@@ -1,10 +1,18 @@
-# PlayerMeet requirements checklist — v0.5 candidate
+# PlayerMeet requirements checklist — v0.6 candidate
 
 Checked means implemented and tested locally; not production certification.
 
+## v0.6
+- [x] config.yml, messages.yml, optional policies.yml and legacy properties fallback
+- [x] Bot discovery, ownership-checked webhooks, fallback and permission recovery
+- [x] Permission-aware Tab, clickable Chinese help, panel and user suggestions
+- [x] Discord list and configurable canned replies
+- [ ] Live client rendering, command conflicts, vanish-plugin compatibility
+- [ ] Optional parity items for review: presence, join embeds, startup and shutdown announcements
+
 ## User-requested functionality
 - [x] Bidirectional chat, explicit Discord/Minecraft binding/unlink
-- [x] Linked guild nickname and avatar through configured webhook; fallback
+- [x] Linked guild nickname and avatar through managed webhook; fallback
 - [x] Death/achievement code-block history, same-message updates, join/quit
 - [x] Adaptive aggregation while own compatible message is latest; human boundary
 - [x] Clickable exact-ID Tag suggestion; name/ID commands and tab completion of observed identities

@@ -1,0 +1,39 @@
+# PlayerMeet: only Bot Token is a credential. Channel IDs select the destinations.
+# Prefer ANCRAFT_DISCORD_TOKEN environment variable; never commit a live token.
+discord:
+  token: ""
+  # Single guild + a unique #playermeet text channel: leave both IDs blank.
+  # For an existing channel, set chat only. The bot resolves its guild.
+  guild: ""
+  chat: ""
+  events: ""
+  alerts: ""
+  rankings: ""  # empty = chat when rank.enabled
+  # Empty list permits Discord guild managers only.
+  panel-admins: []
+  invite: ""
+  webhook:
+    enabled: true
+chat:
+  mc-to-discord: true
+  discord-to-mc: true
+  recover-history: true
+  aggregate-same-author: false
+  linked-name: true
+  linked-avatar: true
+events:
+  adaptive: true
+  codeblock: true
+  history: true
+  temporary-death: true
+  ttl-seconds: 60
+  max-entries: 15
+  rollover-daily: false
+  timezone: "Asia/Taipei"
+rank:
+  enabled: true
+  refresh-seconds: 60
+  limit: 10
+  scan-per-tick: 50
+identity:
+  link-seconds: 300

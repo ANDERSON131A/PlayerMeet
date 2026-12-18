@@ -1,0 +1,14 @@
+PlayerMeet v0.6.0-SNAPSHOT, offline exit 0, 117 checks/groups
+RESULT: 39 passed, 0 failed
+RESULT: 4 scenarios passed
+RESULT: 11 durability groups passed
+RESULT: 6 customization groups passed
+RESULT: 1 virtual soak group passed
+RESULT: 3 asynchronous mutation groups passed
+RESULT: 16 adapter tests passed
+RESULT: 1 concurrent HTTP group passed
+RESULT: 2 subprocess/filesystem groups passed
+RESULT: 25 Paper fixture integration groups passed
+RESULT: 4 Gateway wire tests passed
+RESULT: 5 history and mention groups passed
+Private setup parsed offline without credentials. Official build unavailable (requires Java 25 and Maven). No live Discord, Paper or Vault.

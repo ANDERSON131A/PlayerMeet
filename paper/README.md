@@ -28,20 +28,22 @@ Use [debug/README.md](debug/README.md) to invoke actual plugin handlers against 
 
 ## Setup (staging server)
 
+[0.6 設定、權限與切換方式](OPERATIONS-v06.md)
+
 PlayerMeet was previously named AncraftBridge. If upgrading an old candidate, stop the server, remove the old JAR, back up and move `plugins/AncraftBridge/` to `plugins/PlayerMeet/` (do not overwrite an existing destination). No automatic migration. Existing permission nodes, environment variable and `/bridge` command are retained; `/playermeet` is an alias.
 
-1. Create a Discord application and Bot via Discord Developer Portal. Enable Message Content Intent and install to your guild with bot and applications.commands scopes. Grant View Channel, Send Messages, Read Message History for configured channels. Do not grant Administrator. Create a webhook in the chat channel for per-player names/avatars and copy its URL.
+1. Create a Discord application and Bot via Discord Developer Portal. Enable Message Content Intent and install to your guild with bot and applications.commands scopes. Grant View Channel, Send Messages, Read Message History for configured channels. Do not grant Administrator. Grant Manage Webhooks in the chat channel for automatic player names and avatars.
 2. Remove/disable existing Discord bridges (to avoid duplicate relays). Put the official Maven-built JAR into plugins/ and start server once, then stop.
-3. Edit plugins/PlayerMeet/bridge.properties and set discord.guild, discord.chat, optional discord.events, discord.alerts, discord.rankings, discord.chat-webhook, discord.panel-admins. Put bot token in ANCRAFT_DISCORD_TOKEN environment variable or local configuration. Never commit secrets. Restart.
+3. Edit plugins/PlayerMeet/config.yml and set discord.chat to a text channel ID, or use a single guild with one #playermeet text channel. Customize messages.yml as needed. Put bot token in ANCRAFT_DISCORD_TOKEN environment variable or local configuration. Never commit secrets. Restart.
 4. Check console and /bridge status (operator). Expected gateway status ready. Test sending game chat and Discord human chat. The game recipient must have ancraftbridge.chat.
 5. For linking, use /bridge link in game, then Discord /link code:XXXXXXXX. The code is one-time and expires (default 300s). /bridge unlink in game removes it. account-links.properties persists bindings. Linked profiles refresh when a player next sends chat.
-6. Discord /topmoney creates a persistent live ranking panel (checkpointed) in the configured rankings channel. Add allowed invoking Discord user IDs to discord.panel-admins. Vault + a compatible economy provider is required. The snapshot scans Bukkit-known offline player accounts in bounded batches; it is **partial data**, not guaranteed all economy accounts. Without a provider the panel is empty/partial. Ranking refresh and scan are currently independent.
+6. Discord /topmoney creates a persistent live ranking panel (checkpointed) in the configured rankings channel. An empty discord.panel-admins permits guild managers. Set explicit user IDs to restrict it. Vault + a compatible economy provider is required. The snapshot scans Bukkit-known offline player accounts in bounded batches; it is **partial data**, not guaranteed all economy accounts. Without a provider the panel is empty/partial. Ranking refresh and scan are currently independent.
 7. For a temporary alert, configure discord.alerts and events.ttl-seconds. Fixed history channel and adaptive chat channel are separate concepts; if targets overlap, incompatible outputs may break adaptive aggregation as intended.
 8. Stop/restart and test permissions/interaction/links separately before live deployment.
 
 ## Features / routes
 
-- Paper chat event -> semantic Event -> core delivery -> Bot or configured Webhook.
+- Paper chat event -> semantic Event -> core delivery -> Bot or managed Webhook.
 - Discord MESSAGE_CREATE -> typed mentions/attachment filename -> Adventure components on server thread.
 - Click [@] in game -> suggested /bridge say <Discord ID> <message>. The player chooses whether to send; a cooldown and observed-user check are applied. Original client does not support arbitrary native Discord-style insertion.
 - Paper death, advancement, join/quit -> core adaptive/fixed/temporary policies, with each destination configurable.

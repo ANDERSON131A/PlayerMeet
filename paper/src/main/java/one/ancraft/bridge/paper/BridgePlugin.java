@@ -19,26 +19,53 @@ import static one.ancraft.bridge.core.Model.*;
 
 public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMeetApi {
     private volatile BridgeService service;
+    private volatile boolean active;
+    private volatile String setup="Bridge not configured";
+    private java.util.concurrent.CompletableFuture<?> discovery;
+    private final java.util.function.Function<Settings,DiscordRest> restFactory;
+    private Properties messages=new Properties();private String invite="";
     @FunctionalInterface interface RuntimeFactory { BridgeService create(Settings config,java.nio.file.Path root,Consumer<Content> mc,Consumer<String> logger)throws java.io.IOException; }
     private final RuntimeFactory runtimeFactory;
     public BridgePlugin(){this(BridgeService::new);}
-    BridgePlugin(RuntimeFactory runtimeFactory){this.runtimeFactory=Objects.requireNonNull(runtimeFactory);}
+    BridgePlugin(RuntimeFactory runtimeFactory){this(runtimeFactory,c->new DiscordRest(c.token()));}
+    BridgePlugin(RuntimeFactory runtimeFactory,java.util.function.Function<Settings,DiscordRest> restFactory){this.runtimeFactory=Objects.requireNonNull(runtimeFactory);this.restFactory=restFactory;}
     @Override public void onEnable(){
         try{
-            Settings config=Settings.load(getDataFolder().toPath().resolve("bridge.properties"),Objects.requireNonNull(getResource("bridge.properties")));
-            if(!config.ready()){getLogger().warning("Configure bridge.properties: Discord token, guild and chat channel; restart server.");return;}
+            var folder=getDataFolder().toPath();var yaml=folder.resolve("config.yml");var legacy=folder.resolve("bridge.properties");
+            // New installs use YAML. Existing properties installations keep their previous settings until explicitly migrated.
+            boolean old=java.nio.file.Files.notExists(yaml)&&java.nio.file.Files.exists(legacy);
+            Settings config=Settings.load(old?legacy:yaml,Objects.requireNonNull(getResource(old?"bridge.properties":"config.yml")));
+            var messageFile=folder.resolve("messages.yml");
+            if(java.nio.file.Files.notExists(messageFile))try(var defaults=Objects.requireNonNull(getResource("messages.yml"))){java.nio.file.Files.copy(defaults,messageFile);}
+            messages=YamlConfig.properties(YamlConfig.read(messageFile));invite=config.invite();
+            active=true;
+            if(config.token().isBlank()||old&&!config.ready()){getLogger().warning("Set Bot Token in config.yml or ANCRAFT_DISCORD_TOKEN. Legacy properties require guild and chat.");return;}
+            if(old){activate(config);return;}
+            setup="正在確認 Discord 聊天頻道…";
+            discovery=java.util.concurrent.CompletableFuture.supplyAsync(()->{
+                try{return BotSetup.resolve(config,restFactory.apply(config));}
+                catch(Exception ex){throw new java.util.concurrent.CompletionException(ex);}
+            }).whenComplete((resolved,error)->{
+                if(!active)return;
+                if(error!=null){setup="Discord 初始化失敗，請檢查 Token、discord.chat、頻道權限及伺服器，然後重啟。";getLogger().warning(setup);return;}
+                Bukkit.getScheduler().runTask(this,()->{if(active)activate(resolved);});
+            });
+        }catch(Exception e){setup="讀取設定失敗，請檢查 config.yml 和 messages.yml";getLogger().severe(setup+" ("+e.getClass().getSimpleName()+")");}
+    }
+    private void activate(Settings config){
+        try{
             BridgeService runtime=runtimeFactory.create(config,getDataFolder().toPath(),this::display,getLogger()::warning);
-            service=runtime;
+            runtime.configureChat(messages);service=runtime;
             Bukkit.getPluginManager().registerEvents(this,this);
             if(config.rank()){
                 VaultSnapshot vault=new VaultSnapshot(config.scan(),runtime::economy,runtime.clock());
                 Bukkit.getScheduler().runTaskTimer(this,vault::tick,20L,1L);
             }
-            Bukkit.getScheduler().runTaskTimer(this,()->runtime.online(Bukkit.getOnlinePlayers().size()),1L,20L);
+            Bukkit.getScheduler().runTaskTimer(this,()->runtime.players(Bukkit.getOnlinePlayers().stream().filter(p->p.hasPermission("ancraftbridge.chat")).map(Player::getName).sorted().toList()),1L,20L);
             runtime.start();getLogger().info("PlayerMeet core initialized; Discord connects asynchronously.");
         }catch(Exception e){BridgeService failed=service;service=null;if(failed!=null)failed.close();Bukkit.getScheduler().cancelTasks(this);getLogger().severe("Bridge configuration/startup error: "+e.getClass().getSimpleName()+". Verify configuration and runtime-state.bin checksum/scope/permissions; do not delete existing state. Token not logged.");}
     }
-    @Override public void onDisable(){BridgeService s=service;service=null;if(s!=null)s.close();Bukkit.getScheduler().cancelTasks(this);}
+    @Override public void onDisable(){active=false;if(discovery!=null)discovery.cancel(true);BridgeService s=service;service=null;if(s!=null)s.close();Bukkit.getScheduler().cancelTasks(this);}
     @Override public boolean publishSnapshot(String provider,Snapshot snapshot){BridgeService s=service;return s!=null&&s.publishCustom(provider,snapshot);}
     @Override public boolean withdrawSnapshot(String provider){BridgeService s=service;return s!=null&&s.withdrawCustom(provider);}
     private static String text(Component c){return c==null?"":PlainTextComponentSerializer.plainText().serialize(c);}
@@ -59,35 +86,78 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
     private void display(Content c){
         Bukkit.getScheduler().runTask(this,()->{
             if(service==null)return;
-            Component component=Component.text("[DC] ",NamedTextColor.LIGHT_PURPLE);
-            component=component.append(Component.text(c.label()+": ",NamedTextColor.AQUA));
+            Component component=Component.text(msg("chat.discord-prefix","[DC] "),NamedTextColor.LIGHT_PURPLE);
+            component=component.append(Component.text(msg("chat.discord-name","{name}: ").replace("{name}",c.label()),NamedTextColor.AQUA));
             for(Part p:c.parts()){
                 Component part=Component.text(p.label());
                 if((p.kind()==Kind.ACTION||p.kind()==Kind.MENTION)&&p.target().startsWith("dc:")&&Wire.id(p.target().substring(3)))
-                    part=part.color(NamedTextColor.AQUA).clickEvent(ClickEvent.suggestCommand("/bridge say "+p.target().substring(3)+" ")).hoverEvent(HoverEvent.showText(Component.text("點擊後輸入要發送的訊息")));
+                    part=part.color(NamedTextColor.AQUA).clickEvent(ClickEvent.suggestCommand("/bridge say "+p.target().substring(3)+" ")).hoverEvent(HoverEvent.showText(Component.text(msg("chat.tag-hover","點擊後輸入要發送的訊息"))));
                 else if((p.kind()==Kind.ATTACHMENT||p.kind()==Kind.LINK)&&p.target().startsWith("https://"))
-                    part=part.color(NamedTextColor.BLUE).clickEvent(ClickEvent.openUrl(p.target())).hoverEvent(HoverEvent.showText(Component.text("開啟 "+p.label())));
+                    part=part.color(NamedTextColor.BLUE).clickEvent(ClickEvent.openUrl(p.target())).hoverEvent(HoverEvent.showText(Component.text(msg("chat.attachment-hover","開啟 {name}").replace("{name}",p.label()))));
                 component=component.append(part);
             }
             for(Player p:Bukkit.getOnlinePlayers())if(p.hasPermission("ancraftbridge.chat"))p.sendMessage(component);
         });
     }
-    private Consumer<String> feedback(UUID id){return message->Bukkit.getScheduler().runTask(this,()->{Player player=Bukkit.getPlayer(id);if(player!=null)player.sendMessage(Component.text(message));});}
+    private String msg(String key,String fallback){return messages.getProperty(key,fallback);}
+    private Consumer<String> feedback(UUID id){return message->Bukkit.getScheduler().runTask(this,()->{Player player=Bukkit.getPlayer(id);if(player!=null)player.sendMessage(Component.text("PlayerMeet  ›  ",NamedTextColor.AQUA).append(Component.text(message)));});}
+    private static final Map<String,String> HELP=Map.ofEntries(
+        Map.entry("help","顯示指令與用法"),Map.entry("link","取得 Discord 綁定碼"),
+        Map.entry("unlink","解除帳號綁定"),Map.entry("tag","<暱稱> <訊息>　按 Tab 選人"),
+        Map.entry("say","<Discord ID> <訊息>"),Map.entry("status","查看連線與 Webhook"),
+        Map.entry("panel","list / refresh / stop　管理面板"),Map.entry("queue","檢查待送佇列"),
+        Map.entry("retry","重新核對未確認操作"),Map.entry("abandon","<操作 ID> confirm　放棄操作"),
+        Map.entry("reload","重載事件規則"),Map.entry("diagnose","診斷路由與資料來源"),
+        Map.entry("metrics","顯示執行統計"),Map.entry("recover-history","補回遺漏的聊天訊息"));
+    private List<String> commands(CommandSender sender){
+        var names=new ArrayList<String>();names.add("help");
+        if(sender instanceof Player&&sender.hasPermission("ancraftbridge.link"))names.addAll(List.of("link","unlink"));
+        if(sender instanceof Player&&sender.hasPermission("ancraftbridge.chat"))names.addAll(List.of("tag","say"));
+        if(sender.hasPermission("ancraftbridge.admin"))names.addAll(List.of("status","panel","diagnose","metrics","reload","recover-history","queue","retry","abandon"));
+        return names;
+    }
+    private void help(CommandSender sender,String label,boolean admin){
+        if(admin&&!sender.hasPermission("ancraftbridge.admin")){denied(sender);return;}
+        Component menu=Component.text("PlayerMeet  ·  "+(admin?"管理工具":"跨服聊天"),NamedTextColor.LIGHT_PURPLE);
+        for(String name:commands(sender)){
+            if(name.equals("help")||admin==Set.of("link","unlink","say","tag").contains(name))continue;
+            String line="/"+label+" "+name;
+            menu=menu.append(Component.text("\n  "+line,NamedTextColor.AQUA)
+                .clickEvent(ClickEvent.suggestCommand(line+" ")).hoverEvent(HoverEvent.showText(Component.text("點擊填入指令，按 Enter 確認"))))
+                .append(Component.text("  "+HELP.get(name)));
+        }
+        if(!admin&&invite.startsWith("https://discord.gg/"))menu=menu.append(Component.text("\n  "+msg("command.invite","加入 Discord：{invite}").replace("{invite}",invite),NamedTextColor.BLUE).clickEvent(ClickEvent.openUrl(invite)));
+        if(sender.hasPermission("ancraftbridge.admin")){
+            String switchPage="/"+label+" help"+(admin?"":" admin");
+            menu=menu.append(Component.text("\n  "+switchPage+"  › "+(admin?"玩家指令":"管理工具"),NamedTextColor.AQUA).clickEvent(ClickEvent.suggestCommand(switchPage)));
+        }
+        if(sender instanceof Player player)player.sendMessage(menu);else sender.sendMessage(text(menu));
+    }
+    private void denied(CommandSender sender){sender.sendMessage(msg("command.permission-denied","權限不足"));}
+    private static List<String> matches(List<String> options,String input){
+        return options.stream().filter(x->x.toLowerCase(Locale.ROOT).startsWith(input.toLowerCase(Locale.ROOT))).toList();
+    }
     @Override public List<String> onTabComplete(CommandSender sender,Command command,String alias,String[] args){
-        BridgeService s=service;if(s==null||!(sender instanceof Player)||!sender.hasPermission("ancraftbridge.chat"))return List.of();
-        if(args.length==1)return List.of("say","tag").stream().filter(x->x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
-        if(args.length==2&&(args[0].equalsIgnoreCase("tag")||args[0].equalsIgnoreCase("say"))){
-            var results=s.completeMention(args[1]);return args[0].equalsIgnoreCase("say")?results.stream().filter(Wire::id).toList():results;
+        var names=commands(sender);if(args.length<=1)return matches(names,args.length==0?"":args[0]);
+        String action=args[0].toLowerCase(Locale.ROOT);if(!names.contains(action))return List.of();
+        if(action.equals("help")&&args.length==2&&sender.hasPermission("ancraftbridge.admin"))return matches(List.of("admin"),args[1]);
+        if(action.equals("panel")&&args.length==2)return matches(List.of("list","refresh","stop"),args[1]);
+        var s=service;if(s==null)return List.of();
+        if(action.equals("panel")&&args.length==3&&Set.of("refresh","stop").contains(args[1]))return matches(s.panelIds(),args[2]);
+        if(args.length==2&&(action.equals("tag")||action.equals("say"))){
+            var results=s.completeMention(args[1]);return action.equals("say")?results.stream().filter(Wire::id).toList():results;
         }
         return List.of();
     }
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args){
-        if(args.length==0){sender.sendMessage("/bridge link | unlink | say <Discord ID> <message> | tag <name> <message> | status | queue | retry | abandon <op-id> | reload | metrics | diagnose | recover-history | panel");return true;}
+        if(args.length==0||args[0].equals("?")||args[0].equalsIgnoreCase("help")){
+            help(sender,label,args.length>1&&args[1].equalsIgnoreCase("admin"));return true;
+        }
         BridgeService s=service;
-        if(args[0].equalsIgnoreCase("status")){if(sender.hasPermission("ancraftbridge.admin"))sender.sendMessage(s==null?"Bridge not configured":s.status());else sender.sendMessage("Permission denied");return true;}
-        if(s==null){sender.sendMessage("Bridge not configured");return true;}
+        if(args[0].equalsIgnoreCase("status")){if(sender.hasPermission("ancraftbridge.admin"))sender.sendMessage(s==null?setup:s.status());else denied(sender);return true;}
+        if(s==null){sender.sendMessage(setup);return true;}
         if(Set.of("queue","retry","abandon","reload","metrics","diagnose","recover-history","panel").contains(args[0].toLowerCase(Locale.ROOT))){
-            if(!sender.hasPermission("ancraftbridge.admin")){sender.sendMessage("Permission denied");return true;}
+            if(!sender.hasPermission("ancraftbridge.admin")){denied(sender);return true;}
             String action=args[0].toLowerCase(Locale.ROOT);
             if(action.equals("abandon")&&(args.length!=3||!args[1].matches("op-[0-9]+")||!args[2].equals("confirm"))){sender.sendMessage("/bridge abandon <op-id> confirm (inspect Discord first; never resends)");return true;}
             String operation=args.length>1?args[1]:"";
@@ -101,16 +171,16 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         if(!(sender instanceof Player player)){sender.sendMessage("In-game player required");return true;}
         String id=player.getUniqueId().toString();
         switch(args[0].toLowerCase(Locale.ROOT)){
-            case "link"->{if(player.hasPermission("ancraftbridge.link"))s.linkCode(id,feedback(player.getUniqueId()));else sender.sendMessage("Permission denied");}
-            case "unlink"->{if(player.hasPermission("ancraftbridge.link"))s.unlink(id,feedback(player.getUniqueId()));else sender.sendMessage("Permission denied");}
+            case "link"->{if(player.hasPermission("ancraftbridge.link"))s.linkCode(id,feedback(player.getUniqueId()));else denied(sender);}
+            case "unlink"->{if(player.hasPermission("ancraftbridge.link"))s.unlink(id,feedback(player.getUniqueId()));else denied(sender);}
             case "say","tag"->{
-                if(!player.hasPermission("ancraftbridge.chat")){sender.sendMessage("Permission denied");break;}
-                if(args.length<3||(args[0].equalsIgnoreCase("say")&&!Wire.id(args[1]))){sender.sendMessage("/bridge tag <Discord name or ID> <message>");break;}
+                if(!player.hasPermission("ancraftbridge.chat")){denied(sender);break;}
+                if(args.length<3||(args[0].equalsIgnoreCase("say")&&!Wire.id(args[1]))){sender.sendMessage("/playermeet tag <暱稱或 ID> <訊息>　按 Tab 選人");break;}
                 String message=String.join(" ",Arrays.copyOfRange(args,2,args.length));
-                if(message.length()>500){sender.sendMessage("Message too long");break;}
+                if(message.length()>500){sender.sendMessage("訊息最多 500 字元");break;}
                 if(!s.chat(id,player.getName(),message,args[1],feedback(player.getUniqueId())))sender.sendMessage("Bridge busy");
             }
-            default->sender.sendMessage("Unknown bridge subcommand");
+            default->sender.sendMessage("未知指令。輸入 /"+label+" help 查看可用指令");
         }
         return true;
     }

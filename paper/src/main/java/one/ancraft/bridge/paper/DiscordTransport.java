@@ -19,14 +19,28 @@ final class DiscordTransport implements Transport {
     private final Map<String,Message> tails=new HashMap<>();
     private final Set<String> tailKnown=new HashSet<>();
     private final Object tailLock=new Object();
-    private volatile String ownId="",webhookId="";
+    private volatile String ownId="",webhookId="",hookUrl="",hookState="off";
+    private volatile long nextHook;
+    String hookStatus(){return hookState;}
+    private synchronized void ensureHook(){
+        if(!config.autoWebhook()||!config.toDc()||!hookUrl.isBlank()||clock.now()<nextHook)return;
+        try{
+            String path=BotSetup.webhook(rest,ownId,config.chat());
+            webhookId=path.split("/")[1];hookUrl=path;hookState="managed";
+        }catch(Exception ex){
+            if(ex instanceof InterruptedException)Thread.currentThread().interrupt();
+            hookState="bot fallback (check Manage Webhooks)";nextHook=clock.now()+30000;
+        }
+    }
     private long localId;
     DiscordTransport(DiscordRest rest,Settings config,Consumer<Content> minecraft){this(rest,config,minecraft,System::currentTimeMillis);}
     DiscordTransport(DiscordRest rest,Settings config,Consumer<Content> minecraft,Clock clock){this.rest=rest;this.config=config;this.minecraft=minecraft;this.clock=clock;}
     void initialize()throws Exception{
         var me=rest.get("users/@me");if(me.code()!=200)throw new IOException("Bot authentication HTTP "+me.code());ownId=str(me.object(),"id");
-        if(!config.webhook().isBlank()){
-            var wh=rest.request("GET",config.webhook(),null,false);
+        if(!id(ownId))throw new IOException("Invalid bot identity");
+        hookUrl=config.webhook();ensureHook();
+        if(!config.webhook().isBlank()){hookState="manual";
+            var wh=rest.request("GET",hookUrl,null,false);
             if(wh.code()!=200||!str(wh.object(),"channel_id").equals(config.chat()))throw new IOException("Webhook must belong to configured chat channel");
             webhookId=str(wh.object(),"id");
         }
@@ -100,10 +114,11 @@ final class DiscordTransport implements Transport {
     @Override public Result create(String ep,Content content,String operation){
         Result existing=operations.get(operation);if(existing!=null)return existing;
         if(ep.equals(Settings.MC)){minecraft.accept(content);Result ok=Result.ok(new Ref(ep,"local-"+(++localId)));putBounded(operations,operation,ok);return ok;}
-        boolean wh=!config.webhook().isBlank()&&ep.equals(Settings.ep(config.chat()))&&!content.actor().isEmpty();
+        if(ep.equals(Settings.ep(config.chat()))&&!content.actor().isEmpty())ensureHook();
+        boolean wh=!hookUrl.isBlank()&&ep.equals(Settings.ep(config.chat()))&&!content.actor().isEmpty();
         var body=payload(content,wh,!wh);
         if(!wh){String nonce=noncePrefix+operation.replace("op-","");if(nonce.length()>25)nonce=nonce.substring(0,25);putBounded(nonceOps,nonce,operation);body.put("nonce",nonce);body.put("enforce_nonce",true);}
-        return send("POST",wh?config.webhook()+"?wait=true":"channels/"+channel(ep)+"/messages",body,!wh,operation,ep,null,wh);
+        return send("POST",wh?hookUrl+"?wait=true":"channels/"+channel(ep)+"/messages",body,!wh,operation,ep,null,wh);
     }
     @Override public Result edit(Ref ref,Content content,String operation){
         Result existing=operations.get(operation);if(existing!=null)return existing;
@@ -112,8 +127,8 @@ final class DiscordTransport implements Transport {
             if(!remote.get().owner().equals("core"))return Result.fail(Status.FORBIDDEN);
         }
         boolean wh=webhooks.getOrDefault(ref,false);
-        if(wh&&config.webhook().isBlank())return Result.fail(Status.FORBIDDEN);
-        return send("PATCH",wh?config.webhook()+"/messages/"+ref.id():"channels/"+channel(ref.endpoint())+"/messages/"+ref.id(),payload(content,false,!wh),!wh,operation,ref.endpoint(),ref,wh);
+        if(wh&&hookUrl.isBlank())return Result.fail(Status.FORBIDDEN);
+        return send("PATCH",wh?hookUrl+"/messages/"+ref.id():"channels/"+channel(ref.endpoint())+"/messages/"+ref.id(),payload(content,false,!wh),!wh,operation,ref.endpoint(),ref,wh);
     }
     @Override public Result delete(Ref ref,String operation){
         Result existing=operations.get(operation);if(existing!=null)return existing;
@@ -122,8 +137,8 @@ final class DiscordTransport implements Transport {
             if(!remote.get().owner().equals("core"))return Result.fail(Status.FORBIDDEN);
         }
         boolean wh=webhooks.getOrDefault(ref,false);
-        if(wh&&config.webhook().isBlank())return Result.fail(Status.FORBIDDEN);
-        return send("DELETE",wh?config.webhook()+"/messages/"+ref.id():"channels/"+channel(ref.endpoint())+"/messages/"+ref.id(),null,!wh,operation,ref.endpoint(),ref,wh);
+        if(wh&&hookUrl.isBlank())return Result.fail(Status.FORBIDDEN);
+        return send("DELETE",wh?hookUrl+"/messages/"+ref.id():"channels/"+channel(ref.endpoint())+"/messages/"+ref.id(),null,!wh,operation,ref.endpoint(),ref,wh);
     }
     private Result send(String method,String path,Object body,boolean auth,String op,String ep,Ref ref,boolean wh){
         try{
@@ -135,6 +150,10 @@ final class DiscordTransport implements Transport {
                 Result ok=Result.ok(ref);putBounded(operations,op,ok);return ok;
             }
             if(r.code()==429){Object sec=r.object().get("retry_after");long wait=sec instanceof Number n?(long)Math.ceil(n.doubleValue()*1000):1000;return new Result(Status.RATE_LIMITED,null,clock.now()+Math.max(1000,wait));}
+            if(wh&&config.autoWebhook()&&(r.code()==401||r.code()==404&& (method.equals("POST")||lng(r.object(),"code")==10015))){
+                hookUrl="";hookState="repair pending";nextHook=0;
+                if(method.equals("POST"))return Result.fail(Status.TRANSIENT);
+            }
             if(r.code()==404)return Result.fail(Status.NOT_FOUND);
             if(r.code()==401||r.code()==403)return Result.fail(Status.FORBIDDEN);
             if(r.code()>=500)return Result.fail(!method.equals("DELETE")?Status.UNKNOWN:Status.TRANSIENT);

@@ -14,7 +14,7 @@ public final class DebugCli {
         try(var w=new DebugWorld()){
             w.writeConfig(false);w.enable();require(w.status().contains("not configured"),"missing settings safe");equal(w.scheduled(),0,"no tasks");w.command("alice","status");require(w.paper.alice.last().contains("not configured"),"status");
             w.disable();w.writeConfig(true);w.enable();require(w.status().startsWith("ready"),"ready");equal(w.paper.plugins.listeners.size(),1,"listener");pass("P01 onEnable missing settings / configured startup and listener registration");
-            w.command("bob","status");equal(w.paper.bob.last(),"Permission denied","operator only");w.command("alice","status");require(w.paper.alice.last().contains("ready"),"status ready");pass("P02 command permissions and status");
+            w.command("bob","status");equal(w.paper.bob.last(),"你沒有權限執行這個指令","operator only");w.command("alice","status");require(w.paper.alice.last().contains("ready"),"status ready");pass("P02 command permissions and status");
             int before=w.messages("chat").size();
             w.chat("alice","hello from Minecraft",false);equal(w.messages("chat").size(),before+1,"chat relay");require(lastContent(w,"chat").contains("hello from Minecraft"),"relay text");
             w.chat("alice","CANCELLED",true);w.chat("hidden","NO_PERMISSION",false);equal(w.messages("chat").size(),before+1,"cancelled and denied not forwarded");pass("P03 AsyncChatEvent, cancellation, permission gating");
@@ -79,14 +79,14 @@ public final class DebugCli {
             w.paper.bob.balance=9000;w.advance(61000);w.ticks(30);w.advance(61000);
             equal(w.messages("rank").size(),1,"one persistent panel");equal(str(w.messages("rank").getFirst(),"id"),ranking,"same panel ref");
             require(lastContent(w,"rank").contains("9000.0"),"panel refresh");
-            w.command("bob","queue");equal(w.paper.bob.last(),"Permission denied","admin queue permission");
+            w.command("bob","queue");equal(w.paper.bob.last(),"你沒有權限執行這個指令","admin queue permission");
             w.command("alice","queue");require(w.paper.alice.last().contains("uncertain="),"queue diagnosis");
             w.command("alice","abandon op-1");require(w.paper.alice.last().contains("confirm"),"abandon confirmation required");
             w.snapshot();pass("P17 actual checkpoint file / plugin instance restart: TTL, history, queued chat, panel same id, admin recovery");
         }
         try(var w=new DebugWorld()){
             w.discord.foreignCommand("foreign");w.enable();
-            w.command("bob","reload");equal(w.paper.bob.last(),"Permission denied","admin reload permission");
+            w.command("bob","reload");equal(w.paper.bob.last(),"你沒有權限執行這個指令","admin reload permission");
             w.policy("{bad");w.command("alice","reload");require(w.paper.alice.last().contains("rejected"),"invalid reload rejected");
             w.chat("alice","old policy",false);require(lastContent(w,"chat").contains("old policy"),"old policy preserved");
             w.policy("""
@@ -116,7 +116,7 @@ public final class DebugCli {
             equal(w.complete("alice","小"),List.of(USER,"小明"),"tab completion observed name + ID");
             equal(w.complete("hidden","小"),List.of(),"no permission for completion");
             w.command("alice","tag 小明 hello by name");require(lastContent(w,"chat").contains("<@"+USER+">"),"resolved name tag");
-            w.command("alice","tag unknown nope");require(w.paper.alice.last().contains("Unknown"),"invalid name feedback");
+            w.command("alice","tag unknown nope");require(w.paper.alice.last().contains("找不到"),"invalid name feedback");
             w.disconnect();w.missed("lost one",false);w.missed("lost two",true);w.reconnect();
             w.await(()->w.status().contains("recovered=2"));w.flush();
             require(w.paper.alice.messages.stream().anyMatch(c->w.visible(c).contains("lost one")),"recover first");
@@ -134,7 +134,44 @@ public final class DebugCli {
             w.await(()->w.paper.alice.messages.stream().anyMatch(c->w.visible(c).contains("history temporarily denied")));
             pass("P20 persistent cursor restart, HTTP 403 isolation, manual recovery retries");
         }
-        System.out.println("RESULT: 20 Paper fixture integration groups passed");
+        try(var w=new DebugWorld()){
+            w.yaml("discord:\n  token: fixture-token\n  rankings: '"+RANK+"'\n");w.enable();
+            equal(w.discord.hookCreates,1,"auto webhook creation ignoring same-name foreign hook");
+            w.chat("alice","managed",false);equal(str(w.messages("chat").getLast(),"webhook_id"),WEBHOOK,"managed delivery");
+            w.event("death","first death");w.event("achievement","achievement");require(lastContent(w,"chat").contains("```")&&lastContent(w,"chat").contains("first death"),"single-channel codeblock");
+            w.disable();w.enable();equal(w.discord.hookCreates,1,"reuse on restart");pass("P21 token-only guild/chat discovery, webhook ownership, creation, reuse and codeblock");
+            require(w.tabs("bob","").containsAll(List.of("link","unlink","help","tag","say"))&&!w.tabs("bob","").contains("reload"),"player suggestions");
+            equal(w.tabs("alice","pa"),List.of("panel"),"partial root");
+            equal(w.tabs("alice","panel","refresh","w"),List.of("wealth"),"panel ID");
+            require(w.tabs("bob","panel","").isEmpty(),"no admin completions");
+            w.command("bob","help");require(w.paper.bob.messages.getLast().fixtureSegments().stream().anyMatch(x->x.click()!=null&&x.click().fixtureValue().contains("link")),"clickable help");
+            w.command("alice","help admin");require(w.paper.alice.last().contains("recover-history"),"admin help");
+            pass("P22 clickable help, command permissions, root, prefix and live panel completion");
+        }
+        try(var w=new DebugWorld()){
+            w.discord.hookDenied=true;w.yaml("discord:\n  chat: '"+CHAT+"'\n");w.enable();
+            w.chat("alice","fallback",false);require(lastContent(w,"chat").contains("[Alice]")&&w.status().contains("fallback"),"no webhook permission");
+            w.discord.hookDenied=false;w.advance(31000);w.chat("alice","repaired",false);
+            equal(str(w.messages("chat").getLast(),"webhook_id"),WEBHOOK,"permission restored");
+            pass("P23 configured chat resolves guild, permission fallback and repair");
+        }
+        try(var w=new DebugWorld()){
+            w.yaml("discord:\n  chat: '"+CHAT+"'\n");
+            w.templates("replies:\n  r1:\n    trigger: '!ip'\n    text: '範例回覆'\n");
+            w.enable();w.ticks(25);w.incoming("list",false);
+            w.await(()->w.messages("chat").stream().anyMatch(m->str(m,"content").contains("Alice")));
+            require(!lastContent(w,"chat").contains("Hidden"),"list respects chat permission");
+            w.incoming("!ip",false);w.await(()->lastContent(w,"chat").equals("範例回覆"));
+            pass("P24 online list and custom exact-match replies");
+        }
+        try(var w=new DebugWorld()){
+            w.yaml("discord:\n  token: fixture-token\n");w.discord.multi=true;
+            try{BotSetup.resolve(w.settings(),new DiscordRest("fixture-token",w.discord.base()));throw new AssertionError("ambiguous guild selected");}
+            catch(IOException e){require(e.getMessage().contains("multi-guild"),"ambiguous guild rejection");}
+            equal(w.discord.hookCreates,0,"no webhook on ambiguous guild");
+            pass("P25 multi-guild discovery fails closed");
+        }
+        System.out.println("RESULT: 25 Paper fixture integration groups passed");
 
     }
     private static final List<String> COMMANDS=List.of(
