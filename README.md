@@ -56,3 +56,7 @@ java -cp build/classes:build/test-classes one.ancraft.bridge.sitl.Demo
 ```
 
 使用方式、實作範圍及剩餘限制見 [IMPLEMENTATION.md](docs/IMPLEMENTATION.md)。
+
+## v0.4 Customization
+
+Safe route templates preserve semantic message parts; metric panels and the bounded push SnapshotRegistry are available without any platform dependency. Checkpoint v2 reads the v1 fixture from v0.3. See docs/adr/006-customization.md and reports/customization-tests.txt. The Paper branch runs the same core tests.

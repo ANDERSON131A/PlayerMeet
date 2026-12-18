@@ -1,0 +1,7 @@
+PASS C01 single-pass semantic templates preserve mentions/attachments and reject invalid keys
+PASS C02 genuine v0.3 checkpoint upgrades and sends queued event
+PASS C03 v2 checkpoint retains template for queued event
+PASS C04 changed route cuts prior adaptive block
+PASS C05 metric style, reload same ID, persistent stop and refresh
+PASS C06 allowlist, invalid numeric data, stale snapshot, withdrawal and revocation
+RESULT: 6 customization groups passed
