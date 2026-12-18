@@ -1,0 +1,1 @@
+Install Maven 3.9+ and Java 25 JDK; official Paper API dependency is required.

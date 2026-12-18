@@ -56,3 +56,7 @@ java -cp build/classes:build/test-classes one.ancraft.bridge.sitl.Demo
 ```
 
 使用方式、實作範圍及剩餘限制見 [IMPLEMENTATION.md](docs/IMPLEMENTATION.md)。
+
+## Paper branch
+
+The `paper` branch adds the Paper 26.x / Discord adapter in `paper/`; core source remains independent. See [paper/README.md](paper/README.md) for official Maven build and staging deployment steps. The offline candidate is not a live-server-verified release.

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+./build.sh
+mkdir -p paper/build/stubs paper/build/classes paper/build/test paper/reports
+rm -rf paper/build/stubs paper/build/classes paper/build/test
+mkdir -p paper/build/stubs paper/build/classes paper/build/test
+if command -v javac >/dev/null; then compiler=(javac); else compiler=(java -m jdk.compiler/com.sun.tools.javac.Main); fi
+if command -v jar >/dev/null; then archiver=(jar); else archiver=(java -m jdk.jartool/sun.tools.jar.Main); fi
+find paper/offline-api/src -name '*.java' | sort > paper/build/stubs.txt
+find paper/src/main/java -name '*.java' | sort > paper/build/sources.txt
+find paper/src/test/java -name '*.java' | sort > paper/build/tests.txt
+"${compiler[@]}" -source 21 -target 21 -encoding UTF-8 -d paper/build/stubs @paper/build/stubs.txt
+"${compiler[@]}" -source 21 -target 21 -encoding UTF-8 -Xlint:all -cp build/ancraft-bridge-core.jar:paper/build/stubs -d paper/build/classes @paper/build/sources.txt
+"${compiler[@]}" -source 21 -target 21 -encoding UTF-8 -cp build/ancraft-bridge-core.jar:paper/build/classes -d paper/build/test @paper/build/tests.txt
+"${archiver[@]}" --create --file paper/build/AncraftBridge-OFFLINE-CANDIDATE.jar -C build/classes . -C paper/build/classes . -C paper/src/main/resources .
+java -cp paper/build/AncraftBridge-OFFLINE-CANDIDATE.jar:paper/build/test one.ancraft.bridge.paper.AdapterTest | tee paper/reports/adapter-tests.txt

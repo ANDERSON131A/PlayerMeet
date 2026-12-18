@@ -1,0 +1,90 @@
+package one.ancraft.bridge.paper;
+
+import java.util.*;
+import java.util.function.Consumer;
+import org.bukkit.Bukkit;
+import org.bukkit.command.*;
+import org.bukkit.entity.Player;
+import org.bukkit.event.*;
+import org.bukkit.event.player.*;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import static one.ancraft.bridge.core.Model.*;
+
+public final class BridgePlugin extends JavaPlugin implements Listener {
+    private volatile BridgeService service;
+    @Override public void onEnable(){
+        try{
+            Settings config=Settings.load(getDataFolder().toPath().resolve("bridge.properties"),Objects.requireNonNull(getResource("bridge.properties")));
+            if(!config.ready()){getLogger().warning("Configure bridge.properties: Discord token, guild and chat channel; restart server.");return;}
+            BridgeService runtime=new BridgeService(config,getDataFolder().toPath(),this::display,getLogger()::warning);
+            service=runtime;
+            Bukkit.getPluginManager().registerEvents(this,this);
+            if(config.rank()){
+                VaultSnapshot vault=new VaultSnapshot(config.scan(),runtime::economy);
+                Bukkit.getScheduler().runTaskTimer(this,vault::tick,20L,1L);
+            }
+            runtime.start();getLogger().info("AncraftBridge core initialized; Discord connects asynchronously.");
+        }catch(Exception e){getLogger().severe("Bridge configuration/startup error: "+e.getClass().getSimpleName()+". Verify configuration; token not logged.");}
+    }
+    @Override public void onDisable(){BridgeService s=service;service=null;if(s!=null)s.close();Bukkit.getScheduler().cancelTasks(this);}
+    private static String text(Component c){return c==null?"":PlainTextComponentSerializer.plainText().serialize(c);}
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void chat(AsyncChatEvent e){
+        BridgeService s=service;if(s==null)return;
+        Player p=e.getPlayer();if(!p.hasPermission("ancraftbridge.chat"))return;
+        s.chat(p.getUniqueId().toString(),p.getName(),text(e.message()),null);
+    }
+    @EventHandler(priority=EventPriority.MONITOR)
+    public void join(PlayerJoinEvent e){BridgeService s=service;String msg=text(e.joinMessage());if(s!=null&&!msg.isBlank())s.event("actor.joined",msg);}
+    @EventHandler(priority=EventPriority.MONITOR)
+    public void quit(PlayerQuitEvent e){BridgeService s=service;String msg=text(e.quitMessage());if(s!=null&&!msg.isBlank())s.event("actor.left",msg);}
+    @EventHandler(priority=EventPriority.MONITOR)
+    public void death(PlayerDeathEvent e){BridgeService s=service;String msg=text(e.deathMessage());if(s!=null&&!msg.isBlank())s.event("actor.death",msg);}
+    @EventHandler(priority=EventPriority.MONITOR)
+    public void advancement(PlayerAdvancementDoneEvent e){BridgeService s=service;String msg=text(e.message());if(s!=null&&!msg.isBlank())s.event("actor.achievement",msg);}
+    private void display(Content c){
+        Bukkit.getScheduler().runTask(this,()->{
+            if(service==null)return;
+            Component component=Component.text("[DC] ",NamedTextColor.LIGHT_PURPLE);
+            component=component.append(Component.text(c.label()+": ",NamedTextColor.AQUA));
+            for(Part p:c.parts()){
+                Component part=Component.text(p.label());
+                if((p.kind()==Kind.ACTION||p.kind()==Kind.MENTION)&&p.target().startsWith("dc:")&&Wire.id(p.target().substring(3)))
+                    part=part.color(NamedTextColor.AQUA).clickEvent(ClickEvent.suggestCommand("/bridge say "+p.target().substring(3)+" ")).hoverEvent(HoverEvent.showText(Component.text("點擊後輸入要發送的訊息")));
+                else if((p.kind()==Kind.ATTACHMENT||p.kind()==Kind.LINK)&&p.target().startsWith("https://"))
+                    part=part.color(NamedTextColor.BLUE).clickEvent(ClickEvent.openUrl(p.target())).hoverEvent(HoverEvent.showText(Component.text("開啟 "+p.label())));
+                component=component.append(part);
+            }
+            for(Player p:Bukkit.getOnlinePlayers())if(p.hasPermission("ancraftbridge.chat"))p.sendMessage(component);
+        });
+    }
+    private Consumer<String> feedback(UUID id){return message->Bukkit.getScheduler().runTask(this,()->{Player player=Bukkit.getPlayer(id);if(player!=null)player.sendMessage(Component.text(message));});}
+    @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args){
+        if(args.length==0){sender.sendMessage("/bridge link | unlink | say <Discord ID> <message> | status");return true;}
+        BridgeService s=service;
+        if(args[0].equalsIgnoreCase("status")){if(sender.hasPermission("ancraftbridge.admin"))sender.sendMessage(s==null?"Bridge not configured":s.status());else sender.sendMessage("Permission denied");return true;}
+        if(s==null){sender.sendMessage("Bridge not configured");return true;}
+        if(!(sender instanceof Player player)){sender.sendMessage("In-game player required");return true;}
+        String id=player.getUniqueId().toString();
+        switch(args[0].toLowerCase(Locale.ROOT)){
+            case "link"->{if(player.hasPermission("ancraftbridge.link"))s.linkCode(id,feedback(player.getUniqueId()));else sender.sendMessage("Permission denied");}
+            case "unlink"->{if(player.hasPermission("ancraftbridge.link"))s.unlink(id,feedback(player.getUniqueId()));else sender.sendMessage("Permission denied");}
+            case "say"->{
+                if(!player.hasPermission("ancraftbridge.chat")){sender.sendMessage("Permission denied");break;}
+                if(args.length<3||!Wire.id(args[1])){sender.sendMessage("/bridge say <Discord ID> <message>");break;}
+                String message=String.join(" ",Arrays.copyOfRange(args,2,args.length));
+                if(message.length()>500){sender.sendMessage("Message too long");break;}
+                if(s.chat(id,player.getName(),message,args[1]))sender.sendMessage("已加入跨平台訊息佇列");else sender.sendMessage("Bridge busy");
+            }
+            default->sender.sendMessage("Unknown bridge subcommand");
+        }
+        return true;
+    }
+}

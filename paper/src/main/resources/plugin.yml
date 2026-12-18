@@ -1,0 +1,18 @@
+name: AncraftBridge
+version: '0.2.0-SNAPSHOT'
+main: one.ancraft.bridge.paper.BridgePlugin
+api-version: '26.1'
+description: Platform-neutral bridge core wrapped for Paper and Discord.
+author: ANCRAFT
+softdepend: [Vault]
+commands:
+  bridge:
+    description: Manage your bridge account and interactive chat.
+    usage: /bridge <link|unlink|say|status>
+permissions:
+  ancraftbridge.chat:
+    default: true
+  ancraftbridge.link:
+    default: true
+  ancraftbridge.admin:
+    default: op

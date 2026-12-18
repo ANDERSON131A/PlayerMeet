@@ -1,0 +1,1 @@
+package io.papermc.paper.event.player; import org.bukkit.entity.Player; import net.kyori.adventure.text.Component; public class AsyncChatEvent { public Player getPlayer(){return null;} public Component message(){return null;} }
