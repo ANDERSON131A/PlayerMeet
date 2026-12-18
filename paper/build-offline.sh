@@ -24,3 +24,4 @@ ANCRAFT_DISCORD_TOKEN=fixture-token java -ea -cp paper/build/PlayerMeet-OFFLINE-
 java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/debug one.ancraft.bridge.paper.GatewayWireTest | tee paper/reports/gateway-wire-tests.txt
 java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/debug one.ancraft.bridge.paper.HistoryRecoveryTest | tee paper/reports/history-tests.txt
 env -u ANCRAFT_DISCORD_TOKEN java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs:paper/build/debug one.ancraft.bridge.paper.CommandSmoke | tee paper/reports/command-smoke.txt
+env -u ANCRAFT_DISCORD_TOKEN java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs:paper/build/debug one.ancraft.bridge.paper.StyleSmoke | tee paper/reports/style-smoke.txt

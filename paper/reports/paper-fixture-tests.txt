@@ -3,26 +3,26 @@ PASS P02 command permissions and status
 PASS P03 AsyncChatEvent, cancellation, permission gating
 PASS P04 death and achievement fanout plus same-message aggregation
 PASS P05 Discord message -> scheduled main-thread Adventure components + click/hover
-=== SAMPLE t=0ms status=ready | webhook=off | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready scheduler=2 ===
+=== SAMPLE t=0ms status=ready | webhook=off (discord.webhook.enabled=false) | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready scheduler=2 ===
 DISCORD chat count=4
   100000000000000003 PlayerMeet: [Alice] hello from Minecraft
   100000000000000004 PlayerMeet: Steve died | Alex fell | Kuro advancement
   100000000000000008 小明: 看這張圖
   100000000000000009 PlayerMeet: Luna lava
 DISCORD events count=1
-  100000000000000005 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
+  100000000000000006 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
 DISCORD alerts count=3
-  100000000000000006 PlayerMeet: Steve died
+  100000000000000005 PlayerMeet: Steve died
   100000000000000007 PlayerMeet: Alex fell
   100000000000000010 PlayerMeet: Luna lava
 DISCORD rank count=0
 PAPER Alice inbox=3
-  [DC] 小明: [@] 看這張圖 [house.png]
-  CLICK [@]  => suggest_command "/bridge say 444444444444444444 "
+  丨 小明 丨↣ 看這張圖 [house.png]
+  CLICK 小明 => suggest_command "/playermeet say 444444444444444444 "
   CLICK  [house.png] => open_url "https://cdn.discordapp.com/attachments/123/456/house.png?sig=fixture"
 PAPER Bob inbox=2
-  [DC] 小明: [@] 看這張圖 [house.png]
-  CLICK [@]  => suggest_command "/bridge say 444444444444444444 "
+  丨 小明 丨↣ 看這張圖 [house.png]
+  CLICK 小明 => suggest_command "/playermeet say 444444444444444444 "
   CLICK  [house.png] => open_url "https://cdn.discordapp.com/attachments/123/456/house.png?sig=fixture"
 PAPER Hidden inbox=0
 PASS P06 human message cuts adaptive aggregation
@@ -31,7 +31,7 @@ PASS P08 own Gateway echo ignored
 PASS P09 two-sided link, replay rejection, expiry and linked profile
 PASS P10 Vault reflection, main-thread scan, authorized slash command and refresh
 PASS P11 virtual time expires alerts but preserves history
-=== SAMPLE t=155000ms status=ready | webhook=off | queued tasks=1 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000018 recovered=0 failures=0 scheduler=2 ===
+=== SAMPLE t=155000ms status=ready | webhook=off (discord.webhook.enabled=false) | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000018 recovered=0 failures=0 scheduler=2 ===
 DISCORD chat count=6
   100000000000000003 PlayerMeet: [Alice] hello from Minecraft
   100000000000000004 PlayerMeet: Steve died | Alex fell | Kuro advancement
@@ -40,10 +40,10 @@ DISCORD chat count=6
   100000000000000011 PlayerMeet: [Alice] <@444444444444444444> hi from MC
   100000000000000018 PlayerMeet: [小明] linked message
 DISCORD events count=1
-  100000000000000005 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
+  100000000000000006 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
 DISCORD alerts count=0
 DISCORD rank count=1
-  100000000000000027 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
+  100000000000000028 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=7
   PlayerMeet  ›  Discord /link code:[fixture-redacted]（請勿分享給其他人）
 PAPER Bob inbox=3
@@ -67,10 +67,10 @@ DISCORD chat count=11
   100000000000000032 PlayerMeet: [小明] after restart
   100000000000000033 PlayerMeet: [Alice] unlinked
 DISCORD events count=1
-  100000000000000005 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
+  100000000000000006 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
 DISCORD alerts count=0
 DISCORD rank count=1
-  100000000000000027 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
+  100000000000000028 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=8
   PlayerMeet  ›  已解除綁定
 PAPER Bob inbox=3
@@ -87,23 +87,23 @@ PAPER Alice inbox=1
 PAPER Bob inbox=0
 PAPER Hidden inbox=0
 PASS P16 actual HTTP webhook auth/linked nickname+avatar/create/edit
-=== SAMPLE t=244000ms status=ready | webhook=off | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000011 recovered=0 failures=0 scheduler=2 ===
+=== SAMPLE t=244000ms status=ready | webhook=off (discord.webhook.enabled=false) | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000011 recovered=0 failures=0 scheduler=2 ===
 DISCORD chat count=3
-  100000000000000009 PlayerMeet: before process restart
+  100000000000000007 PlayerMeet: before process restart
   100000000000000010 PlayerMeet: [Alice] durable queued while offline
   100000000000000011 PlayerMeet: after restart
 DISCORD events count=1
-  100000000000000007 PlayerMeet: ``` | before process restart | after restart | ```
+  100000000000000009 PlayerMeet: ``` | before process restart | after restart | ```
 DISCORD alerts count=0
 DISCORD rank count=1
-  100000000000000005 PlayerMeet: ``` | 1. Bob: 9000.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
+  100000000000000006 PlayerMeet: ``` | 1. Bob: 9000.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=2
   /bridge abandon <op-id> confirm (inspect Discord first; never resends)
 PAPER Bob inbox=1
   你沒有權限執行這個指令
 PAPER Hidden inbox=0
 PASS P17 actual checkpoint file / plugin instance restart: TTL, history, queued chat, panel same id, admin recovery
-=== SAMPLE t=22000ms status=resumed | webhook=off | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000005 recovered=0 failures=0 scheduler=2 ===
+=== SAMPLE t=22000ms status=resumed | webhook=off (discord.webhook.enabled=false) | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000005 recovered=0 failures=0 scheduler=2 ===
 DISCORD chat count=3
   100000000000000004 PlayerMeet: [Alice] old policy
   100000000000000005 PlayerMeet: [Alice] offline policy
@@ -118,7 +118,7 @@ PAPER Bob inbox=1
   你沒有權限執行這個指令
 PAPER Hidden inbox=0
 PASS P18 policy rollback, offline refusal, command reconciliation, custom provider and panel controls
-=== SAMPLE t=0ms status=resumed | webhook=off | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000007 recovered=2 failures=0 scheduler=2 ===
+=== SAMPLE t=0ms status=resumed | webhook=off (discord.webhook.enabled=false) | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000007 recovered=2 failures=0 scheduler=2 ===
 DISCORD chat count=5
   100000000000000001 小明: before first installation
   100000000000000004 小明: live before disconnect
@@ -129,12 +129,12 @@ DISCORD events count=0
 DISCORD alerts count=0
 DISCORD rank count=0
 PAPER Alice inbox=5
-  [DC] 小明: [@] lost two [house.png]
-  CLICK [@]  => suggest_command "/bridge say 444444444444444444 "
+  丨 小明 丨↣ lost two [house.png]
+  CLICK 小明 => suggest_command "/playermeet say 444444444444444444 "
   CLICK  [house.png] => open_url "https://cdn.discordapp.com/attachments/123/456/house.png?sig=fixture"
 PAPER Bob inbox=3
-  [DC] 小明: [@] lost two [house.png]
-  CLICK [@]  => suggest_command "/bridge say 444444444444444444 "
+  丨 小明 丨↣ lost two [house.png]
+  CLICK 小明 => suggest_command "/playermeet say 444444444444444444 "
   CLICK  [house.png] => open_url "https://cdn.discordapp.com/attachments/123/456/house.png?sig=fixture"
 PAPER Hidden inbox=0
 PASS P19 startup baseline, name tag, permission gated completion, reconnect history, late Gateway dedup

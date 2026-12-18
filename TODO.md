@@ -1,6 +1,6 @@
 # PlayerMeet 需求與驗收清單
 
-2026-12-18 · paper 分支 · v0.6.1-SNAPSHOT · 受測程式 d4a6fe5
+2026-12-19 · paper 分支 · v0.6.2-SNAPSHOT
 
 **結論：可進入隔離測試服驗證，尚未達到正式服替換 DiscordSRV 的條件。**
 
@@ -12,7 +12,7 @@
 - [x] U02　SITL、可重播回歸與瞬間抽樣。含故障、重啟、虛擬時間、壓力測試與可見訊息紀錄。T02、T30、T32、S01。
 - [x] U03　帳號綁定後使用 Discord 暱稱、頭像。一次性驗證碼、解除、重啟保存與未綁定回退均有測試。P09、P15、P16、A1。
 - [x] U04　死亡與成就用程式碼區塊彙整，編輯相同訊息。固定歷史和聊天室自適應彙整可分開使用。P04、P21。
-- [x] U05　遊戲內點 [@] 填入指定 Discord 使用者的提及草稿，輸入訊息後送出。按 Tab 可補已觀察過的名字或 ID。尚無全群即時搜尋。P05、P07、P19。
+- [x] U05　遊戲內點暱稱填入指定 Discord 使用者的提及草稿，輸入訊息後送出。按 Tab 可補已觀察過的名字或 ID。尚無全群即時搜尋。P05、P07、P19。
 - [x] U06　Discord 上傳附件在遊戲內只顯示可點擊檔名。純文字貼上的 URL 不在這項測試內。P05。
 - [x] U07　Discord /topmoney 透過 Vault 取得排行，定時編輯相同訊息，重啟保留面板。範圍限 Bukkit 已知帳號，資料標示為部分。P10、P17。
 - [x] U08　獨立死亡通知可設刪除秒數，刪除後仍有彙整紀錄。P11、P17、A2。私人包尚未指定通知頻道。
@@ -24,7 +24,7 @@
 - [x] U11　雙向聊天、避免轉發循環、尊重取消事件及聊天權限。P03、P05、P08。
 - [x] U12　專案更名 PlayerMeet，保留 plan、dev/core、paper、main 分支、設計文件、README 和 Git 歷史。
 - [x] U13　新安裝使用 config.yml、messages.yml，可選 policies.yml。支援舊版 properties 回退。限兩格縮排等 YAML 子集，無法直接套用整份 DiscordSRV YAML。
-- [x] U14　Bot Token 是唯一必填密鑰。Bot 查詢伺服器、自建及重用自己管理的 Webhook、同步斜線指令、處理權限降級。多伺服器須明確指定目的地。P18、P21、P23、P25。
+- [x] U14　Bot Token 是唯一必填密鑰。Bot 查詢伺服器、自建及重用自己管理的 Webhook、同步斜線指令、處理權限降級。多伺服器須明確指定目的地。P18、P21、P23、P25。另見 paper/reports/style-smoke.txt 的 S1–S7，涵蓋舊設定升級、實際色碼、Webhook 自動重建及權限恢復。
 - [ ] U15　部分達成。ANCRAFT 已保留 global、邀請連結、聊天分隔符、list、四組自動回覆及雙向聊天。P24 與私人包比對通過。舊版差異見下方。
 - [ ] U16　部分達成。根指令、別名、中文說明、權限、Tab、管理員與主控台、reload 初次連線與錯誤回退已通過。CLI01–05、P22。仍有兩個輸入提示問題，真實 /help 與客戶端顯示待驗。
 - [x] U17　VM 可從 CLI 呼叫插件、注入事件、檢查輸出。空白資料目錄的基本指令驗收已列入 build-offline.sh。Debug 類別不打進候選 JAR。
@@ -58,7 +58,7 @@
 
 ## 自檢紀錄
 
-- ./paper/build-offline.sh 回傳 0，共 122 項測試與情境組。含 25 組 Paper 模擬及 5 組 CLI。數量不等同功能數或覆蓋率。
-- 另跑 A1–A3，未併入 122 項。來源在 paper/debug/src/one/ancraft/bridge/paper/ExtraAudit.java。實測記錄在 paper/reports/requirements-audit.txt。
+- ./paper/build-offline.sh 回傳 0，共 129 項測試與情境組。含 25 組 Paper 模擬及 5 組 CLI。數量不等同功能數或覆蓋率。
+- 另跑 A1–A3，未併入 129 項。來源在 paper/debug/src/one/ancraft/bridge/paper/ExtraAudit.java。實測記錄在 paper/reports/requirements-audit.txt。
 - 重建 JAR 與交付候選 JAR 逐一比對封裝項目，內容零差異。沒有使用私人 Token。正式建置缺工具，未執行真實連線。
 - 重跑指令見 paper/debug/README.md。既有證據包含 paper/reports/command-smoke.txt、paper/reports/paper-fixture-tests.txt、reports/soak-tests.txt 和 docs/ACCEPTANCE.md。

@@ -16,7 +16,7 @@ final class MockDiscord implements AutoCloseable {
     private final List<String> operations=new ArrayList<>();
     private final Map<String,String> nonces=new HashMap<>();
     private final Map<String,Map<String,Object>> commands=new LinkedHashMap<>();
-    boolean hookExists,hookDenied,multi;int hookCreates;
+    boolean hookExists,hookDenied,multi,onlyApplication;int hookCreates;
     private boolean rateLimit,denyNext,historyDenied;
     MockDiscord()throws IOException{
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
@@ -52,6 +52,7 @@ final class MockDiscord implements AutoCloseable {
             if(path.equals("channels/"+CHAT+"/webhooks")){
                 if(hookDenied){response(e,403,map("message","no permission"));return;}
                 var mine=map("id",WEBHOOK,"name","PlayerMeet","type",1,"channel_id",CHAT,"token","fixture-webhook","user",map("id",BOT));
+                if(onlyApplication){mine.remove("user");mine.put("application_id",BOT);}
                 var foreign=map("id",OTHER,"name","PlayerMeet","type",1,"channel_id",CHAT,"token","foreign","user",map("id",OTHER));
                 if(method.equals("GET")){response(e,200,hookExists?List.of(foreign,mine):List.of(foreign));return;}
                 if(method.equals("POST")){hookCreates++;hookExists=true;response(e,200,mine);return;}
@@ -68,6 +69,7 @@ final class MockDiscord implements AutoCloseable {
                 String token=path.split("/")[2];replies.put(token,str(body,"content"));response(e,200,map("id",next()));return;
             }
             if(path.startsWith("webhooks/"+WEBHOOK+"/fixture-webhook")){
+                if(!hookExists&&hookCreates>0){response(e,404,map("code",10015));return;}
                 if(!path.contains("/messages/")&&method.equals("GET")){response(e,200,map("id",WEBHOOK,"channel_id",CHAT));return;}
                 if(!path.contains("/messages/")&&method.equals("POST")){
                     var m=map("id",next(),"channel_id",CHAT,"guild_id",GUILD,"webhook_id",WEBHOOK,

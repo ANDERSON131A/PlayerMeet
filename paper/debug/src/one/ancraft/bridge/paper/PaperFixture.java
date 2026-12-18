@@ -22,6 +22,7 @@ final class PaperFixture {
         SimPlayer(String name,double balance,boolean admin){this.name=name;this.balance=balance;id=UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8));permissions.addAll(Set.of("ancraftbridge.chat","ancraftbridge.link"));if(admin)permissions.add("ancraftbridge.admin");}
         public UUID getUniqueId(){return id;}
         public String getName(){return name;}
+        String display; public Component displayName(){Bukkit.fixtureAssertMain();return Component.text(display==null?name:display);}
         public boolean hasPermission(String permission){return permissions.contains(permission);}
         public void sendMessage(String message){sendMessage(Component.text(message));}
         public void sendMessage(Component c){Bukkit.fixtureAssertMain();messages.add(c);}

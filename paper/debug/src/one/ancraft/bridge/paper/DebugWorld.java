@@ -42,7 +42,7 @@ final class DebugWorld implements AutoCloseable {
         if(plugin!=null)throw new IllegalStateException("disable before editing config");
         this.configured=configured;
         Files.writeString(root.resolve("bridge.properties"),configured?
-            "discord.token=fixture-token\ndiscord.guild="+GUILD+"\ndiscord.chat="+CHAT+"\ndiscord.events="+EVENTS+"\ndiscord.alerts="+ALERTS+"\ndiscord.rankings="+RANK+"\ndiscord.panel-admins="+USER+"\nevents.ttl-seconds=60\nrank.refresh-seconds=60\nrank.scan-per-tick=1\nidentity.link-seconds=30\n"+(webhook?"discord.chat-webhook=https://discord.com/api/webhooks/"+WEBHOOK+"/fixture-webhook\nchat.aggregate-same-author=true\n":""):
+            "discord.token=fixture-token\ndiscord.webhook.enabled=false\ndiscord.guild="+GUILD+"\ndiscord.chat="+CHAT+"\ndiscord.events="+EVENTS+"\ndiscord.alerts="+ALERTS+"\ndiscord.rankings="+RANK+"\ndiscord.panel-admins="+USER+"\nevents.ttl-seconds=60\nrank.refresh-seconds=60\nrank.scan-per-tick=1\nidentity.link-seconds=30\n"+(webhook?"discord.chat-webhook=https://discord.com/api/webhooks/"+WEBHOOK+"/fixture-webhook\nchat.aggregate-same-author=true\n":""):
             "discord.guild=\ndiscord.chat=\n");
     }
     List<String> tabs(String player,String...args){return plugin.onTabComplete(paper.player(player),new org.bukkit.command.Command(){},"playermeet",args);}
@@ -52,6 +52,9 @@ final class DebugWorld implements AutoCloseable {
     void policy(String json)throws IOException{Files.writeString(root.resolve("policies.json"),json);}
     boolean publish(String key,one.ancraft.bridge.core.Model.Snapshot snapshot){return plugin.publishSnapshot(key,snapshot);}
     BridgePlugin entry(){return plugin;}
+    void legacyAuto()throws IOException{
+        var file=root.resolve("bridge.properties");Files.writeString(file,Files.readString(file).replace("discord.webhook.enabled=false\n",""));
+    }
     void fresh()throws IOException{configured=false;Files.deleteIfExists(root.resolve("bridge.properties"));}
     void enable()throws Exception{
         if(plugin!=null)throw new IllegalStateException("already enabled");

@@ -26,13 +26,13 @@ alice > /playermeet reload => 正在確認 Discord 頻道，請稍後使用 /pla
 console > /bridge reload => 正在確認 Discord 聊天頻道…
 alice > /discord status => ready | webhook=managed | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready
 PASS CLI04 bad YAML, discovery failure, retry and activation without restart
-alice > /playermeet reload => 已重載設定、文案與規則 · 2 條路由 · 1 個面板
+alice > /playermeet reload => 已重載設定、文案與規則 · 2 條路由 · 1 個面板 · webhook=managed
 bob > /bridge status => 禁止操作
 console > /bridge reload => 設定載入失敗，請檢查 config.yml、messages.yml 或 policies 檔，保留原設定
 bob > /discord status => 禁止操作
 alice > /bridge reload => 連線、頻道、同步開關或掃描設定有變更，請重啟。保留原設定
 bob > /bridge status => 禁止操作
-console > /playermeet reload => 已重載設定、文案與規則 · 3 條路由 · 1 個面板
+console > /playermeet reload => 已重載設定、文案與規則 · 3 條路由 · 1 個面板 · webhook=managed
 bob > /discord status => 第二版
 alice > /playermeet panel refresh <TAB> => [wealth]
 PASS CLI05 live config, templates, rollback, restart notice, no duplicate listeners or timers

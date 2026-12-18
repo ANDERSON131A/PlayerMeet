@@ -40,7 +40,7 @@ final class BridgeService implements AutoCloseable {
         this(config,root,mc,log,new DiscordRest(config.token()),Gateway::new,System::currentTimeMillis);
     }
     BridgeService(Settings config,Path root,Consumer<Content> mc,Consumer<String> log,DiscordRest rest,GatewayLink.Factory gatewayFactory,one.ancraft.bridge.core.Ports.Clock clock)throws IOException{
-        this.config=config;this.log=log;this.rest=rest;this.clock=clock;providers=new SnapshotRegistry(clock,180000);configureProviders(config.configuration());transport=new DiscordTransport(rest,config,mc,clock);links=new LinkRegistry(root.resolve("account-links.properties"));mutations=new AsyncMutations(transport);
+        this.config=config;this.log=log;this.rest=rest;this.clock=clock;providers=new SnapshotRegistry(clock,180000);configureProviders(config.configuration());transport=new DiscordTransport(rest,config,mc,clock);transport.warnings(log);links=new LinkRegistry(root.resolve("account-links.properties"));mutations=new AsyncMutations(transport);
         checkpoint=new FileCheckpoint(root.resolve("runtime-state.bin"),FileCheckpoint.scope(config));
         try{
             State recovered=checkpoint.load().withoutLinks();
@@ -56,6 +56,7 @@ final class BridgeService implements AutoCloseable {
     void start(){
         worker.execute(()->initialize(0));
         worker.scheduleWithFixedDelay(this::pump,100,250,TimeUnit.MILLISECONDS);
+        worker.scheduleWithFixedDelay(transport::maintainHook,5,5,TimeUnit.SECONDS);
     }
     private void initialize(int attempt){
         if(closed)return;
@@ -299,9 +300,9 @@ final class BridgeService implements AutoCloseable {
                 }
                 Configuration next=c.configuration();
                 Engine staged=new Engine(clock,mutations,providers,authorization,engine.configuration(),engine.snapshot(),4096,checkpoint);
-                staged.reload(next);staged.checkpoint();engine=staged;config=c;configureProviders(next);configureChat(messages);
+                staged.reload(next);staged.checkpoint();engine=staged;config=c;configureProviders(next);configureChat(messages);transport.retryHook();
                 commandsPending=true;nextCommandSync=clock.now();
-                reply.accept(true,"已重載設定、文案與規則 · "+next.rules().size()+" 條路由 · "+next.panels().size()+" 個面板");
+                reply.accept(true,"已重載設定、文案與規則 · "+next.rules().size()+" 條路由 · "+next.panels().size()+" 個面板 · webhook="+transport.hookStatus());
             }catch(RuntimeException ex){reply.accept(false,"重載失敗，請檢查設定及資料檔");}
         }))reply.accept(false,"系統忙碌，請稍後重試");
     }

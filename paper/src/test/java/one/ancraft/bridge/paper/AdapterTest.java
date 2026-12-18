@@ -24,7 +24,7 @@ public final class AdapterTest {
         var temp=Files.createTempDirectory("bridge-adapter-test");
         try{
             var properties=temp.resolve("bridge.properties");
-            Files.writeString(properties,"discord.token=test-token\ndiscord.guild="+GUILD+"\ndiscord.chat="+CHAT+"\ndiscord.events=666666666666666666\ndiscord.alerts=777777777777777777\ndiscord.rankings=888888888888888888\ndiscord.panel-admins="+TARGET+"\n");
+            Files.writeString(properties,"discord.token=test-token\ndiscord.webhook.enabled=false\ndiscord.guild="+GUILD+"\ndiscord.chat="+CHAT+"\ndiscord.events=666666666666666666\ndiscord.alerts=777777777777777777\ndiscord.rankings=888888888888888888\ndiscord.panel-admins="+TARGET+"\n");
             Settings config=Settings.load(properties,InputStream.nullInputStream());check(config.ready());eq(config.configuration().rules().size(),5);eq(config.configuration().panels().size(),1);pass("configuration maps neutral core routes");
             Path file=temp.resolve("state.bin");
             try(var storage=new FileCheckpoint(file,"scope")){

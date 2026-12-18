@@ -1,0 +1,8 @@
+PASS S1 MC 丨 小明 丨↣ hi | author #6283A0 clickable, text #FFFFFF
+PASS S2 Discord webhook username=[一般玩家]POTOCO76 content=hi avatar=MC
+PASS S3 Discord webhook username=小明 content=hi avatar=Discord
+PASS S4 previous defaults, literal user text, filename preserved
+PASS S5 legacy properties, application ownership, restart reuse
+PASS S6 precise list HTTP 403, reload repairs without waiting, confirmed webhook
+PASS S7 deleted webhook: 404, auto-create and one confirmed delivery
+RESULT: 7 style and webhook groups passed

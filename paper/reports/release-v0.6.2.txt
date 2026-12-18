@@ -1,0 +1,26 @@
+0.6.2-SNAPSHOT | ./paper/build-offline.sh exit 0 | 129 checks/groups | local fixture only
+RESULT: 39 passed, 0 failed
+RESULT: 4 scenarios passed
+RESULT: 11 durability groups passed
+RESULT: 6 customization groups passed
+RESULT: 1 virtual soak group passed
+RESULT: 3 asynchronous mutation groups passed
+RESULT: 16 adapter tests passed
+RESULT: 1 concurrent HTTP group passed
+RESULT: 2 subprocess/filesystem groups passed
+RESULT: 25 Paper fixture integration groups passed
+RESULT: 4 Gateway wire tests passed
+RESULT: 5 history and mention groups passed
+RESULT: 5 CLI command groups passed
+RESULT: 7 style and webhook groups passed
+PASS S1 MC 丨 小明 丨↣ hi | author #6283A0 clickable, text #FFFFFF
+PASS S2 Discord webhook username=[一般玩家]POTOCO76 content=hi avatar=MC
+PASS S3 Discord webhook username=小明 content=hi avatar=Discord
+PASS S4 previous defaults, literal user text, filename preserved
+PASS S5 legacy properties, application ownership, restart reuse
+PASS S6 precise list HTTP 403, reload repairs without waiting, confirmed webhook
+PASS S7 deleted webhook: 404, auto-create and one confirmed delivery
+RESULT: 7 style and webhook groups passed
+PASS: 85 production classes, version 0.6.2-SNAPSHOT, original chat layout, no fixtures or test classes.
+SHA256: 1d45f24b4c98a346ae41f798e4f5ab93c1d936046ec0ba44bf8e34bbf0308720
+Not validated on real Paper.

@@ -29,7 +29,7 @@ public final class MutationWireTest {
         }catch(Exception ex){try{e.close();}catch(Exception ignored){}}});
         server.start();
         try{
-            var properties=root.resolve("bridge.properties");Files.writeString(properties,"discord.token=test-token\ndiscord.guild="+AdapterTest.GUILD+"\ndiscord.chat="+slow+"\ndiscord.events="+fast+"\n");
+            var properties=root.resolve("bridge.properties");Files.writeString(properties,"discord.token=test-token\ndiscord.webhook.enabled=false\ndiscord.guild="+AdapterTest.GUILD+"\ndiscord.chat="+slow+"\ndiscord.events="+fast+"\n");
             Settings config=Settings.load(properties,InputStream.nullInputStream());
             var transport=new DiscordTransport(new DiscordRest("test-token",URI.create("http://127.0.0.1:"+server.getAddress().getPort()+"/api/v10/")),config,c->{});
             transport.initialize();

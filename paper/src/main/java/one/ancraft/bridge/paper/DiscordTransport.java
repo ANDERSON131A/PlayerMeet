@@ -21,15 +21,29 @@ final class DiscordTransport implements Transport {
     private final Object tailLock=new Object();
     private volatile String ownId="",webhookId="",hookUrl="",hookState="off";
     private volatile long nextHook;
+    private Consumer<String> warning=ignored->{};
+    void warnings(Consumer<String> logger){warning=logger;}
+    void maintainHook(){if(!ownId.isBlank()&&hookUrl.isBlank()&&clock.now()>=nextHook)ensureHook();}
+    synchronized void retryHook(){
+        if(!ownId.isEmpty()&&hookUrl.isBlank()){nextHook=0;ensureHook();}
+    }
+    private void hookStatus(String value){
+        if(!value.equals(hookState)){
+            if(value.contains("fallback")||value.contains("repair")||value.startsWith("off"))
+                warning.accept("PlayerMeet Webhook · "+value);
+            hookState=value;
+        }
+    }
     String hookStatus(){return hookState;}
     private synchronized void ensureHook(){
         if(!config.autoWebhook()||!config.toDc()||!hookUrl.isBlank()||clock.now()<nextHook)return;
         try{
             String path=BotSetup.webhook(rest,ownId,config.chat());
-            webhookId=path.split("/")[1];hookUrl=path;hookState="managed";
+            webhookId=path.split("/")[1];hookUrl=path;hookStatus("managed");
         }catch(Exception ex){
             if(ex instanceof InterruptedException)Thread.currentThread().interrupt();
-            hookState="bot fallback (check Manage Webhooks)";nextHook=clock.now()+30000;
+            String reason=ex instanceof BotSetup.HookFailure?ex.getMessage():ex.getClass().getSimpleName();
+            hookStatus("bot fallback · "+reason+" · 30 秒後重試，或使用 /playermeet reload");nextHook=clock.now()+30000;
         }
     }
     private long localId;
@@ -39,6 +53,7 @@ final class DiscordTransport implements Transport {
         var me=rest.get("users/@me");if(me.code()!=200)throw new IOException("Bot authentication HTTP "+me.code());ownId=str(me.object(),"id");
         if(!id(ownId))throw new IOException("Invalid bot identity");
         hookUrl=config.webhook();ensureHook();
+        if(!config.autoWebhook()&&hookUrl.isBlank()&&config.toDc())hookStatus("off (discord.webhook.enabled=false)");
         if(!config.webhook().isBlank()){hookState="manual";
             var wh=rest.request("GET",hookUrl,null,false);
             if(wh.code()!=200||!str(wh.object(),"channel_id").equals(config.chat()))throw new IOException("Webhook must belong to configured chat channel");
@@ -149,9 +164,10 @@ final class DiscordTransport implements Transport {
                 if(method.equals("DELETE"))removed(ref);
                 Result ok=Result.ok(ref);putBounded(operations,op,ok);return ok;
             }
+            if(wh&&r.code()>=400&&r.code()!=429&&r.code()!=404)warning.accept("PlayerMeet Webhook "+method+" HTTP "+r.code()+" code="+lng(r.object(),"code"));
             if(r.code()==429){Object sec=r.object().get("retry_after");long wait=sec instanceof Number n?(long)Math.ceil(n.doubleValue()*1000):1000;return new Result(Status.RATE_LIMITED,null,clock.now()+Math.max(1000,wait));}
             if(wh&&config.autoWebhook()&&(r.code()==401||r.code()==404&& (method.equals("POST")||lng(r.object(),"code")==10015))){
-                hookUrl="";hookState="repair pending";nextHook=0;
+                hookUrl="";hookStatus("repair pending · execute HTTP "+r.code());nextHook=0;
                 if(method.equals("POST"))return Result.fail(Status.TRANSIENT);
             }
             if(r.code()==404)return Result.fail(Status.NOT_FOUND);

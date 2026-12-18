@@ -32,24 +32,32 @@ final class BotSetup {
         }
         return s.resolved(guild,chat);
     }
+    static final class HookFailure extends IOException {
+        private static final long serialVersionUID=1L;
+        HookFailure(String reason){super(reason);}
+        HookFailure(String step,DiscordRest.Reply reply){
+            super(step+" HTTP "+reply.code()+" code="+lng(reply.object(),"code")+
+                (reply.code()==403?" 請檢查此頻道的管理 Webhook 權限":""));
+        }
+    }
     private static boolean ours(Map<String,Object> m,String owner,String channel){
         return str(m,"name").equals("PlayerMeet")&&str(m,"type").equals("1")&&str(m,"channel_id").equals(channel)
-            &&str(obj(m.get("user")),"id").equals(owner);
+            &&(str(obj(m.get("user")),"id").equals(owner)||str(obj(m.get("user")),"id").isEmpty()&&str(m,"application_id").equals(owner));
     }
     static String webhook(DiscordRest rest,String owner,String channel)throws Exception{
         String endpoint="channels/"+channel+"/webhooks";
         var list=rest.get(endpoint);
-        if(list.code()!=200||!(list.body() instanceof List<?>))throw new IOException("Cannot list webhooks");
+        if(list.code()!=200||!(list.body() instanceof List<?>))throw new HookFailure("list",list);
         var found=arr(list.body()).stream().map(Wire::obj).filter(m->ours(m,owner,channel)).toList();
-        if(found.size()>1)throw new IOException("Ambiguous PlayerMeet webhooks");
+        if(found.size()>1)throw new HookFailure("同一 Bot 有多個 PlayerMeet Webhook，請檢查重複項目");
         Map<String,Object> selected;
         if(found.isEmpty()){
             var created=rest.request("POST",endpoint,map("name","PlayerMeet"),true);
-            if(created.code()/100!=2)throw new IOException("Cannot create webhook");
+            if(created.code()/100!=2)throw new HookFailure("create",created);
             selected=created.object();
         }else selected=found.getFirst();
         String wid=str(selected,"id"),token=str(selected,"token");
-        if(!ours(selected,owner,channel)||!id(wid)||!token.matches("[A-Za-z0-9._-]+"))throw new IOException("Unexpected webhook owner or token");
+        if(!ours(selected,owner,channel)||!id(wid)||!token.matches("[A-Za-z0-9._-]+"))throw new HookFailure("Webhook 擁有者、ID 或憑證驗證失敗");
         return "webhooks/"+wid+"/"+token;
     }
 }

@@ -30,7 +30,8 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
     BridgePlugin(RuntimeFactory runtimeFactory){this(runtimeFactory,c->new DiscordRest(c.token()));}
     BridgePlugin(RuntimeFactory runtimeFactory,java.util.function.Function<Settings,DiscordRest> restFactory){this.runtimeFactory=Objects.requireNonNull(runtimeFactory);this.restFactory=restFactory;}
     private boolean discovering;
-    private record Fileset(Settings config,Properties messages,boolean legacy){}
+    private ChatStyle style=new ChatStyle(new Properties());
+    private record Fileset(Settings config,Properties messages,boolean legacy,ChatStyle style){}
     private Fileset readFiles()throws java.io.IOException{
         var folder=getDataFolder().toPath();
         boolean old=java.nio.file.Files.notExists(folder.resolve("config.yml"))&&java.nio.file.Files.exists(folder.resolve("bridge.properties"));
@@ -38,9 +39,10 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         Settings config=Settings.load(folder.resolve(name),Objects.requireNonNull(getResource(name)));
         var file=folder.resolve("messages.yml");
         if(java.nio.file.Files.notExists(file))try(var defaults=Objects.requireNonNull(getResource("messages.yml"))){java.nio.file.Files.copy(defaults,file);}
-        return new Fileset(config,YamlConfig.properties(YamlConfig.read(file)),old);
+        Properties loaded=YamlConfig.properties(YamlConfig.read(file));
+        return new Fileset(config,loaded,old,new ChatStyle(loaded));
     }
-    private void applyMessages(Fileset files){messages=files.messages();invite=files.config().invite();}
+    private void applyMessages(Fileset files){messages=files.messages();style=files.style();invite=files.config().invite();}
     @Override public void onEnable(){active=true;loadSettings(getLogger()::info);}
     private void loadSettings(Consumer<String> reply){
         if(discovering){reply.accept("正在確認 Discord 頻道，請稍後使用 /playermeet status");return;}
@@ -96,11 +98,19 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
     @Override public boolean publishSnapshot(String provider,Snapshot snapshot){BridgeService s=service;return s!=null&&s.publishCustom(provider,snapshot);}
     @Override public boolean withdrawSnapshot(String provider){BridgeService s=service;return s!=null&&s.withdrawCustom(provider);}
     private static String text(Component c){return c==null?"":PlainTextComponentSerializer.plainText().serialize(c);}
+    private static String displayName(Player player){
+        String name=text(player.displayName()).replaceAll("§[0-9A-FK-ORXa-fk-orx]","").strip();
+        return name.isEmpty()?player.getName():name;
+    }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void chat(AsyncChatEvent e){
         BridgeService s=service;if(s==null)return;
-        Player p=e.getPlayer();if(!p.hasPermission("ancraftbridge.chat"))return;
-        s.chat(p.getUniqueId().toString(),p.getName(),text(e.message()),null);
+        Player p=e.getPlayer();String message=text(e.message());
+        Runnable forward=()->{
+            if(service==s&&p.hasPermission("ancraftbridge.chat"))
+                s.chat(p.getUniqueId().toString(),displayName(p),message,null);
+        };
+        if(Bukkit.isPrimaryThread())forward.run();else Bukkit.getScheduler().runTask(this,forward);
     }
     @EventHandler(priority=EventPriority.MONITOR)
     public void join(PlayerJoinEvent e){BridgeService s=service;String msg=text(e.joinMessage());if(s!=null&&!msg.isBlank())s.event("actor.joined",msg);}
@@ -113,16 +123,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
     private void display(Content c){
         Bukkit.getScheduler().runTask(this,()->{
             if(service==null)return;
-            Component component=Component.text(msg("chat.discord-prefix","[DC] "),NamedTextColor.LIGHT_PURPLE);
-            component=component.append(Component.text(msg("chat.discord-name","{name}: ").replace("{name}",c.label()),NamedTextColor.AQUA));
-            for(Part p:c.parts()){
-                Component part=Component.text(p.label());
-                if((p.kind()==Kind.ACTION||p.kind()==Kind.MENTION)&&p.target().startsWith("dc:")&&Wire.id(p.target().substring(3)))
-                    part=part.color(NamedTextColor.AQUA).clickEvent(ClickEvent.suggestCommand("/bridge say "+p.target().substring(3)+" ")).hoverEvent(HoverEvent.showText(Component.text(msg("chat.tag-hover","點擊後輸入要發送的訊息"))));
-                else if((p.kind()==Kind.ATTACHMENT||p.kind()==Kind.LINK)&&p.target().startsWith("https://"))
-                    part=part.color(NamedTextColor.BLUE).clickEvent(ClickEvent.openUrl(p.target())).hoverEvent(HoverEvent.showText(Component.text(msg("chat.attachment-hover","開啟 {name}").replace("{name}",p.label()))));
-                component=component.append(part);
-            }
+            Component component=style.render(c,msg("chat.tag-hover","點擊暱稱標註對方"),msg("chat.attachment-hover","開啟 {name}"));
             for(Player p:Bukkit.getOnlinePlayers())if(p.hasPermission("ancraftbridge.chat"))p.sendMessage(component);
         });
     }
@@ -212,7 +213,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
                 if(args.length<3||(args[0].equalsIgnoreCase("say")&&!Wire.id(args[1]))){sender.sendMessage("/playermeet tag <暱稱或 ID> <訊息>　按 Tab 選人");break;}
                 String message=String.join(" ",Arrays.copyOfRange(args,2,args.length));
                 if(message.length()>500){sender.sendMessage("訊息最多 500 字元");break;}
-                if(!s.chat(id,player.getName(),message,args[1],feedback(player.getUniqueId())))sender.sendMessage("Bridge busy");
+                if(!s.chat(id,displayName(player),message,args[1],feedback(player.getUniqueId())))sender.sendMessage("Bridge busy");
             }
             default->sender.sendMessage("未知指令。輸入 /"+label+" help 查看可用指令");
         }

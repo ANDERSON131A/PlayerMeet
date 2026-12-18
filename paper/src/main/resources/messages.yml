@@ -1,10 +1,7 @@
-# Legacy & color codes are not interpreted as commands. Templates are literal.
-# Templates use the placeholders shown in each field; semantic chat
-# attachments and clickable tags stay intact.
+# 僅解析伺服器模板，聊天正文、暱稱保持原文。支援 &f、&r、&#RRGGBB。
 chat:
-  discord-prefix: "[DC] "
-  discord-name: "{name}: "
-  tag-hover: "點擊後輸入要發送的訊息"
+  discord-format: "&f丨 &#6283A0%name% &f丨↣ &f%message%"
+  tag-hover: "點擊暱稱標註對方"
   attachment-hover: "開啟 {name}"
 command:
   invite: "加入我們的 Discord：{invite}"

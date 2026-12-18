@@ -45,7 +45,7 @@ PlayerMeet was previously named AncraftBridge. If upgrading an old candidate, st
 
 - Paper chat event -> semantic Event -> core delivery -> Bot or managed Webhook.
 - Discord MESSAGE_CREATE -> typed mentions/attachment filename -> Adventure components on server thread.
-- Click [@] in game -> suggested /bridge say <Discord ID> <message>. The player chooses whether to send; a cooldown and observed-user check are applied. Original client does not support arbitrary native Discord-style insertion.
+- Click the Discord author name in game -> suggested /playermeet say <Discord ID> <message>. The player chooses whether to send; a cooldown and observed-user check are applied. Original client does not support arbitrary native Discord-style insertion.
 - Paper death, advancement, join/quit -> core adaptive/fixed/temporary policies, with each destination configurable.
 - Bot uses Gateway heartbeat, ACK, reconnect/resume, and REST status mapping. Slash commands are guild scoped; interaction responses are ephemeral, long-lived panels are ordinary bot messages.
 - Verified paired account links use atomic file replacement. No token is written to logs or test fixtures.

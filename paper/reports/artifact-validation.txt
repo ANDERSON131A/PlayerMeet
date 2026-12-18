@@ -1,3 +1,3 @@
-PASS: 83 production classes, version 0.6.1-SNAPSHOT, YAML defaults, no fixtures or test classes.
-SHA256: 60a9a3eb1da9e37666bb51f100e107c7d285cff84ee7ec9686e2e55966edba30
+PASS: 85 production classes, version 0.6.2-SNAPSHOT, original chat layout, no fixtures or test classes.
+SHA256: 1d45f24b4c98a346ae41f798e4f5ab93c1d936046ec0ba44bf8e34bbf0308720
 Not validated on real Paper.
