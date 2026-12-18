@@ -1,6 +1,6 @@
 # PlayerMeet — Paper / Purpur 26.x
 
-This branch packages the independent Java core into a Paper plugin. The real Maven build targets Java 25 and Paper API 26.1.2.build.74-stable (the baseline; override with -Dpaper.version=... for a specific 26.x build). No external Discord SDK is required: JDK HTTP and WebSocket implement the transport/Gateway. The core module remains unchanged.
+This branch packages the independent Java core into a Paper plugin. The real Maven build targets Java 25 and Paper API 26.1.2.build.74-stable (the baseline; override with -Dpaper.version=... for a specific 26.x build). No external Discord SDK is required: JDK HTTP and WebSocket implement the transport/Gateway. The core remains platform-neutral; v0.3 adds durable checkpoint support via an injected port.
 
 **Verification status:** the official Paper API repository and Maven Central were unreachable in the development environment; only Java 21 was available. The official Java 25 Maven build and real Paper server load have NOT been performed. The offline candidate JAR was compiled against local minimal API signatures, not the real Paper API. It is a candidate, not a verified release. Use the official build below and test on a staging server before production.
 
@@ -35,7 +35,7 @@ PlayerMeet was previously named AncraftBridge. If upgrading an old candidate, st
 3. Edit plugins/PlayerMeet/bridge.properties and set discord.guild, discord.chat, optional discord.events, discord.alerts, discord.rankings, discord.chat-webhook, discord.panel-admins. Put bot token in ANCRAFT_DISCORD_TOKEN environment variable or local configuration. Never commit secrets. Restart.
 4. Check console and /bridge status (operator). Expected gateway status ready. Test sending game chat and Discord human chat. The game recipient must have ancraftbridge.chat.
 5. For linking, use /bridge link in game, then Discord /link code:XXXXXXXX. The code is one-time and expires (default 300s). /bridge unlink in game removes it. account-links.properties persists bindings. Linked profiles refresh when a player next sends chat.
-6. Discord /topmoney creates a persistent-in-session live ranking panel in the configured rankings channel. Add allowed invoking Discord user IDs to discord.panel-admins. Vault + a compatible economy provider is required. The snapshot scans Bukkit-known offline player accounts in bounded batches; it is **partial data**, not guaranteed all economy accounts. Without a provider the panel is empty/partial. Ranking refresh and scan are currently independent.
+6. Discord /topmoney creates a persistent live ranking panel (checkpointed) in the configured rankings channel. Add allowed invoking Discord user IDs to discord.panel-admins. Vault + a compatible economy provider is required. The snapshot scans Bukkit-known offline player accounts in bounded batches; it is **partial data**, not guaranteed all economy accounts. Without a provider the panel is empty/partial. Ranking refresh and scan are currently independent.
 7. For a temporary alert, configure discord.alerts and events.ttl-seconds. Fixed history channel and adaptive chat channel are separate concepts; if targets overlap, incompatible outputs may break adaptive aggregation as intended.
 8. Stop/restart and test permissions/interaction/links separately before live deployment.
 
@@ -52,10 +52,10 @@ PlayerMeet was previously named AncraftBridge. If upgrading an old candidate, st
 ## Important limits
 
 - No real authenticated Discord session, WebSocket live test, live Vault provider, or Paper load test was performed here. Loopback fixture integration tests execute actual Plugin handlers, scheduler handoffs, command permissions, Vault reflection, HTTP and Gateway WebSocket wire paths; the fixture is not the real Paper runtime. Offline signature fixtures may differ from exact Paper/Adventure binary descriptors; official Maven compilation is mandatory for a release.
-- Core is cooperative and session-scoped. Its state/ref/TTL/job dedup is not durable yet: server restart can orphan old managed panels/alerts; account binding alone persists. Do not claim production-safe persistence. This is a staging candidate.
-- Endpoint REST calls run on one worker, not the server thread; delayed requests may delay unrelated outputs. Unknown creates pause an endpoint rather than blindly repeat; administrative recovery tooling is not yet supplied. Discord rate-limits handled at operation level, not full global route-bucket coordination.
+- v0.3 checkpoints managed refs, TTL, queued intents and finite dedup across process restart. Crash-window creates without proof of success are paused for operator inspection. This is a staging candidate, not an exactly-once system. See [Reliability](RELIABILITY.md).
+- Endpoint REST calls run on one worker, not the server thread; delayed requests may delay unrelated outputs. Unknown creates pause an endpoint rather than blindly repeat; admin queue/retry/abandon commands support conservative recovery. Discord rate limits are handled per operation with authenticated global cooldown, not full route-bucket coordination.
 - Gateway is a minimal single-shard implementation, not a full production Discord library. No privileged guild-member intent requested; fetch linked profile using REST.
 - Attachment URLs may expire; only HTTPS Discord CDN URLs are accepted from incoming attachment metadata. No permanent file proxy. UI linking is clickable text, not in-game image rendering.
 - Vault has no all-accounts enumeration contract; scan calls may still block if a provider performs slow I/O. Use a staging environment to measure per-tick budget.
 - Only public channels configured by the operator; no private/group permission mirroring, multi-server orchestration, or automated migration from DiscordSRV.
-- Property changes require restart. The original plan's production hardening gaps remain.
+- Property and optional policies.json changes require restart; hot reload and full data provider plugin API remain future work.

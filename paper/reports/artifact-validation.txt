@@ -1,2 +1,3 @@
-PASS: 52 production core+adapter Java 21 bytecode classes; plugin.yml declares PlayerMeet and playermeet alias; bridge.properties exists; no fixture, test, CLI or platform SDK classes packaged.
-NOT VERIFIED: official Paper 26.x API compile or actual Java 25/Paper server startup/live Discord.
+PASS: 61 production Java 21 classes; plugin.yml PlayerMeet v0.3.0-SNAPSHOT; StateCodec/FileCheckpoint included, no fixture/test/CLI/platform SDK classes.
+SHA256: 3cf03218b2917f14853d1b58018f67a4125b6858ac3d7976d2fc2f9d29503ea0
+NOT VERIFIED: official Java 25 Paper API build or true Paper/Discord/Vault deployment.

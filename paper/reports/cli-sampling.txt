@@ -1,4 +1,4 @@
-Dec 18, 2026 9:24:51 PM one.ancraft.bridge.paper.BridgePlugin onEnable
+Dec 18, 2026 10:17:33 PM one.ancraft.bridge.paper.BridgePlugin onEnable
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
 OK BridgePlugin.onEnable
 OK BridgePlugin.onCommand
@@ -9,7 +9,7 @@ OK BridgePlugin.death
 OK BridgePlugin.advancement
 OK Gateway.ATTACHMENT
 OK BridgePlugin.death
-=== SAMPLE t=5000ms status=ready | queued tasks=0 scheduler=1 ===
+=== SAMPLE t=5000ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=1 ===
 DISCORD chat count=4
   100000000000000003 PlayerMeet: [Alice] hello from game
   100000000000000004 PlayerMeet: Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond
@@ -36,7 +36,7 @@ OK VaultSnapshot.tick
 Panel requested.
 OK Gateway.INTERACTION_TOPMONEY
 OK Clock.advance
-=== SAMPLE t=60000ms status=ready | queued tasks=0 scheduler=1 ===
+=== SAMPLE t=60000ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=1 ===
 DISCORD chat count=4
   100000000000000003 PlayerMeet: [Alice] hello from game
   100000000000000004 PlayerMeet: Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond
@@ -60,7 +60,7 @@ PAPER Bob inbox=1
 PAPER Hidden inbox=0
 OK snapshot
 OK Clock.advance
-=== SAMPLE t=65000ms status=ready | queued tasks=0 scheduler=1 ===
+=== SAMPLE t=65000ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=1 ===
 DISCORD chat count=4
   100000000000000003 PlayerMeet: [Alice] hello from game
   100000000000000004 PlayerMeet: Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond

@@ -1,7 +1,7 @@
-Dec 18, 2026 9:24:54 PM one.ancraft.bridge.paper.BridgePlugin onEnable
+Dec 18, 2026 10:17:35 PM one.ancraft.bridge.paper.BridgePlugin onEnable
 INFO: PlayerMeet core initialized; Discord connects asynchronously.
 OK BridgePlugin.chat
-=== SAMPLE t=0ms status=ready | queued tasks=0 scheduler=1 ===
+=== SAMPLE t=0ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=1 ===
 DISCORD chat count=1
   100000000000000003 PlayerMeet: [Alice] one shot CLI
 DISCORD events count=0

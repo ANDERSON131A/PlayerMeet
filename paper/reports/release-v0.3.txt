@@ -1,0 +1,18 @@
+PlayerMeet 0.3.0-SNAPSHOT offline verification
+Command: ./paper/build-offline.sh
+Exit 0.
+RESULT: 39 passed, 0 failed
+RESULT: 4 scenarios passed
+RESULT: 11 durability groups passed
+RESULT: 14 adapter tests passed
+RESULT: 2 subprocess/filesystem groups passed
+RESULT: 17 Paper fixture integration groups passed
+RESULT: 4 Gateway wire tests passed
+Total: 91 test groups passed; not code coverage.
+PASS C01 real JVM halt(77) after external side effect: checkpoint recovered, no duplicate, lock released
+PASS C02 200 actual atomic checkpoint deliveries: elapsed_ms=269 checkpoint_bytes=9034
+RESULT: 2 subprocess/filesystem groups passed
+
+Official build command: ./paper/build.sh
+Exit 2: Maven and Java 25 unavailable.
+No actual Paper server or authenticated Discord/Vault E2E.

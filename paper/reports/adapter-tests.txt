@@ -1,4 +1,6 @@
 PASS configuration maps neutral core routes
+PASS checkpoint atomic file reopen, exclusive writer, scope and checksum rejection
+PASS custom configured route and destination allowlist; distributable sample loads
 PASS webhook identity and exact allowed mentions
 PASS wire JSON escaping
 PASS link code single use and persistent identity
@@ -9,4 +11,5 @@ PASS actual HTTP delete
 PASS HTTP 429 retry mapping
 PASS Minecraft sink receives semantic content
 PASS integrated core + actual HTTP adaptive aggregation
-RESULT: 11 adapter tests passed
+PASS authenticated global cooldown prevents a second HTTP request
+RESULT: 14 adapter tests passed

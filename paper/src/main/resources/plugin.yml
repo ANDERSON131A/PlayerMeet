@@ -1,5 +1,5 @@
 name: PlayerMeet
-version: '0.2.0-SNAPSHOT'
+version: '0.3.0-SNAPSHOT'
 main: one.ancraft.bridge.paper.BridgePlugin
 api-version: '26.1'
 description: PlayerMeet connects Minecraft players and Discord communities.
@@ -9,7 +9,7 @@ commands:
   bridge:
     aliases: [playermeet]
     description: Manage your bridge account and interactive chat.
-    usage: /bridge <link|unlink|say|status>
+    usage: /bridge <link|unlink|say|status|queue|retry|abandon>
 permissions:
   ancraftbridge.chat:
     default: true

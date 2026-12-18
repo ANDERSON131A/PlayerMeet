@@ -60,3 +60,8 @@
 ## 交付物清單
 
 core library build artifact、使用者 API、configuration schema/examples、SITL runner、unit/contract/scenario/property tests、CI recipe、真實執行報告與失敗重播、README 與 ADR。測試不得要求真實平台憑證或伺服器啟動。
+
+## v0.3 進度（paper）
+- 已完成：Checkpoint Port、版本化 state codec、原子磁碟 checkpoint、跨程序恢復、崩潰視窗保守處理、有限保留、選用 policies.json、管理 queue/retry/abandon、Paper CI 設定。
+- 測試：原 T01–T36 及新增 D01–D11、C01–C02、P17；每個為代表性驗收組，不宣稱全部計畫子條件已完成。
+- 尚待：官方 Paper API Java 25 + 真實 Paper/Discord/Vault E2E、完整非同步 endpoint scheduler、route bucket rate limit、dead-letter retry、增量資料庫/長時間真實負載、配置熱重載與通用 Provider API。

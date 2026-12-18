@@ -25,7 +25,11 @@ Integration pattern: create host adapters, inject them into Engine, accept norma
 
 See reports/regression.txt, reports/scenarios.txt, reports/demo.txt. Each T01–T36 test covers a representative assertion of its plan case; not every combination of all subconditions in the planning matrix has been independently implemented. Additional seed-based model regression, malformed config tests and 10k event stress are included.
 
-## Known gaps (do not claim production readiness)
+## v0.3 durability update
+
+Core gained a platform-neutral Checkpoint port and StateCodec v1; no files/network in core. The platform adapter is responsible for the actual atomic file or database store. The v0.2 gaps below document the original implementation; for current v0.3 checkpoint semantics see [ADR 005](adr/005-durable-checkpoints.md). Regression now also includes durable byte-level restarts, disk write failures, ambiguous create/edit outcome, failed endpoint inspection and retention bounds. For identity-only host mutations call Engine.checkpoint() explicitly. No exactly-once guarantee.
+
+## v0.2 historical gaps (do not claim production readiness)
 
 - Core is a functional MVP/SITL library, not a production-ready integration plugin. No real Paper or Discord adapter, no real webhook/account verification challenge, no remote mention or attachment UI E2E.
 - State snapshots are in-memory copies; no durable transaction/outbox database, crash-safe fsync, process-level persistence, schema migration or post-remote/pre-local-commit crash test. Unknown result reconciles when transport supports it; otherwise endpoint pauses for explicit retry/reconciliation. Real store must be designed before production.

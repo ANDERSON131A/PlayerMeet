@@ -2,7 +2,7 @@
 
 **PlayerMeet**（原 ANCRAFT Bridge）是一個跨平台、事件驅動的社群訊息與互動核心。第一個預定交付是 Minecraft Paper × Discord 整合插件，但核心不知道這兩個平台的存在。以可自動回歸測試的 Software-in-the-Loop (SITL) 實現作為第一階段交付門檻，而非依靠人工開服測試。
 
-> 此分支（paper）在原本 Java 21 核心上新增 Paper／Purpur 26.x 與 Discord 外殼。原 plan、dev/core 分支完整保留；目前為候選整合版本，尚未經真實伺服器載入驗證。
+> 此分支（paper）在原本 Java 21 核心上新增 Paper／Purpur 26.x 與 Discord 外殼。原 plan、dev/core 分支完整保留；目前為 v0.3.0-SNAPSHOT Reliability 候選整合版本，尚未經真實伺服器載入驗證。
 
 ## 名稱變更與相容性
 
@@ -91,7 +91,19 @@ Discord 網路操作使用 Java HTTP Client 與 WebSocket，不需要另外打�
 
 Vault 排行榜以伺服器已知的玩家帳號為資料來源，未保證包含經濟插件內的所有帳戶，因此明確標記為部分資料。
 
-> 「已實作」代表已有相應程式碼，並不代表所有功能已通過真實 Minecraft、Discord 或 Vault 環境的 E2E 驗證。正式 Paper API 編譯及伺服器載入仍待驗證；核心 managed message / TTL 狀態目前不具備跨程序持久化。詳細限制見 [Paper 使用手冊](paper/README.md)。
+> 「已實作」代表已有相應程式碼，並不代表所有功能已通過真實 Minecraft、Discord 或 Vault 環境的 E2E 驗證。正式 Paper API 編譯及伺服器載入仍待驗證；核心 managed message / TTL 狀態已具備跨程序 checkpoint 持久化；不確定發送結果仍需保守復原。詳細限制見 [Paper 使用手冊](paper/README.md)。
+
+## v0.3 Reliability
+
+- 對外操作前後持久化 checkpoint（標準 JDK、原子替換、checksum、單一 writer lock）。
+- 歷史區塊、排行榜、TTL、已接受事件、待傳送佇列、序號及有限去重狀態可跨程序恢復。
+- 不明 create 結果暫停該端點，不盲目重送；管理員可 `/playermeet queue`、`retry`（僅 reconcile）、`abandon op-123 confirm`（放棄且不重送）。
+- 持久化錯誤暫停投遞；損毀或與頻道範圍不相容的檔案拒絕載入，不自動清空。
+- 上限：核心 pending 4096、TTL 預留 8192、去重 32768、trace 4096、profile/ping/cache 16384；互動 executor 等待佇列 128。舊 refs 僅保留狀態需要者。Vault 分批讀取、最多保存 top 100 資料列。
+- 可選 `plugins/PlayerMeet/policies.json` 用核心 JSON 規則覆蓋預設路由；提供 [示例](paper/examples/policies.json)。仍需重啟套用，未開放私人頻道或任意 provider。
+- Paper CI workflow 已建立，未在 GitHub 執行。真實 Java 25/Paper/Discord/Vault E2E 仍待驗證。
+
+詳見 [Reliability 手冊](paper/RELIABILITY.md)、[ADR-005](docs/adr/005-durable-checkpoints.md)。
 
 ## 開發 Debug CLI
 

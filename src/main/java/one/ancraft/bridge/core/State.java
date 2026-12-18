@@ -5,10 +5,10 @@ import static one.ancraft.bridge.core.Model.*;
 /** Mutable private runtime state. Snapshot is a detached copy for simulated restart. */
 public final class State {
     long sequence;
-    final Set<List<String>> seen=new HashSet<>();
-    final Map<String,Profile> profiles=new HashMap<>();
+    final Set<List<String>> seen=new LinkedHashSet<>();
+    final Map<String,Profile> profiles=new LinkedHashMap<>(16,0.75f,true);
     final Map<String,String> links=new HashMap<>();
-    final Map<String,Long> lastPing=new HashMap<>();
+    final Map<String,Long> lastPing=new LinkedHashMap<>();
     final Map<Ref,Managed> managed=new HashMap<>();
     final Map<String,Ref> fixed=new HashMap<>();
     final Map<String,Ref> tails=new HashMap<>();
@@ -16,9 +16,13 @@ public final class State {
     final ArrayList<Intent> queue=new ArrayList<>();
     final Map<String,Job> jobs=new TreeMap<>();
     final Set<String> stopped=new HashSet<>(), offline=new HashSet<>(), blocked=new HashSet<>();
-    final List<Trace> trace=new ArrayList<>();
+    final Deque<Trace> trace=new ArrayDeque<>();
     public record Trace(long time,String code,String detail) {}
     public List<Trace> trace(){return List.copyOf(trace);}
+    public record Counts(int pending,int jobs,int managed,int dedup,int profiles,int trace,int blocked){}
+    public Counts counts(){return new Counts(queue.size(),jobs.size(),managed.size(),seen.size(),profiles.size(),trace.size(),blocked.size());}
+    /** External binding store remains authoritative where present. */
+    public State withoutLinks(){State copy=snapshot();copy.links.clear();return copy;}
     public int pending(){return queue.size();}
     public int jobCount(){return jobs.size();}
     String next(){return "op-"+(++sequence);}

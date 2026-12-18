@@ -3,7 +3,7 @@ PASS P02 command permissions and status
 PASS P03 AsyncChatEvent, cancellation, permission gating
 PASS P04 death and achievement fanout plus same-message aggregation
 PASS P05 Discord message -> scheduled main-thread Adventure components + click/hover
-=== SAMPLE t=0ms status=ready | queued tasks=0 scheduler=1 ===
+=== SAMPLE t=0ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=1 ===
 DISCORD chat count=4
   100000000000000003 PlayerMeet: [Alice] hello from Minecraft
   100000000000000004 PlayerMeet: Steve died | Alex fell | Kuro advancement
@@ -31,7 +31,7 @@ PASS P08 own Gateway echo ignored
 PASS P09 two-sided link, replay rejection, expiry and linked profile
 PASS P10 Vault reflection, main-thread scan, authorized slash command and refresh
 PASS P11 virtual time expires alerts but preserves history
-=== SAMPLE t=155000ms status=ready | queued tasks=0 scheduler=1 ===
+=== SAMPLE t=155000ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=1 ===
 DISCORD chat count=6
   100000000000000003 PlayerMeet: [Alice] hello from Minecraft
   100000000000000004 PlayerMeet: Steve died | Alex fell | Kuro advancement
@@ -43,7 +43,7 @@ DISCORD events count=1
   100000000000000005 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
 DISCORD alerts count=0
 DISCORD rank count=1
-  100000000000000027 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
+  100000000000000028 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=7
   Discord /link code:[fixture-redacted]（請勿分享給其他人）
 PAPER Bob inbox=3
@@ -70,13 +70,13 @@ DISCORD events count=1
   100000000000000005 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
 DISCORD alerts count=0
 DISCORD rank count=1
-  100000000000000027 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
+  100000000000000028 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=8
   已解除綁定
 PAPER Bob inbox=3
   Discord /link code:[fixture-redacted]（請勿分享給其他人）
 PAPER Hidden inbox=0
-=== SAMPLE t=0ms status=ready | queued tasks=0 scheduler=1 ===
+=== SAMPLE t=0ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=1 ===
 DISCORD chat count=1
   100000000000000006 小明: webhook first | webhook second
 DISCORD events count=0
@@ -87,4 +87,20 @@ PAPER Alice inbox=1
 PAPER Bob inbox=0
 PAPER Hidden inbox=0
 PASS P16 actual HTTP webhook auth/linked nickname+avatar/create/edit
-RESULT: 16 Paper fixture integration groups passed
+=== SAMPLE t=244000ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=1 ===
+DISCORD chat count=3
+  100000000000000007 PlayerMeet: before process restart
+  100000000000000012 PlayerMeet: [Alice] durable queued while offline
+  100000000000000013 PlayerMeet: after restart
+DISCORD events count=1
+  100000000000000008 PlayerMeet: ``` | before process restart | after restart | ```
+DISCORD alerts count=0
+DISCORD rank count=1
+  100000000000000006 PlayerMeet: ``` | 1. Bob: 9000.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
+PAPER Alice inbox=2
+  /bridge abandon <op-id> confirm (inspect Discord first; never resends)
+PAPER Bob inbox=1
+  Permission denied
+PAPER Hidden inbox=0
+PASS P17 actual checkpoint file / plugin instance restart: TTL, history, queued chat, panel same id, admin recovery
+RESULT: 17 Paper fixture integration groups passed

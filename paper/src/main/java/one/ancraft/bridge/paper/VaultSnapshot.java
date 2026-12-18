@@ -13,7 +13,7 @@ final class VaultSnapshot {
     private final int batch;private final Consumer<Snapshot> result;private final one.ancraft.bridge.core.Ports.Clock clock;
     private OfflinePlayer[] players=new OfflinePlayer[0];private int cursor;private Object provider;
     private Method balance,hasAccount;private long nextScan;
-    private final List<Rank> rows=new ArrayList<>();private boolean failures;
+    private final PriorityQueue<Rank> rows=new PriorityQueue<>(Comparator.comparingDouble(Rank::value).thenComparing(Rank::actor,Comparator.reverseOrder()));private boolean failures;
     VaultSnapshot(int batch,Consumer<Snapshot> result,one.ancraft.bridge.core.Ports.Clock clock){this.batch=batch;this.result=result;this.clock=clock;}
     private boolean begin(){
         try{
@@ -36,7 +36,7 @@ final class VaultSnapshot {
             OfflinePlayer p=players[cursor++];
             try{
                 if(Boolean.TRUE.equals(hasAccount.invoke(provider,p))){
-                    double b=((Number)balance.invoke(provider,p)).doubleValue();if(Double.isFinite(b)){String name=p.getName();rows.add(new Rank(name==null?p.getUniqueId().toString():name,b));}else failures=true;
+                    double b=((Number)balance.invoke(provider,p)).doubleValue();if(Double.isFinite(b)){String name=p.getName();rows.add(new Rank(name==null?p.getUniqueId().toString():name,b));if(rows.size()>100)rows.poll();}else failures=true;
                 }
             }catch(ReflectiveOperationException|RuntimeException e){failures=true;}
         }

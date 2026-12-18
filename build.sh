@@ -12,4 +12,5 @@ find src/test/java -name '*.java' | sort > build/test-sources.txt
 "${archiver[@]}" --create --file build/playermeet-core.jar -C build/classes .
 java -ea -cp build/playermeet-core.jar:build/test-classes one.ancraft.bridge.sitl.Regression | tee reports/regression.txt
 java -ea -cp build/playermeet-core.jar:build/test-classes one.ancraft.bridge.sitl.ScenarioRunner | tee reports/scenarios.txt
+java -ea -cp build/playermeet-core.jar:build/test-classes one.ancraft.bridge.sitl.DurabilityTest | tee reports/durability-tests.txt
 java -cp build/playermeet-core.jar:build/test-classes one.ancraft.bridge.sitl.Demo | tee reports/demo.txt

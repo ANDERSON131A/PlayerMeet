@@ -26,12 +26,27 @@ public final class AdapterTest {
             var properties=temp.resolve("bridge.properties");
             Files.writeString(properties,"discord.token=test-token\ndiscord.guild="+GUILD+"\ndiscord.chat="+CHAT+"\ndiscord.events=666666666666666666\ndiscord.alerts=777777777777777777\ndiscord.rankings=888888888888888888\ndiscord.panel-admins="+TARGET+"\n");
             Settings config=Settings.load(properties,InputStream.nullInputStream());check(config.ready());eq(config.configuration().rules().size(),5);eq(config.configuration().panels().size(),1);pass("configuration maps neutral core routes");
+            Path file=temp.resolve("state.bin");
+            try(var storage=new FileCheckpoint(file,"scope")){
+                storage.save(new State());check(Files.size(file)>76);
+                try(var unexpected=new FileCheckpoint(file,"scope")){throw new AssertionError("second writer accepted");}catch(IOException expected){}
+            }
+            try(var storage=new FileCheckpoint(file,"scope")){eq(storage.load().pending(),0);}
+            try(var storage=new FileCheckpoint(file,"different")){try{storage.load();throw new AssertionError("wrong scope accepted");}catch(IOException expected){}}
+            byte[] damaged=Files.readAllBytes(file);damaged[damaged.length-1]^=1;Files.write(file,damaged);
+            try(var storage=new FileCheckpoint(file,"scope")){try{storage.load();throw new AssertionError("damaged state accepted");}catch(IOException expected){}}
+            pass("checkpoint atomic file reopen, exclusive writer, scope and checksum rejection");
+            Path policies=temp.resolve("policies.json");
+            String route="{\"schemaVersion\":1,\"routes\":[{\"id\":\"custom\",\"source\":\"mc:chat\",\"destination\":\"dc:"+CHAT+"\",\"kind\":\"actor.death\",\"lifecycle\":\"append-fixed\",\"format\":\"codeblock\",\"missingPolicy\":\"recreate\"}]}";
+            Files.writeString(policies,route);Settings custom=Settings.load(properties,InputStream.nullInputStream());eq(custom.configuration().rules().size(),1);eq(custom.configuration().rules().getFirst().missing(),Missing.RECREATE);
+            Files.writeString(policies,route.replace("dc:"+CHAT,"dc:999999999999999999"));try{Settings.load(properties,InputStream.nullInputStream());throw new AssertionError("unconfigured channel accepted");}catch(IllegalArgumentException expected){}Files.copy(Path.of("paper/examples/policies.json"),policies,StandardCopyOption.REPLACE_EXISTING);Settings sample=Settings.load(properties,InputStream.nullInputStream());eq(sample.configuration().rules().size(),5);eq(sample.configuration().panels().size(),1);Files.delete(policies);
+            pass("custom configured route and destination allowlist; distributable sample loads");
             var c=new Content("安德森","https://cdn.discordapp.com/avatar.png","mc:actor",List.of(Part.text("@everyone "),new Part(Kind.MENTION,"@小明",dc(TARGET)),Part.text(" house")),Format.PLAIN,List.of(),false);
             var body=DiscordTransport.payload(c,true,false);eq(str(body,"username"),"安德森");eq(str(body,"avatar_url"),c.avatar());check(str(body,"content").contains("＠everyone <@"+TARGET+">"));eq(arr(obj(body.get("allowed_mentions")).get("users")),List.of(TARGET));pass("webhook identity and exact allowed mentions");
             eq(Json.parse(json(map("escaped","中文\n\"\\","list",List.of(1,true)))),Json.parse("{\"escaped\":\"中文\\n\\\"\\\\\",\"list\":[1,true]}"));pass("wire JSON escaping");
             var links=new LinkRegistry(temp.resolve("links.properties"));String code=links.issue("mc:uuid",1000,5000);eq(links.consume(code,2000).orElseThrow(),"mc:uuid");check(links.consume(code,2000).isEmpty());check(links.put("mc:uuid",dc(TARGET)));check(!links.put("mc:other",dc(TARGET)));eq(new LinkRegistry(temp.resolve("links.properties")).links().get("mc:uuid"),dc(TARGET));pass("link code single use and persistent identity");
             String expired=links.issue("mc:x",1000,100);check(links.consume(expired,1100).isEmpty());pass("expired link code");
-            AtomicReference<Map<String,Object>> latest=new AtomicReference<>();AtomicInteger posts=new AtomicInteger(), edits=new AtomicInteger(), deletes=new AtomicInteger();AtomicBoolean rate=new AtomicBoolean();AtomicReference<Throwable> error=new AtomicReference<>();
+            AtomicReference<Map<String,Object>> latest=new AtomicReference<>();AtomicInteger posts=new AtomicInteger(), edits=new AtomicInteger(), deletes=new AtomicInteger();AtomicBoolean rate=new AtomicBoolean(),globalRate=new AtomicBoolean();AtomicReference<Throwable> error=new AtomicReference<>();
             HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
             server.createContext("/api/v10/",e->{try{
                 String path=e.getRequestURI().getPath(),method=e.getRequestMethod();eq(e.getRequestHeaders().getFirst("Authorization"),"Bot test-token");
@@ -39,6 +54,7 @@ public final class AdapterTest {
                 if(path.endsWith("/messages")&&method.equals("POST")){
                     posts.incrementAndGet();var payload=obj(Json.parse(new String(e.getRequestBody().readAllBytes(),StandardCharsets.UTF_8)));
                     if(rate.getAndSet(false)){respond(e,429,map("retry_after",0.25));return;}
+                    if(globalRate.getAndSet(false)){respond(e,429,map("retry_after",30,"global",true));return;}
                     var m=map("id",MSG,"channel_id",CHAT,"author",map("id",BOT,"username","PlayerMeet","bot",true),"content",str(payload,"content"),"nonce",str(payload,"nonce"));
                     latest.set(m);respond(e,200,m);return;
                 }
@@ -66,6 +82,10 @@ public final class AdapterTest {
                 core.accept(Event.text("e2",Settings.MC,"actor.death","","Alex died"));core.pump();
                 eq(posts.get(),postsBefore+1);eq(edits.get(),editsBefore+1);check(str(latest.get(),"content").contains("Steve died\nAlex died"));eq(core.pending(),0);
                 pass("integrated core + actual HTTP adaptive aggregation");
+                globalRate.set(true);int beforeGlobal=posts.get();
+                var limited=rest.request("POST","channels/"+CHAT+"/messages",map("content","one"),true);
+                eq(limited.code(),429);eq(rest.request("POST","channels/"+CHAT+"/messages",map("content","two"),true).code(),429);
+                eq(posts.get(),beforeGlobal+1);pass("authenticated global cooldown prevents a second HTTP request");
                 check(error.get()==null);
             }finally{server.stop(0);}
         }finally{try(var files=Files.walk(temp)){for(Path p:files.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}

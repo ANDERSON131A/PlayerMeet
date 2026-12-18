@@ -35,7 +35,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener {
                 Bukkit.getScheduler().runTaskTimer(this,vault::tick,20L,1L);
             }
             runtime.start();getLogger().info("PlayerMeet core initialized; Discord connects asynchronously.");
-        }catch(Exception e){BridgeService failed=service;service=null;if(failed!=null)failed.close();Bukkit.getScheduler().cancelTasks(this);getLogger().severe("Bridge configuration/startup error: "+e.getClass().getSimpleName()+". Verify configuration; token not logged.");}
+        }catch(Exception e){BridgeService failed=service;service=null;if(failed!=null)failed.close();Bukkit.getScheduler().cancelTasks(this);getLogger().severe("Bridge configuration/startup error: "+e.getClass().getSimpleName()+". Verify configuration and runtime-state.bin checksum/scope/permissions; do not delete existing state. Token not logged.");}
     }
     @Override public void onDisable(){BridgeService s=service;service=null;if(s!=null)s.close();Bukkit.getScheduler().cancelTasks(this);}
     private static String text(Component c){return c==null?"":PlainTextComponentSerializer.plainText().serialize(c);}
@@ -71,10 +71,16 @@ public final class BridgePlugin extends JavaPlugin implements Listener {
     }
     private Consumer<String> feedback(UUID id){return message->Bukkit.getScheduler().runTask(this,()->{Player player=Bukkit.getPlayer(id);if(player!=null)player.sendMessage(Component.text(message));});}
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args){
-        if(args.length==0){sender.sendMessage("/bridge link | unlink | say <Discord ID> <message> | status");return true;}
+        if(args.length==0){sender.sendMessage("/bridge link | unlink | say <Discord ID> <message> | status | queue | retry | abandon <op-id>");return true;}
         BridgeService s=service;
         if(args[0].equalsIgnoreCase("status")){if(sender.hasPermission("ancraftbridge.admin"))sender.sendMessage(s==null?"Bridge not configured":s.status());else sender.sendMessage("Permission denied");return true;}
         if(s==null){sender.sendMessage("Bridge not configured");return true;}
+        if(Set.of("queue","retry","abandon").contains(args[0].toLowerCase(Locale.ROOT))){
+            if(!sender.hasPermission("ancraftbridge.admin")){sender.sendMessage("Permission denied");return true;}
+            String action=args[0].toLowerCase(Locale.ROOT);
+            if(action.equals("abandon")&&(args.length!=3||!args[1].matches("op-[0-9]+")||!args[2].equals("confirm"))){sender.sendMessage("/bridge abandon <op-id> confirm (inspect Discord first; never resends)");return true;}
+            s.recovery(action,args.length>1?args[1]:"",message->Bukkit.getScheduler().runTask(this,()->sender.sendMessage(message)));return true;
+        }
         if(!(sender instanceof Player player)){sender.sendMessage("In-game player required");return true;}
         String id=player.getUniqueId().toString();
         switch(args[0].toLowerCase(Locale.ROOT)){

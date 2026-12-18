@@ -25,8 +25,14 @@ final class LinkRegistry{
     }
     boolean unlink(String mc)throws IOException{String old=links.remove(mc);if(old==null)return false;try{save();return true;}catch(IOException e){links.put(mc,old);throw e;}}
     private void save()throws IOException{
-        Properties p=new Properties();p.putAll(links);Path tmp=file.resolveSibling(file.getFileName()+".tmp");
-        try(var w=Files.newBufferedWriter(tmp,StandardCharsets.UTF_8)){p.store(w,"Verified account links");}
-        try{Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}catch(AtomicMoveNotSupportedException e){Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);}
+        Properties p=new Properties();p.putAll(links);Path dir=file.toAbsolutePath().getParent(),tmp;
+        try{tmp=Files.createTempFile(dir,".playermeet-links-",".tmp",java.nio.file.attribute.PosixFilePermissions.asFileAttribute(java.nio.file.attribute.PosixFilePermissions.fromString("rw-------")));}
+        catch(UnsupportedOperationException e){tmp=Files.createTempFile(dir,".playermeet-links-",".tmp");}
+        try{
+            try(var w=Files.newBufferedWriter(tmp,StandardCharsets.UTF_8)){p.store(w,"Verified account links");}
+            try(var ch=java.nio.channels.FileChannel.open(tmp,StandardOpenOption.WRITE)){ch.force(true);}
+            Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+            try(var ch=java.nio.channels.FileChannel.open(dir,StandardOpenOption.READ)){ch.force(true);}catch(IOException|UnsupportedOperationException ignored){}
+        }finally{try{Files.deleteIfExists(tmp);}catch(IOException ignored){}}
     }
 }

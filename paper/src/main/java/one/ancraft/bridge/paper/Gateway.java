@@ -44,8 +44,10 @@ final class Gateway implements GatewayLink {
         public void onOpen(WebSocket ws){submit(()->{if(closed||g!=generation){ws.abort();return;}socket=ws;connecting=false;ws.request(1);});}
         public CompletionStage<?> onText(WebSocket ws,CharSequence data,boolean last){
             text.append(data);if(text.length()>4_000_000){ws.abort();submit(()->reconnect("oversize frame",true));return null;}
-            if(last){String frame=text.toString();text.setLength(0);submit(()->{if(g==generation&&!closed)try{receive(obj(Json.parse(frame)));}catch(RuntimeException e){reconnect("bad gateway frame",true);}});}
-            ws.request(1);return null;
+            if(last){String frame=text.toString();text.setLength(0);submit(()->{
+                if(g==generation&&!closed)try{receive(obj(Json.parse(frame)));if(g==generation&&!closed)ws.request(1);}catch(RuntimeException e){reconnect("bad gateway frame",true);}
+            });}else ws.request(1);
+            return null;
         }
         public CompletionStage<?> onClose(WebSocket ws,int code,String reason){
             submit(()->{if(g!=generation||closed)return;if(Set.of(4004,4010,4011,4012,4013,4014).contains(code)){status.accept("fatal gateway close "+code+"; verify token/intents");closed=true;stopSocket();return;}reconnect("gateway closed "+code,!Set.of(4007,4009).contains(code));});return null;

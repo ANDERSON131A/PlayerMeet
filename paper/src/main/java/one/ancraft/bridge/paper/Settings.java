@@ -6,7 +6,7 @@ import java.time.ZoneId;
 import java.util.*;
 import static one.ancraft.bridge.core.Model.*;
 
-record Settings(String token,String guild,String chat,String events,String alerts,String ranks,String webhook,Set<String> panelAdmins,boolean toDc,boolean toMc,boolean sameAuthor,boolean name,boolean avatar,boolean adaptive,boolean history,boolean temporary,long ttl,int maxEntries,boolean daily,ZoneId zone,boolean rank,long interval,int limit,int scan,long linkTtl) {
+record Settings(String token,String guild,String chat,String events,String alerts,String ranks,String webhook,Set<String> panelAdmins,boolean toDc,boolean toMc,boolean sameAuthor,boolean name,boolean avatar,boolean adaptive,boolean history,boolean temporary,long ttl,int maxEntries,boolean daily,ZoneId zone,boolean rank,long interval,int limit,int scan,long linkTtl,Configuration custom) {
     static final String MC="mc:chat";
     static String ep(String channel){return "dc:"+channel;}
     static Settings load(Path path,InputStream defaults)throws IOException{
@@ -17,17 +17,34 @@ record Settings(String token,String guild,String chat,String events,String alert
         String webhook=p.getProperty("discord.chat-webhook","").strip();
         if(!webhook.isBlank()&&!webhook.matches("https://discord\\.com/api(?:/v10)?/webhooks/[0-9]{16,22}/[A-Za-z0-9._-]+"))throw new IllegalArgumentException("Invalid webhook URL (Discord HTTPS only)");
         Set<String> admins=new HashSet<>();for(String s:p.getProperty("discord.panel-admins","").split(","))if(!s.isBlank()){if(!Wire.id(s.strip()))throw new IllegalArgumentException("Invalid admin id");admins.add(s.strip());}
-        return new Settings(token,chan(p,"guild"),chan(p,"chat"),chan(p,"events"),chan(p,"alerts"),chan(p,"rankings"),webhook,Set.copyOf(admins),
+        Configuration custom=null;Path policy=path.resolveSibling("policies.json");
+        if(Files.exists(policy)){if(Files.size(policy)>1024*1024)throw new IllegalArgumentException("policies.json too large");custom=one.ancraft.bridge.core.ConfigLoader.load(Files.readString(policy));}
+        Settings result=new Settings(token,chan(p,"guild"),chan(p,"chat"),chan(p,"events"),chan(p,"alerts"),chan(p,"rankings"),webhook,Set.copyOf(admins),
             b(p,"chat.mc-to-discord",true),b(p,"chat.discord-to-mc",true),b(p,"chat.aggregate-same-author",false),b(p,"chat.linked-name",true),b(p,"chat.linked-avatar",true),
             b(p,"events.adaptive",true),b(p,"events.history",true),b(p,"events.temporary-death",true),n(p,"events.ttl-seconds",60,1,86400)*1000L,n(p,"events.max-entries",15,1,100),b(p,"events.rollover-daily",false),ZoneId.of(p.getProperty("events.timezone","Asia/Taipei")),
-            b(p,"rank.enabled",true),n(p,"rank.refresh-seconds",60,10,86400)*1000L,n(p,"rank.limit",10,1,100),n(p,"rank.scan-per-tick",50,1,200),n(p,"identity.link-seconds",300,30,900)*1000L);
+            b(p,"rank.enabled",true),n(p,"rank.refresh-seconds",60,10,86400)*1000L,n(p,"rank.limit",10,1,100),n(p,"rank.scan-per-tick",50,1,200),n(p,"identity.link-seconds",300,30,900)*1000L,custom);
+        result.validateCustom();return result;
     }
     private static String chan(Properties p,String key){String s=p.getProperty("discord."+key,"").strip();if(!s.isEmpty()&&!Wire.id(s))throw new IllegalArgumentException("Invalid discord."+key);return s;}
     private static boolean b(Properties p,String k,boolean def){String v=p.getProperty(k,Boolean.toString(def));if(!v.equalsIgnoreCase("true")&&!v.equalsIgnoreCase("false"))throw new IllegalArgumentException("Invalid boolean "+k);return Boolean.parseBoolean(v);}
     private static int n(Properties p,String k,int def,int min,int max){int v=Integer.parseInt(p.getProperty(k,Integer.toString(def)));if(v<min||v>max)throw new IllegalArgumentException("Invalid range "+k);return v;}
     boolean ready(){return !token.isBlank()&&!guild.isBlank()&&!chat.isBlank();}
     Set<String> endpoints(){var set=new HashSet<String>();for(String c:List.of(chat,events,alerts,ranks))if(!c.isEmpty())set.add(ep(c));return set;}
+    private void validateCustom(){
+        if(custom==null)return;
+        if(custom.rules().size()>128||custom.panels().size()>1)throw new IllegalArgumentException("Too many policies");
+        Set<String> keys=new HashSet<>(endpoints());keys.add(MC);
+        Set<String> kinds=Set.of("chat.received","actor.death","actor.achievement","actor.joined","actor.left");
+        Set<String> ids=new HashSet<>();
+        for(Rule r:custom.rules()){
+            if(!r.id().matches("[A-Za-z0-9_-]{1,64}")||!ids.add(r.id())||!keys.contains(r.source())||!keys.contains(r.destination())||!kinds.containsAll(r.kinds())||r.maxEntries()>100||r.ttl()>86400000L||r.debounce()>60000L||!Set.of(Format.PLAIN,Format.CODEBLOCK).contains(r.format()))throw new IllegalArgumentException("Invalid custom route");
+            if(r.source().equals(MC)){if(r.destination().equals(MC))throw new IllegalArgumentException("Invalid route");}
+            else if(chat.isBlank()||!r.source().equals(ep(chat))||!r.destination().equals(MC)||!toMc||!r.kinds().equals(Set.of("chat.received"))||r.mode()!=Mode.CREATE||r.ttl()!=0)throw new IllegalArgumentException("Unsupported inbound route");
+        }
+        for(Panel p:custom.panels())if(!rank||ranks.isBlank()||!p.id().matches("[A-Za-z0-9_-]{1,64}")||!p.command().equals("topmoney")||!p.provider().equals("economy")||!p.destination().equals(ep(ranks))||p.interval()<10000||p.limit()>100||!Set.of(Format.PLAIN,Format.CODEBLOCK).contains(p.format()))throw new IllegalArgumentException("Invalid custom panel");
+    }
     Configuration configuration(){
+        if(custom!=null)return custom;
         var rules=new ArrayList<Rule>();var panels=new ArrayList<Panel>();
         if(toDc&&!chat.isBlank()){
             Rule r=Rule.of("mc-chat",MC,ep(chat),Set.of("chat.received"),sameAuthor?Mode.APPEND_ADAPTIVE:Mode.CREATE);

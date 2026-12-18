@@ -11,15 +11,17 @@ final class DiscordTransport implements Transport {
     private final DiscordRest rest;
     private final Settings config;
     private final Consumer<Content> minecraft;
-    private final Map<Ref,Boolean> webhooks=new HashMap<>();
-    private final Map<String,Result> operations=new HashMap<>();
-    private final Map<String,String> nonceOps=new HashMap<>();
+    private final Clock clock;
+    private final Map<Ref,Boolean> webhooks=new LinkedHashMap<>();
+    private final Map<String,Result> operations=new LinkedHashMap<>();
+    private final Map<String,String> nonceOps=new LinkedHashMap<>();
     private final String noncePrefix=UUID.randomUUID().toString().replace("-","").substring(0,12);
     private final Map<String,Message> tails=new HashMap<>();
     private final Set<String> tailKnown=new HashSet<>();
     private String ownId="",webhookId="";
     private long localId;
-    DiscordTransport(DiscordRest rest,Settings config,Consumer<Content> minecraft){this.rest=rest;this.config=config;this.minecraft=minecraft;}
+    DiscordTransport(DiscordRest rest,Settings config,Consumer<Content> minecraft){this(rest,config,minecraft,System::currentTimeMillis);}
+    DiscordTransport(DiscordRest rest,Settings config,Consumer<Content> minecraft,Clock clock){this.rest=rest;this.config=config;this.minecraft=minecraft;this.clock=clock;}
     void initialize()throws Exception{
         var me=rest.get("users/@me");if(me.code()!=200)throw new IOException("Bot authentication HTTP "+me.code());ownId=str(me.object(),"id");
         if(!config.webhook().isBlank()){
@@ -28,13 +30,14 @@ final class DiscordTransport implements Transport {
             webhookId=str(wh.object(),"id");
         }
     }
+    private static <K,V> void putBounded(Map<K,V> map,K key,V value){map.put(key,value);while(map.size()>16384)map.remove(map.keySet().iterator().next());}
     String ownId(){return ownId;}
     boolean mine(Map<String,Object> m){String a=str(obj(m.get("author")),"id");return (!ownId.isEmpty()&&ownId.equals(a))||(!webhookId.isEmpty()&&webhookId.equals(str(m,"webhook_id")));}
     Message decode(Map<String,Object> m){
         String channel=str(m,"channel_id"),id=str(m,"id");var author=obj(m.get("author"));
         boolean own=mine(m);String owner=own?"core":bool(author,"bot")||!str(m,"webhook_id").isEmpty()?"foreign":"human";
         var ref=new Ref(Settings.ep(channel),id);
-        if(own&&!str(m,"webhook_id").isEmpty())webhooks.put(ref,true);
+        if(own)putBounded(webhooks,ref,!str(m,"webhook_id").isEmpty());
         return new Message(ref,new Content(str(author,"username"),"","",List.of(Part.text(str(m,"content"))),Format.PLAIN,List.of(),false),owner,1);
     }
     Message observed(Map<String,Object> m){
@@ -42,7 +45,7 @@ final class DiscordTransport implements Transport {
         // READY/replay can deliver duplicates or older events. Keep only monotonic message IDs.
         Message old=tails.get(ep);
         if(old==null||compareSnowflake(message.ref().id(),old.ref().id())>=0){tails.put(ep,message);tailKnown.add(ep);}
-        String op=nonceOps.get(str(m,"nonce"));if(op!=null&&mine(m))operations.put(op,Result.ok(message.ref()));
+        String op=nonceOps.get(str(m,"nonce"));if(op!=null&&mine(m))putBounded(operations,op,Result.ok(message.ref()));
         return message;
     }
     boolean isTail(Message m){return tails.get(m.ref().endpoint())!=null&&tails.get(m.ref().endpoint()).ref().equals(m.ref());}
@@ -91,20 +94,28 @@ final class DiscordTransport implements Transport {
     @Override public int renderedSize(Content c){return str(payload(c,false,true),"content").length();}
     @Override public Result create(String ep,Content content,String operation){
         if(operations.containsKey(operation))return operations.get(operation);
-        if(ep.equals(Settings.MC)){minecraft.accept(content);Result ok=Result.ok(new Ref(ep,"local-"+(++localId)));operations.put(operation,ok);return ok;}
+        if(ep.equals(Settings.MC)){minecraft.accept(content);Result ok=Result.ok(new Ref(ep,"local-"+(++localId)));putBounded(operations,operation,ok);return ok;}
         boolean wh=!config.webhook().isBlank()&&ep.equals(Settings.ep(config.chat()))&&!content.actor().isEmpty();
         var body=payload(content,wh,!wh);
-        if(!wh){String nonce=noncePrefix+operation.replace("op-","");if(nonce.length()>25)nonce=nonce.substring(0,25);nonceOps.put(nonce,operation);body.put("nonce",nonce);body.put("enforce_nonce",true);}
+        if(!wh){String nonce=noncePrefix+operation.replace("op-","");if(nonce.length()>25)nonce=nonce.substring(0,25);putBounded(nonceOps,nonce,operation);body.put("nonce",nonce);body.put("enforce_nonce",true);}
         return send("POST",wh?config.webhook()+"?wait=true":"channels/"+channel(ep)+"/messages",body,!wh,operation,ep,null,wh);
     }
     @Override public Result edit(Ref ref,Content content,String operation){
         if(operations.containsKey(operation))return operations.get(operation);
+        if(!webhooks.containsKey(ref)){
+            var remote=lookup(ref);if(remote.isEmpty())return Result.fail(Status.NOT_FOUND);
+            if(!remote.get().owner().equals("core"))return Result.fail(Status.FORBIDDEN);
+        }
         boolean wh=webhooks.getOrDefault(ref,false);
         if(wh&&config.webhook().isBlank())return Result.fail(Status.FORBIDDEN);
         return send("PATCH",wh?config.webhook()+"/messages/"+ref.id():"channels/"+channel(ref.endpoint())+"/messages/"+ref.id(),payload(content,false,!wh),!wh,operation,ref.endpoint(),ref,wh);
     }
     @Override public Result delete(Ref ref,String operation){
         if(operations.containsKey(operation))return operations.get(operation);
+        if(!webhooks.containsKey(ref)){
+            var remote=lookup(ref);if(remote.isEmpty())return Result.fail(Status.NOT_FOUND);
+            if(!remote.get().owner().equals("core"))return Result.fail(Status.FORBIDDEN);
+        }
         boolean wh=webhooks.getOrDefault(ref,false);
         if(wh&&config.webhook().isBlank())return Result.fail(Status.FORBIDDEN);
         return send("DELETE",wh?config.webhook()+"/messages/"+ref.id():"channels/"+channel(ref.endpoint())+"/messages/"+ref.id(),null,!wh,operation,ref.endpoint(),ref,wh);
@@ -114,16 +125,16 @@ final class DiscordTransport implements Transport {
             if(body!=null&&str(obj(body),"content").length()>2000)return Result.fail(Status.UNSUPPORTED);
             var r=rest.request(method,path,body,auth);
             if(r.code()>=200&&r.code()<300){
-                if(method.equals("POST")){String id=str(r.object(),"id");if(!id(id))return Result.fail(Status.UNKNOWN);ref=new Ref(ep,id);webhooks.put(ref,wh);var m=decode(r.object());tails.put(ep,m);tailKnown.add(ep);}
+                if(method.equals("POST")){String id=str(r.object(),"id");if(!id(id))return Result.fail(Status.UNKNOWN);ref=new Ref(ep,id);putBounded(webhooks,ref,wh);var m=decode(r.object());tails.put(ep,m);tailKnown.add(ep);}
                 if(method.equals("DELETE"))removed(ref);
-                Result ok=Result.ok(ref);operations.put(op,ok);return ok;
+                Result ok=Result.ok(ref);putBounded(operations,op,ok);return ok;
             }
-            if(r.code()==429){Object sec=r.object().get("retry_after");long wait=sec instanceof Number n?(long)Math.ceil(n.doubleValue()*1000):1000;return new Result(Status.RATE_LIMITED,null,System.currentTimeMillis()+Math.max(1000,wait));}
+            if(r.code()==429){Object sec=r.object().get("retry_after");long wait=sec instanceof Number n?(long)Math.ceil(n.doubleValue()*1000):1000;return new Result(Status.RATE_LIMITED,null,clock.now()+Math.max(1000,wait));}
             if(r.code()==404)return Result.fail(Status.NOT_FOUND);
             if(r.code()==401||r.code()==403)return Result.fail(Status.FORBIDDEN);
-            if(r.code()>=500)return Result.fail(method.equals("POST")?Status.UNKNOWN:Status.TRANSIENT);
+            if(r.code()>=500)return Result.fail(!method.equals("DELETE")?Status.UNKNOWN:Status.TRANSIENT);
             return Result.fail(Status.UNSUPPORTED);
-        }catch(InterruptedException e){Thread.currentThread().interrupt();return Result.fail(Status.UNKNOWN);}catch(IOException e){return Result.fail(method.equals("POST")?Status.UNKNOWN:Status.TRANSIENT);}
+        }catch(InterruptedException e){Thread.currentThread().interrupt();return Result.fail(Status.UNKNOWN);}catch(IOException e){return Result.fail(!method.equals("DELETE")?Status.UNKNOWN:Status.TRANSIENT);}
     }
     @Override public Optional<Result> reconcile(String operation){return Optional.ofNullable(operations.get(operation));}
 }

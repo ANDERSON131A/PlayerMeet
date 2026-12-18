@@ -63,7 +63,28 @@ public final class DebugCli {
             require(lastContent(w,"chat").contains("webhook first\nwebhook second"),"webhook aggregated content");
             w.snapshot();pass("P16 actual HTTP webhook auth/linked nickname+avatar/create/edit");
         }
-        System.out.println("RESULT: 16 Paper fixture integration groups passed");
+        try(var w=new DebugWorld()){
+            w.enable();w.ticks(30);w.interaction("topmoney",USER,null);
+            String ranking=str(w.messages("rank").getFirst(),"id");
+            w.event("death","before process restart");
+            String history=str(w.messages("events").getFirst(),"id");
+            equal(w.messages("alerts").size(),1,"alert before restart");
+            w.disconnect();w.chat("alice","durable queued while offline",false);w.disable();
+            w.advance(61000);w.enable();w.ticks(30);w.advance(61000);
+            equal(w.messages("alerts").size(),0,"persisted TTL expired");
+            require(w.messages("chat").stream().anyMatch(m->str(m,"content").contains("durable queued while offline")),"queued message recovered");
+            w.event("achievement","after restart");
+            equal(w.messages("events").size(),1,"one persistent history");equal(str(w.messages("events").getFirst(),"id"),history,"history ref");
+            require(lastContent(w,"events").contains("before process restart")&&lastContent(w,"events").contains("after restart"),"history retained");
+            w.paper.bob.balance=9000;w.advance(61000);w.ticks(30);w.advance(61000);
+            equal(w.messages("rank").size(),1,"one persistent panel");equal(str(w.messages("rank").getFirst(),"id"),ranking,"same panel ref");
+            require(lastContent(w,"rank").contains("9000.0"),"panel refresh");
+            w.command("bob","queue");equal(w.paper.bob.last(),"Permission denied","admin queue permission");
+            w.command("alice","queue");require(w.paper.alice.last().contains("uncertain="),"queue diagnosis");
+            w.command("alice","abandon op-1");require(w.paper.alice.last().contains("confirm"),"abandon confirmation required");
+            w.snapshot();pass("P17 actual checkpoint file / plugin instance restart: TTL, history, queued chat, panel same id, admin recovery");
+        }
+        System.out.println("RESULT: 17 Paper fixture integration groups passed");
     }
     private static final List<String> COMMANDS=List.of(
         "BridgePlugin.onEnable","BridgePlugin.onDisable","BridgePlugin.chat <player> <text>","BridgePlugin.chatCancelled <player> <text>",

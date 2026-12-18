@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "routes": [
+    {"id":"chat-out","source":"mc:chat","destination":"dc:333333333333333333","kind":"chat.received","lifecycle":"create"},
+    {"id":"chat-in","source":"dc:333333333333333333","destination":"mc:chat","kind":"chat.received","lifecycle":"create"},
+    {"id":"activity","source":"mc:chat","destination":"dc:333333333333333333","types":["actor.death","actor.achievement","actor.joined","actor.left"],"lifecycle":"append-adaptive","aggregation":{"maxEntries":20,"maxAge":"PT0S","debounce":"PT0.25S"}},
+    {"id":"history","source":"mc:chat","destination":"dc:666666666666666666","types":["actor.death","actor.achievement"],"lifecycle":"append-fixed","format":"codeblock","maxEntries":20,"overflow":"rolling-window","missingPolicy":"recreate"},
+    {"id":"alerts","source":"mc:chat","destination":"dc:777777777777777777","kind":"actor.death","lifecycle":"create","ttl":"PT60S"}
+  ],
+  "panels":[{"id":"wealth","command":"topmoney","provider":"economy","destination":"dc:888888888888888888","format":"codeblock","limit":10,"refreshInterval":"PT60S","missingPolicy":"stop-and-warn"}]
+}
