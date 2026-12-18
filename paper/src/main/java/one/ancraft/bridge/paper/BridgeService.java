@@ -12,7 +12,7 @@ import static one.ancraft.bridge.paper.Wire.*;
 
 final class BridgeService implements AutoCloseable {
     private final Settings config;private final Consumer<String> log;private final DiscordRest rest;private final DiscordTransport transport;
-    private final LinkRegistry links;private final Engine engine;private final FileCheckpoint checkpoint;private final GatewayLink gateway;
+    private final LinkRegistry links;private Engine engine;private final FileCheckpoint checkpoint;private final GatewayLink gateway;
     private final one.ancraft.bridge.core.Ports.Clock clock;
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"ancraft-core-worker");t.setDaemon(true);return t;});
     private final ExecutorService interactions=new ThreadPoolExecutor(2,2,0L,TimeUnit.MILLISECONDS,new ArrayBlockingQueue<>(128),r->{Thread t=new Thread(r,"ancraft-interactions");t.setDaemon(true);return t;},new ThreadPoolExecutor.AbortPolicy());
@@ -22,16 +22,21 @@ final class BridgeService implements AutoCloseable {
     private final Map<String,Long> profileUntil=new LinkedHashMap<>(), linkAttempts=new LinkedHashMap<>();
     private final Set<String> knownDiscordUsers=new LinkedHashSet<>();
     private volatile String status="starting";private volatile boolean closed;private volatile String health="initializing";
-    private volatile Snapshot economy;
+    private final SnapshotRegistry providers;
+    private final Path policyFile;
+    private volatile Set<String> activeCommands=Set.of(),registeredCommands=Set.of();
+    private boolean commandsPending=true;
+    private long nextCommandSync;
+    private final one.ancraft.bridge.core.Ports.Authorization authorization=(actor,action,target)->!target.startsWith("private:")&&!target.startsWith("broadcast:");
     BridgeService(Settings config,Path root,Consumer<Content> mc,Consumer<String> log)throws IOException{
         this(config,root,mc,log,new DiscordRest(config.token()),Gateway::new,System::currentTimeMillis);
     }
     BridgeService(Settings config,Path root,Consumer<Content> mc,Consumer<String> log,DiscordRest rest,GatewayLink.Factory gatewayFactory,one.ancraft.bridge.core.Ports.Clock clock)throws IOException{
-        this.config=config;this.log=log;this.rest=rest;this.clock=clock;transport=new DiscordTransport(rest,config,mc,clock);links=new LinkRegistry(root.resolve("account-links.properties"));
+        this.config=config;this.log=log;this.rest=rest;this.clock=clock;this.policyFile=root.resolve("policies.json");providers=new SnapshotRegistry(clock,180000);configureProviders(config.configuration());transport=new DiscordTransport(rest,config,mc,clock);links=new LinkRegistry(root.resolve("account-links.properties"));
         checkpoint=new FileCheckpoint(root.resolve("runtime-state.bin"),FileCheckpoint.scope(config));
         try{
             State recovered=checkpoint.load().withoutLinks();
-            engine=new Engine(clock,transport,key->{Snapshot current=economy;if(current==null)throw new one.ancraft.bridge.core.Ports.ProviderException("economy not sampled");return current;},(actor,action,target)->!target.startsWith("private:")&&!target.startsWith("broadcast:"),config.configuration(),recovered,4096,checkpoint);
+            engine=new Engine(clock,transport,providers,authorization,config.configuration(),recovered,4096,checkpoint);
             for(var e:links.links().entrySet())engine.identity().link(e.getKey(),e.getValue(),true);
             for(String ep:config.endpoints())engine.disconnect(ep);
             engine.checkpoint();
@@ -44,7 +49,7 @@ final class BridgeService implements AutoCloseable {
     }
     private void initialize(int attempt){
         if(closed)return;
-        try{transport.initialize();registerCommands();gateway.start();}
+        try{transport.initialize();syncCommands();gateway.start();}
         catch(Exception e){if(closed)return;status="initialization failed; retrying";log.accept("Discord initialization failed: "+safe(e));try{worker.schedule(()->initialize(Math.min(attempt+1,4)),Math.min(60,5L<<attempt),TimeUnit.SECONDS);}catch(RejectedExecutionException ignored){}}
     }
     CompletableFuture<Void> flush(){
@@ -54,7 +59,14 @@ final class BridgeService implements AutoCloseable {
         return done;
     }
     one.ancraft.bridge.core.Ports.Clock clock(){return clock;}
-    void economy(Snapshot snap){economy=snap;}
+    void economy(Snapshot snap){providers.publish("economy",snap);}
+    void online(int count){providers.publish("online",new Snapshot(List.of(new Rank("Online players",count)),true));}
+    boolean publishCustom(String key,Snapshot snap){return !closed&&key!=null&&key.startsWith("custom.")&&providers.publish(key,snap);}
+    boolean withdrawCustom(String key){return !closed&&key!=null&&key.startsWith("custom.")&&providers.withdraw(key);}
+    private void configureProviders(Configuration c){
+        Set<String> keys=new HashSet<>(Set.of("economy","online"));Set<String> commands=new HashSet<>();
+        for(Panel p:c.panels()){keys.add(p.provider());commands.add(p.command());}providers.configure(keys);activeCommands=Set.copyOf(commands);
+    }
     String status(){return status+" | queued tasks="+waiting.get()+" | "+health+" dropped="+dropped.get();}
     private static String safe(Exception e){return e.getClass().getSimpleName();} // never include HTTP credentials
     private boolean submit(Runnable r){
@@ -63,20 +75,41 @@ final class BridgeService implements AutoCloseable {
         try{worker.execute(()->{try{r.run();engine.checkpoint();pump();}catch(RuntimeException e){log.accept("Bridge task failed: "+safe(e));}finally{waiting.decrementAndGet();}});return true;}catch(RejectedExecutionException e){waiting.decrementAndGet();return false;}
     }
     private long lastError;
-    private void pump(){try{if(needsResync.getAndSet(false)){transport.invalidate();for(String ep:config.endpoints())engine.disconnect(ep);if(status.equals("ready")||status.equals("resumed"))for(String ep:config.endpoints())try{engine.reconnect(ep);}catch(RuntimeException ex){log.accept("Channel resync deferred");}}engine.pump();health="pending="+engine.pending()+" uncertain="+engine.uncertain().size();}catch(RuntimeException e){health="delivery deferred: "+safe(e);long now=clock.now();if(now-lastError>10000){log.accept("Core deferred: "+safe(e));lastError=now;}}}
+    private void pump(){try{if(needsResync.getAndSet(false)){transport.invalidate();for(String ep:config.endpoints())engine.disconnect(ep);if(status.equals("ready")||status.equals("resumed"))for(String ep:config.endpoints())try{engine.reconnect(ep);}catch(RuntimeException ex){log.accept("Channel resync deferred");}}engine.pump();if(commandsPending&&clock.now()>=nextCommandSync&&!transport.ownId().isBlank()&&(status.equals("ready")||status.equals("resumed")))syncCommands();health="pending="+engine.pending()+" uncertain="+engine.uncertain().size();}catch(RuntimeException e){health="delivery deferred: "+safe(e);long now=clock.now();if(now-lastError>10000){log.accept("Core deferred: "+safe(e));lastError=now;}}}
     private void gatewayStatus(String next){status=next;if(!submit(()->{
         transport.invalidate();
         if(next.equals("ready")||next.equals("resumed")){for(String ep:config.endpoints())try{engine.reconnect(ep);engine.retryUncertain(ep);}catch(RuntimeException e){log.accept("Channel resync failed: "+ep);}}
         else for(String ep:config.endpoints())engine.disconnect(ep);
     }))needsResync.set(true);}
-    private void registerCommands()throws Exception{
-        String root="applications/"+transport.ownId()+"/guilds/"+config.guild()+"/commands";
-        var link=rest.request("POST",root,map("name","link","description","Link your Minecraft account","type",1,"options",List.of(map("name","code","description","One-time code from /bridge link","type",3,"required",true))),true);
-        if(link.code()/100!=2)log.accept("Register /link HTTP "+link.code());
-        if(config.rank()&&!config.ranks().isBlank()){
-            var top=rest.request("POST",root,map("name","topmoney","description","Create or refresh the live wealth panel","type",1),true);
-            if(top.code()/100!=2)log.accept("Register /topmoney HTTP "+top.code());
-        }
+    private static boolean ourCommand(Map<String,Object> command){
+        String name=str(command,"name"),desc=str(command,"description");
+        return desc.startsWith("PlayerMeet panel: ")||name.equals("link")&&(desc.equals("PlayerMeet: link Minecraft account")||desc.equals("Link your Minecraft account"))||name.equals("topmoney")&&desc.equals("Create or refresh the live wealth panel");
+    }
+    private void syncCommands(){
+        nextCommandSync=clock.now()+30000;commandsPending=true;
+        try{
+            String root="applications/"+transport.ownId()+"/guilds/"+config.guild()+"/commands";
+            var listed=rest.get(root);if(listed.code()!=200||!(listed.body() instanceof List<?>)){log.accept("Command registry GET HTTP "+listed.code());return;}
+            Map<String,Map<String,Object>> existing=new HashMap<>();
+            for(Object item:arr(listed.body())){var m=obj(item);if(lng(m,"type")==1||!m.containsKey("type"))existing.put(str(m,"name"),m);}
+            Map<String,Map<String,Object>> desired=new LinkedHashMap<>();
+            desired.put("link",map("name","link","description","PlayerMeet: link Minecraft account","type",1,"options",List.of(map("name","code","description","One-time code from /bridge link","type",3,"required",true))));
+            for(Panel p:engine.configuration().panels())desired.put(p.command(),map("name",p.command(),"description","PlayerMeet panel: "+p.id(),"type",1));
+            Set<String> known=new HashSet<>();boolean success=true;
+            for(var old:existing.values())if(ourCommand(old))known.add(str(old,"name"));
+            for(var e:desired.entrySet()){
+                var old=existing.get(e.getKey());
+                if(old!=null&&!ourCommand(old)){success=false;log.accept("Slash command name conflict: "+e.getKey());continue;}
+                if(old!=null&&str(old,"description").equals(str(e.getValue(),"description"))){known.add(e.getKey());continue;}
+                var result=rest.request("POST",root,e.getValue(),true);
+                if(result.code()/100==2)known.add(e.getKey());else{success=false;log.accept("Register /"+e.getKey()+" HTTP "+result.code());}
+            }
+            for(var old:existing.values())if(ourCommand(old)&&!desired.containsKey(str(old,"name"))&&id(str(old,"id"))){
+                var result=rest.request("DELETE",root+"/"+str(old,"id"),null,true);
+                if(result.code()/100==2||result.code()==404)known.remove(str(old,"name"));else success=false;
+            }
+            registeredCommands=Set.copyOf(known);commandsPending=!success;
+        }catch(Exception e){log.accept("Command registration deferred: "+safe(e));}
     }
     private void gatewayEvent(String type,Map<String,Object> d){
         if(type.equals("INTERACTION_CREATE")){interaction(d);return;}
@@ -127,7 +160,7 @@ final class BridgeService implements AutoCloseable {
     void unlink(String uuid,Consumer<String> response){if(!submit(()->{try{String mc="mc:"+uuid;boolean done=links.unlink(mc);if(done)engine.identity().unlink(mc);response.accept(done?"已解除綁定":"尚未綁定");}catch(IOException e){response.accept("儲存失敗，未解除");}}))response.accept("Bridge busy");}
     private void interaction(Map<String,Object> d){
         if(!str(d,"guild_id").equals(config.guild()))return;
-        String command=str(obj(d.get("data")),"name");if(!Set.of("link","topmoney").contains(command))return;
+        String command=str(obj(d.get("data")),"name");if(!registeredCommands.contains(command)||(!command.equals("link")&&!activeCommands.contains(command)))return;
         String interactionId=str(d,"id"),token=str(d,"token");if(!id(interactionId)||!token.matches("[A-Za-z0-9._-]+"))return;
         try{interactions.execute(()->{
             try{
@@ -147,7 +180,7 @@ final class BridgeService implements AutoCloseable {
     }
     private String handleCommand(String command,Map<String,Object> d)throws IOException{
         var member=obj(d.get("member"));var user=obj(member.get("user"));String id=str(user,"id");if(!id(id))return "Invalid user";
-        if(command.equals("topmoney")){if(!config.panelAdmins().contains(id))return "You are not authorized to create a public panel.";return engine.command("topmoney",dc(id))?"Panel requested.":"Panel disabled.";}
+        if(!command.equals("link")){if(!config.panelAdmins().contains(id))return "You are not authorized to create a public panel.";return engine.command(command,dc(id))?"Panel requested.":"Panel disabled."; }
         long now=clock.now();if(now-linkAttempts.getOrDefault(id,0L)<3000)return "Wait before retrying.";linkAttempts.put(id,now);bound(linkAttempts);
         var options=arr(obj(d.get("data")).get("options"));String code=options.isEmpty()?"":str(obj(options.getFirst()),"value");
         if(!code.matches("[0-9]{8}"))return "Invalid or expired code.";
@@ -158,7 +191,24 @@ final class BridgeService implements AutoCloseable {
     }
     void recovery(String action,String operation,Consumer<String> reply){
         if(!submit(()->{
-            if(action.equals("queue")){var c=engine.counts();var unknown=engine.uncertain();reply.accept(c+" | uncertain="+unknown.size()+" first="+unknown.stream().limit(20).toList());}
+            if(action.equals("reload")){
+                if(engine.pending()!=0){reply.accept("Policy reload refused: pending/uncertain work must drain first.");return;}
+                try{
+                    Configuration next=config.reloadPolicies(policyFile);
+                    Engine staged=new Engine(clock,transport,providers,authorization,engine.configuration(),engine.snapshot(),4096,checkpoint);
+                    staged.reload(next);staged.checkpoint();engine=staged;configureProviders(next);
+                    commandsPending=true;nextCommandSync=clock.now();reply.accept("Policies reloaded: "+next.rules().size()+" routes, "+next.panels().size()+" panels; slash sync queued.");
+                }catch(IOException|RuntimeException ex){reply.accept("Policy reload rejected ("+safe(ex)+"); previous runtime unchanged.");}
+            }
+            else if(action.equals("metrics")){
+                Map<String,Long> counts=engine.trace().stream().collect(java.util.stream.Collectors.groupingBy(State.Trace::code,TreeMap::new,java.util.stream.Collectors.counting()));
+                reply.accept("Recent trace="+counts+" | "+engine.counts()+" | dropped="+dropped.get()+" | REST "+rest.metrics());
+            }
+            else if(action.equals("diagnose"))reply.accept("Gateway="+status+" routes="+engine.configuration().rules().size()+" panels="+engine.configuration().panels().size()+" slashSyncPending="+commandsPending+" | providers="+providers.health());
+            else if(action.equals("panel-list"))reply.accept("Panels: "+String.join("; ",engine.panels().stream().map(p->p.id()+" /"+p.command()+" provider="+p.provider()+" ref="+(p.ref()==null?"none":p.ref().id())+" "+(p.stopped()?"stopped":p.scheduled()?"scheduled":"idle")+(p.stale()?" stale":"")).toList()));
+            else if(action.equals("panel-refresh"))reply.accept(engine.refreshPanel(operation,"operator")?"Panel requested.":"Unknown panel.");
+            else if(action.equals("panel-stop"))reply.accept(engine.stopPanel(operation)?"Panel stopped; remote message retained.":"Unknown panel.");
+            else if(action.equals("queue")){var c=engine.counts();var unknown=engine.uncertain();reply.accept(c+" | uncertain="+unknown.size()+" first="+unknown.stream().limit(20).toList());}
             else if(action.equals("retry")){engine.uncertain().stream().map(Engine.Uncertain::endpoint).distinct().forEach(engine::retryUncertain);reply.accept("Reconciliation requested; unknown creates will not be resent.");}
             else if(action.equals("abandon"))reply.accept(engine.abandonUncertain(operation)?"Abandoned; no resend. Inspect the channel for any existing message.":"Unknown operation.");
         }))reply.accept("Bridge busy");

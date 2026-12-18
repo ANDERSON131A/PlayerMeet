@@ -1,3 +1,3 @@
-PASS: 61 production Java 21 classes; plugin.yml PlayerMeet v0.3.0-SNAPSHOT; StateCodec/FileCheckpoint included, no fixture/test/CLI/platform SDK classes.
-SHA256: 3cf03218b2917f14853d1b58018f67a4125b6858ac3d7976d2fc2f9d29503ea0
+PASS: 71 production Java 21 classes; plugin.yml PlayerMeet v0.4.0-SNAPSHOT; checkpoint, snapshot registry, public API and rate limiter included; no fixture/test/CLI/platform SDK classes.
+SHA256: d30515b765f6142c2ef05326b364db043e539a360c2e4795d62305014e492507
 NOT VERIFIED: official Java 25 Paper API build or true Paper/Discord/Vault deployment.

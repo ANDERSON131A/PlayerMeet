@@ -46,6 +46,11 @@ public final class AdapterTest {
             eq(Json.parse(json(map("escaped","中文\n\"\\","list",List.of(1,true)))),Json.parse("{\"escaped\":\"中文\\n\\\"\\\\\",\"list\":[1,true]}"));pass("wire JSON escaping");
             var links=new LinkRegistry(temp.resolve("links.properties"));String code=links.issue("mc:uuid",1000,5000);eq(links.consume(code,2000).orElseThrow(),"mc:uuid");check(links.consume(code,2000).isEmpty());check(links.put("mc:uuid",dc(TARGET)));check(!links.put("mc:other",dc(TARGET)));eq(new LinkRegistry(temp.resolve("links.properties")).links().get("mc:uuid"),dc(TARGET));pass("link code single use and persistent identity");
             String expired=links.issue("mc:x",1000,100);check(links.consume(expired,1100).isEmpty());pass("expired link code");
+            AtomicLong virtual=new AtomicLong(1000);RateLimiter buckets=new RateLimiter(virtual::get);
+            var h=java.net.http.HttpHeaders.of(Map.of("X-RateLimit-Bucket",List.of("same"),"X-RateLimit-Remaining",List.of("0"),"X-RateLimit-Reset-After",List.of("2")),(a,b)->true);
+            URI a=URI.create("https://discord.com/api/v10/channels/"+CHAT+"/messages/"+MSG),b=URI.create("https://discord.com/api/v10/channels/"+CHAT+"/messages/"+TARGET),other=URI.create("https://discord.com/api/v10/channels/"+TARGET+"/messages/"+MSG);
+            buckets.after("PATCH",a,true,200,h,Map.of());eq(buckets.before("PATCH",b,true),2000L);eq(buckets.before("PATCH",other,true),0L);virtual.addAndGet(2000);eq(buckets.before("PATCH",b,true),0L);
+            pass("learned bucket header: normalize message IDs, isolate major channel, expire cooldown");
             AtomicReference<Map<String,Object>> latest=new AtomicReference<>();AtomicInteger posts=new AtomicInteger(), edits=new AtomicInteger(), deletes=new AtomicInteger();AtomicBoolean rate=new AtomicBoolean(),globalRate=new AtomicBoolean();AtomicReference<Throwable> error=new AtomicReference<>();
             HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
             server.createContext("/api/v10/",e->{try{
@@ -66,17 +71,18 @@ public final class AdapterTest {
             }catch(Throwable t){error.set(t);try{respond(e,500,map("message","test failed"));}catch(Exception ignored){}}});
             server.start();
             try{
-                var rest=new DiscordRest("test-token",URI.create("http://127.0.0.1:"+server.getAddress().getPort()+"/api/v10/"));
+                var time=new AtomicLong(System.currentTimeMillis());var rest=new DiscordRest("test-token",URI.create("http://127.0.0.1:"+server.getAddress().getPort()+"/api/v10/"),uri->uri,time::get);
                 List<Content> game=new ArrayList<>();var transport=new DiscordTransport(rest,config,game::add);transport.initialize();eq(transport.ownId(),BOT);
                 Result create=transport.create(Settings.ep(CHAT),c,"op-1");eq(create.status(),Status.CONFIRMED);eq(create.ref().id(),MSG);eq(posts.get(),1);eq(transport.create(Settings.ep(CHAT),c,"op-1"),create);eq(posts.get(),1);pass("actual HTTP create + idempotent operation");
                 Result edit=transport.edit(create.ref(),new Content("System","","",List.of(Part.text("updated")),Format.PLAIN,List.of(),false),"op-2");eq(edit.status(),Status.CONFIRMED);eq(edits.get(),1);eq(transport.lookup(create.ref()).orElseThrow().content().visible(),"updated");pass("actual HTTP edit and lookup");
                 eq(transport.delete(create.ref(),"op-3").status(),Status.CONFIRMED);eq(deletes.get(),1);check(transport.lookup(create.ref()).isEmpty());pass("actual HTTP delete");
                 rate.set(true);Result limit=transport.create(Settings.ep(CHAT),c,"op-4");eq(limit.status(),Status.RATE_LIMITED);check(limit.retryAt()>System.currentTimeMillis());pass("HTTP 429 retry mapping");
+                int limitedPosts=posts.get();eq(rest.request("POST","channels/"+CHAT+"/messages",map("content","test"),true).code(),429);eq(posts.get(),limitedPosts);time.addAndGet(1000);pass("route cooldown suppresses HTTP until virtual deadline");
                 eq(transport.create(Settings.MC,c,"local-1").status(),Status.CONFIRMED);eq(game.size(),1);eq(game.getFirst(),c);pass("Minecraft sink receives semantic content");
                 // Run the unchanged production core against the real HTTP transport.
                 var transport2=new DiscordTransport(rest,config,game::add);transport2.initialize();
                 var rule=Rule.of("activity",Settings.MC,Settings.ep(CHAT),Set.of("actor.death"),Mode.APPEND_ADAPTIVE);
-                var core=new Engine(System::currentTimeMillis,transport2,key->new Snapshot(List.of(),false),(a,b,d)->true,new Configuration(List.of(rule),List.of()));
+                var core=new Engine(System::currentTimeMillis,transport2,key->new Snapshot(List.of(),false),(actor,action,d)->true,new Configuration(List.of(rule),List.of()));
                 int editsBefore=edits.get(), postsBefore=posts.get();
                 core.accept(Event.text("e1",Settings.MC,"actor.death","","Steve died"));core.pump();
                 core.accept(Event.text("e2",Settings.MC,"actor.death","","Alex died"));core.pump();

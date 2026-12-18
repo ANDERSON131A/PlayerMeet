@@ -15,6 +15,7 @@ final class MockDiscord implements AutoCloseable {
     private final Map<String,String> replies=new HashMap<>();
     private final List<String> operations=new ArrayList<>();
     private final Map<String,String> nonces=new HashMap<>();
+    private final Map<String,Map<String,Object>> commands=new LinkedHashMap<>();
     private boolean rateLimit,denyNext;
     MockDiscord()throws IOException{
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
@@ -25,6 +26,8 @@ final class MockDiscord implements AutoCloseable {
     private List<Map<String,Object>> list(String channel){return channels.computeIfAbsent(channel,k->new ArrayList<>());}
     synchronized List<Map<String,Object>> snapshot(String channel){return list(channel).stream().map(Map::copyOf).toList();}
     synchronized List<String> trace(){return List.copyOf(operations);}
+    synchronized Set<String> commandNames(){return Set.copyOf(commands.keySet());}
+    synchronized void foreignCommand(String name){commands.put(name,map("id",next(),"name",name,"description","Foreign application command","type",1));}
     synchronized String reply(String token){return replies.get(token);}
     synchronized void rateLimit(){rateLimit=true;}
     synchronized void denyNext(){denyNext=true;}
@@ -43,7 +46,11 @@ final class MockDiscord implements AutoCloseable {
             if(!interaction&&!"Bot fixture-token".equals(e.getRequestHeaders().getFirst("Authorization"))){response(e,401,map("message","bad fixture token"));return;}
             operations.add(method+" "+path.replaceAll("interactions/[0-9]+/[^/]+","interactions/[id]/[token]").replaceAll("webhooks/[0-9]+/[^/]+","webhooks/[id]/[token]"));
             if(path.equals("users/@me")){response(e,200,map("id",BOT));return;}
-            if(path.endsWith("/commands")&&method.equals("POST")){response(e,200,map("id",next(),"name",str(body,"name")));return;}
+            if(path.endsWith("/commands")){
+                if(method.equals("GET")){response(e,200,List.copyOf(commands.values()));return;}
+                if(method.equals("POST")){String name=str(body,"name");var m=new LinkedHashMap<>(body);var old=commands.get(name);m.put("id",old==null?next():str(old,"id"));commands.put(name,m);response(e,200,m);return;}
+            }
+            if(path.contains("/commands/")&&method.equals("DELETE")){String id=path.substring(path.lastIndexOf('/')+1);commands.values().removeIf(m->str(m,"id").equals(id));response(e,204,null);return;}
             if(path.startsWith("guilds/")&&path.contains("/members/")){String id=path.substring(path.lastIndexOf('/')+1);response(e,200,map("user",user(id,"小明"),"nick","小明","avatar","guildAvatar"));return;}
             if(path.startsWith("interactions/")&&path.endsWith("/callback")){response(e,204,null);return;}
             if(path.startsWith("webhooks/")&&path.endsWith("/messages/@original")){

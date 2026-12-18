@@ -1,0 +1,14 @@
+# v0.4 policy customization
+
+Copy an example from examples/ to plugins/PlayerMeet/policies.json and replace all Discord IDs to match bridge.properties. Custom policies replace all generated routes and panels, so include the default routes you wish to keep. The file is strict JSON (schemaVersion 1); unknown fields are errors.
+
+- Per-route template: exactly one `{message}`, optional `{actor}`, `{event}`, `{source}`. Literal rendering preserves typed message parts. No scripts, expansion of player text, or arbitrary command execution.
+- Per-route identity priorities: linked realm display name/avatar can be selected independently.
+- Panels: provider `economy`, `online` or explicitly configured `custom.*`. `style: "rank"` sorts by descending value; `"metrics"` sorts by label without rank. Optional title. Interval >=10s, <=100 visible rows, up to 16 panels. The rank feature gate must be enabled.
+- Other trusted plugins can use Bukkit's plugin manager to obtain PlayerMeet and cast it to `one.ancraft.bridge.paper.PlayerMeetApi`. Compile against PlayerMeet, use depend/softdepend and do not shade its classes. Push immutable `Model.Snapshot(List<Model.Rank>, complete)` using publishSnapshot("custom.stats", snapshot). Only configured custom keys are accepted. Each push is at most 1000 rows with unique labels, finite values. Refresh the snapshot before the 180s expiration; withdrawSnapshot removes it. No callbacks run on the core's worker. Built-in online count is sampled on the server thread; economy snapshots are partial.
+- Operator: `/playermeet reload` reloads only policies.json, never token/channel/guild settings. With pending or uncertain intents it refuses reload; drain/reconcile first. Invalid policy leaves current runtime unchanged. Slash command registration syncs asynchronously and retries; same-name non-PlayerMeet commands are preserved. Diagnostics show pending sync.
+- `/playermeet diagnose`, `metrics`, `panel list`, `panel stop <id>`, `panel refresh <id>`. Stop retains existing remote message; refresh resumes schedule. Removed panels stop scheduling but messages stay remote. A refresh already queued before stop may still finish.
+- Checkpoints v2 upgrade v1 automatically; back up before upgrade. v0.3 cannot read a v2 checkpoint, so never downgrade in-place. No automatic cross-guild migration. Reload keeps same panel reference if destination is unchanged, archives modified adaptive groups, preserves fixed history. 
+- REST cooldown is conservative and bounded: per-normalized-route, learned Discord bucket and channel/guild/webhook major key, and authenticated global response. Local synthetic 429 avoids sending during known cooldown. This does not guarantee full distributed rate-limit coordination or parallel worker isolation.
+
+Real Paper 26.x / Java 25 verification and live Discord/Vault tests remain release gates.

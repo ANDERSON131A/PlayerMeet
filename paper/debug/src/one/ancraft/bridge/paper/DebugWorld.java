@@ -45,13 +45,15 @@ final class DebugWorld implements AutoCloseable {
             "discord.token=fixture-token\ndiscord.guild="+GUILD+"\ndiscord.chat="+CHAT+"\ndiscord.events="+EVENTS+"\ndiscord.alerts="+ALERTS+"\ndiscord.rankings="+RANK+"\ndiscord.panel-admins="+USER+"\nevents.ttl-seconds=60\nrank.refresh-seconds=60\nrank.scan-per-tick=1\nidentity.link-seconds=30\n"+(webhook?"discord.chat-webhook=https://discord.com/api/webhooks/"+WEBHOOK+"/fixture-webhook\nchat.aggregate-same-author=true\n":""):
             "discord.guild=\ndiscord.chat=\n");
     }
+    void policy(String json)throws IOException{Files.writeString(root.resolve("policies.json"),json);}
+    boolean publish(String key,one.ancraft.bridge.core.Model.Snapshot snapshot){return plugin.publishSnapshot(key,snapshot);}
     void enable()throws Exception{
         if(plugin!=null)throw new IllegalStateException("already enabled");
         plugin=new BridgePlugin((config,path,mc,logger)->{
             service=new BridgeService(config,path,mc,logger,new DiscordRest(config.token(),discord.base(),uri->{
                 if("discord.com".equals(uri.getHost())&&uri.getPath().startsWith("/api/webhooks/"))return discord.base().resolve(uri.getPath().substring(5)+(uri.getRawQuery()==null?"":"?"+uri.getRawQuery()));
                 if(!"127.0.0.1".equals(uri.getHost()))throw new IllegalArgumentException("fixture network isolation");return uri;
-            }),(token,event,status)->{gateway=new FakeGateway(event,status);return gateway;},clock::get);
+            },clock::get),(token,event,status)->{gateway=new FakeGateway(event,status);return gateway;},clock::get);
             return service;
         });
         plugin.onEnable();

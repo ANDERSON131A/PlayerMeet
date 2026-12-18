@@ -5,11 +5,13 @@ PASS webhook identity and exact allowed mentions
 PASS wire JSON escaping
 PASS link code single use and persistent identity
 PASS expired link code
+PASS learned bucket header: normalize message IDs, isolate major channel, expire cooldown
 PASS actual HTTP create + idempotent operation
 PASS actual HTTP edit and lookup
 PASS actual HTTP delete
 PASS HTTP 429 retry mapping
+PASS route cooldown suppresses HTTP until virtual deadline
 PASS Minecraft sink receives semantic content
 PASS integrated core + actual HTTP adaptive aggregation
 PASS authenticated global cooldown prevents a second HTTP request
-RESULT: 14 adapter tests passed
+RESULT: 16 adapter tests passed

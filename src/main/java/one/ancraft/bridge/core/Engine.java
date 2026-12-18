@@ -85,7 +85,19 @@ public final class Engine {
         for(Panel p:c.panels()){
             if(next.put(p.id(),p)!=null||!commands.add(p.command())||!transport.capabilities(p.destination()).edit())throw new IllegalArgumentException("Invalid panel configuration");
         }
+        Configuration previous=configuration;Map<String,Panel> previousPanels=panels;
         configuration=c;panels=next;dirty=true;
+        if(previous!=null&&!previous.equals(c)){
+            Set<String> changed=new HashSet<>();
+            for(Rule old:previous.rules())if(!c.rules().contains(old))changed.add(old.destination());
+            for(Rule rule:c.rules())if(!previous.rules().contains(rule))changed.add(rule.destination());
+            for(String ep:changed){archive(state.tails.get(ep));boundary(ep);}
+            for(Panel p:next.values()){
+                String key="panel:"+p.id();Panel old=previousPanels.get(p.id());
+                if(old!=null&&old.destination().equals(p.destination())&&!old.equals(p)&&state.jobs.containsKey(key)&&!state.stopped.contains(key))
+                    state.jobs.put(key,new Job(key,clock.now(),"panel",p.destination(),null,0));
+            }
+        }
         state.jobs.entrySet().removeIf(e->e.getValue().kind().equals("panel")&&(!panels.containsKey(e.getKey().substring(6))||!panels.get(e.getKey().substring(6)).destination().equals(e.getValue().endpoint())));
         state.fixed.entrySet().removeIf(e->{String k=e.getKey();return k.startsWith("panel:")&&(!panels.containsKey(k.substring(6))||!panels.get(k.substring(6)).destination().equals(e.getValue().endpoint()))||k.startsWith("fixed:")&&c.rules().stream().noneMatch(r->k.equals("fixed:"+r.id()+":"+r.destination())||r.daily()&&k.startsWith("fixed:"+r.id()+":"+r.destination()+":"));});
         state.stopped.removeIf(k->k.startsWith("panel:")&&!panels.containsKey(k.substring(6)));
@@ -152,7 +164,7 @@ public final class Engine {
             else if(!cap.interactive()&&p.kind()!=Kind.TEXT)parts.add(Part.text(p.label()));
             else parts.add(p);
         }
-        return new Content(label,avatar,actor,parts,r.format(),List.of(e.id()),false);
+        return new Content(label,avatar,actor,Template.render(r.template(),parts,presentation.label(),e.kind(),e.source()),r.format(),List.of(e.id()),false);
     }
     private boolean fits(String ep,Content c){return transport.renderedSize(c)<=transport.capabilities(ep).maxChars();}
     private Content clip(String ep,Content c){
@@ -217,14 +229,22 @@ public final class Engine {
         else state.jobs.put(key,new Job(key,clock.now()+p.interval(),"panel",p.destination(),null,0));
         persist();return true;
     }
+    public record PanelState(String id,String command,String provider,String endpoint,Ref ref,boolean scheduled,boolean stopped,boolean stale){}
+    public List<PanelState> panels(){return panels.values().stream().map(p->{String key="panel:"+p.id();Ref ref=state.fixed.get(key);Managed m=state.managed.get(ref);return new PanelState(p.id(),p.command(),p.provider(),p.destination(),ref,state.jobs.containsKey(key),state.stopped.contains(key),m!=null&&m.content.stale());}).toList();}
+    public boolean stopPanel(String id){
+        if(!panels.containsKey(id))return false;String key="panel:"+id;state.stopped.add(key);state.jobs.remove(key);dirty=true;persist();return true;
+    }
+    public boolean refreshPanel(String id,String actor){Panel p=panels.get(id);return p!=null&&command(p.command(),actor);}
     private void refresh(Panel p){
         String key="panel:"+p.id();Content c;Ref ref=state.fixed.get(key);Managed old=state.managed.get(ref);
         try{
             Snapshot snap=provider.snapshot(p.provider());
-            List<Rank> ranks=snap.records().stream().filter(x->Double.isFinite(x.value())).sorted(Comparator.comparingDouble(Rank::value).reversed().thenComparing(Rank::actor)).limit(p.limit()).toList();
+            Comparator<Rank> order=p.style()==PanelStyle.METRICS?Comparator.comparing(Rank::actor):Comparator.comparingDouble(Rank::value).reversed().thenComparing(Rank::actor);
+            List<Rank> ranks=snap.records().stream().filter(x->Double.isFinite(x.value())).sorted(order).limit(p.limit()).toList();
             List<String> lines=new ArrayList<>();int rank=1;
-            for(Rank r:ranks)lines.add(rank++ + ". "+r.actor()+": "+r.value());
-            if(lines.isEmpty())lines.add("No records");
+            if(!p.title().isBlank())lines.add(p.title());
+            for(Rank r:ranks)lines.add((p.style()==PanelStyle.RANK?rank++ + ". ":"")+r.actor()+": "+r.value());
+            if(ranks.isEmpty())lines.add("No records");
             if(!snap.complete())lines.add("[Partial data]");
             c=new Content("System","","",List.of(Part.text(String.join("\n",lines))),p.format(),List.of(),false);
         }catch(ProviderException ex){

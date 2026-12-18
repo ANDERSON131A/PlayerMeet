@@ -3,7 +3,7 @@ PASS P02 command permissions and status
 PASS P03 AsyncChatEvent, cancellation, permission gating
 PASS P04 death and achievement fanout plus same-message aggregation
 PASS P05 Discord message -> scheduled main-thread Adventure components + click/hover
-=== SAMPLE t=0ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=1 ===
+=== SAMPLE t=0ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=2 ===
 DISCORD chat count=4
   100000000000000003 PlayerMeet: [Alice] hello from Minecraft
   100000000000000004 PlayerMeet: Steve died | Alex fell | Kuro advancement
@@ -31,7 +31,7 @@ PASS P08 own Gateway echo ignored
 PASS P09 two-sided link, replay rejection, expiry and linked profile
 PASS P10 Vault reflection, main-thread scan, authorized slash command and refresh
 PASS P11 virtual time expires alerts but preserves history
-=== SAMPLE t=155000ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=1 ===
+=== SAMPLE t=155000ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=2 ===
 DISCORD chat count=6
   100000000000000003 PlayerMeet: [Alice] hello from Minecraft
   100000000000000004 PlayerMeet: Steve died | Alex fell | Kuro advancement
@@ -64,8 +64,8 @@ DISCORD chat count=11
   100000000000000029 PlayerMeet: [小明] queued offline
   100000000000000030 PlayerMeet: [小明] retry 429
   100000000000000031 PlayerMeet: [小明] next OK
-  100000000000000034 PlayerMeet: [小明] after restart
-  100000000000000035 PlayerMeet: [Alice] unlinked
+  100000000000000032 PlayerMeet: [小明] after restart
+  100000000000000033 PlayerMeet: [Alice] unlinked
 DISCORD events count=1
   100000000000000005 PlayerMeet: ``` | Steve died | Alex fell | Kuro advancement | Luna lava | ```
 DISCORD alerts count=0
@@ -76,7 +76,7 @@ PAPER Alice inbox=8
 PAPER Bob inbox=3
   Discord /link code:[fixture-redacted]（請勿分享給其他人）
 PAPER Hidden inbox=0
-=== SAMPLE t=0ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=1 ===
+=== SAMPLE t=0ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=2 ===
 DISCORD chat count=1
   100000000000000006 小明: webhook first | webhook second
 DISCORD events count=0
@@ -87,11 +87,11 @@ PAPER Alice inbox=1
 PAPER Bob inbox=0
 PAPER Hidden inbox=0
 PASS P16 actual HTTP webhook auth/linked nickname+avatar/create/edit
-=== SAMPLE t=244000ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=1 ===
+=== SAMPLE t=244000ms status=ready | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=2 ===
 DISCORD chat count=3
   100000000000000007 PlayerMeet: before process restart
-  100000000000000012 PlayerMeet: [Alice] durable queued while offline
-  100000000000000013 PlayerMeet: after restart
+  100000000000000010 PlayerMeet: [Alice] durable queued while offline
+  100000000000000011 PlayerMeet: after restart
 DISCORD events count=1
   100000000000000008 PlayerMeet: ``` | before process restart | after restart | ```
 DISCORD alerts count=0
@@ -103,4 +103,19 @@ PAPER Bob inbox=1
   Permission denied
 PAPER Hidden inbox=0
 PASS P17 actual checkpoint file / plugin instance restart: TTL, history, queued chat, panel same id, admin recovery
-RESULT: 17 Paper fixture integration groups passed
+=== SAMPLE t=22000ms status=resumed | queued tasks=0 | pending=0 uncertain=0 dropped=0 scheduler=2 ===
+DISCORD chat count=3
+  100000000000000004 PlayerMeet: [Alice] old policy
+  100000000000000005 PlayerMeet: [Alice] offline policy
+  100000000000000007 PlayerMeet: [Alice] [new] custom template
+DISCORD events count=0
+DISCORD alerts count=0
+DISCORD rank count=1
+  100000000000000011 PlayerMeet: ``` | Server metrics | TPS: 20.0 | ```
+PAPER Alice inbox=6
+  Recent trace={CONFIRMED=6} | Counts[pending=0, jobs=1, managed=2, dedup=3, profiles=1, trace=6, blocked=0] | dropped=0 | REST requests=25, local429=0, remote429=0, routes=0, cooldowns=0
+PAPER Bob inbox=1
+  Permission denied
+PAPER Hidden inbox=0
+PASS P18 policy rollback, offline refusal, command reconciliation, custom provider and panel controls
+RESULT: 18 Paper fixture integration groups passed

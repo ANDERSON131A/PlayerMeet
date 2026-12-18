@@ -84,7 +84,33 @@ public final class DebugCli {
             w.command("alice","abandon op-1");require(w.paper.alice.last().contains("confirm"),"abandon confirmation required");
             w.snapshot();pass("P17 actual checkpoint file / plugin instance restart: TTL, history, queued chat, panel same id, admin recovery");
         }
-        System.out.println("RESULT: 17 Paper fixture integration groups passed");
+        try(var w=new DebugWorld()){
+            w.discord.foreignCommand("foreign");w.enable();
+            w.command("bob","reload");equal(w.paper.bob.last(),"Permission denied","admin reload permission");
+            w.policy("{bad");w.command("alice","reload");require(w.paper.alice.last().contains("rejected"),"invalid reload rejected");
+            w.chat("alice","old policy",false);require(lastContent(w,"chat").contains("old policy"),"old policy preserved");
+            w.policy("""
+                {"schemaVersion":1,"routes":[{"id":"chat-out","source":"mc:chat","destination":"dc:%s","kind":"chat.received","template":"[new] {message}"}],
+                "panels":[{"id":"stats","command":"stats","provider":"custom.stats","destination":"dc:%s","style":"metrics","title":"Server metrics","refreshInterval":"PT10S","format":"codeblock"}]}
+                """.formatted(CHAT,RANK));
+            w.disconnect();w.chat("alice","offline policy",false);w.command("alice","reload");require(w.paper.alice.last().contains("refused"),"pending work blocks reload");
+            w.reconnect();w.command("alice","reload");require(w.paper.alice.last().contains("reloaded"),"valid reload");
+            w.await(()->w.discord.commandNames().contains("stats")&&!w.discord.commandNames().contains("topmoney"));
+            require(w.discord.commandNames().contains("foreign"),"foreign command retained");
+            w.chat("alice","custom template",false);require(lastContent(w,"chat").contains("[new] custom template"),"new policy active");
+            var sample=new one.ancraft.bridge.core.Model.Snapshot(List.of(new one.ancraft.bridge.core.Model.Rank("TPS",20)),true);
+            require(w.publish("custom.stats",sample),"custom publish");
+            equal(w.interaction("stats",USER,null),"Panel requested.","custom slash command");
+            String id=str(w.messages("rank").getFirst(),"id");require(lastContent(w,"rank").contains("TPS: 20.0"),"custom metric");
+            w.publish("custom.stats",new one.ancraft.bridge.core.Model.Snapshot(List.of(new one.ancraft.bridge.core.Model.Rank("TPS",19)),true));w.advance(11000);
+            equal(str(w.messages("rank").getFirst(),"id"),id,"same custom panel ID");require(lastContent(w,"rank").contains("TPS: 19.0"),"custom refresh");
+            w.command("alice","panel stop stats");w.publish("custom.stats",sample);w.advance(11000);require(lastContent(w,"rank").contains("TPS: 19.0"),"stopped");
+            w.command("alice","panel refresh stats");require(lastContent(w,"rank").contains("TPS: 20.0"),"manual resume");
+            w.command("alice","metrics");require(w.paper.alice.last().contains("REST requests="),"metrics");
+            w.snapshot();pass("P18 policy rollback, offline refusal, command reconciliation, custom provider and panel controls");
+        }
+        System.out.println("RESULT: 18 Paper fixture integration groups passed");
+
     }
     private static final List<String> COMMANDS=List.of(
         "BridgePlugin.onEnable","BridgePlugin.onDisable","BridgePlugin.chat <player> <text>","BridgePlugin.chatCancelled <player> <text>",

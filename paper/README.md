@@ -1,6 +1,6 @@
 # PlayerMeet — Paper / Purpur 26.x
 
-This branch packages the independent Java core into a Paper plugin. The real Maven build targets Java 25 and Paper API 26.1.2.build.74-stable (the baseline; override with -Dpaper.version=... for a specific 26.x build). No external Discord SDK is required: JDK HTTP and WebSocket implement the transport/Gateway. The core remains platform-neutral; v0.3 adds durable checkpoint support via an injected port.
+This branch packages the independent Java core into a Paper plugin. The real Maven build targets Java 25 and Paper API 26.1.2.build.74-stable (the baseline; override with -Dpaper.version=... for a specific 26.x build). No external Discord SDK is required: JDK HTTP and WebSocket implement the transport/Gateway. The core remains platform-neutral; v0.4 adds policies, custom snapshot panels, admin controls and cooldown learning on top of durable checkpoints.
 
 **Verification status:** the official Paper API repository and Maven Central were unreachable in the development environment; only Java 21 was available. The official Java 25 Maven build and real Paper server load have NOT been performed. The offline candidate JAR was compiled against local minimal API signatures, not the real Paper API. It is a candidate, not a verified release. Use the official build below and test on a staging server before production.
 
@@ -58,4 +58,4 @@ PlayerMeet was previously named AncraftBridge. If upgrading an old candidate, st
 - Attachment URLs may expire; only HTTPS Discord CDN URLs are accepted from incoming attachment metadata. No permanent file proxy. UI linking is clickable text, not in-game image rendering.
 - Vault has no all-accounts enumeration contract; scan calls may still block if a provider performs slow I/O. Use a staging environment to measure per-tick budget.
 - Only public channels configured by the operator; no private/group permission mirroring, multi-server orchestration, or automated migration from DiscordSRV.
-- Property and optional policies.json changes require restart; hot reload and full data provider plugin API remain future work.
+- Property changes require restart; policy-only reload and push-provider API are documented in [CUSTOMIZATION.md](CUSTOMIZATION.md).

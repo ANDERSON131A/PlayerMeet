@@ -17,7 +17,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import static one.ancraft.bridge.core.Model.*;
 
-public final class BridgePlugin extends JavaPlugin implements Listener {
+public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMeetApi {
     private volatile BridgeService service;
     @FunctionalInterface interface RuntimeFactory { BridgeService create(Settings config,java.nio.file.Path root,Consumer<Content> mc,Consumer<String> logger)throws java.io.IOException; }
     private final RuntimeFactory runtimeFactory;
@@ -34,10 +34,13 @@ public final class BridgePlugin extends JavaPlugin implements Listener {
                 VaultSnapshot vault=new VaultSnapshot(config.scan(),runtime::economy,runtime.clock());
                 Bukkit.getScheduler().runTaskTimer(this,vault::tick,20L,1L);
             }
+            Bukkit.getScheduler().runTaskTimer(this,()->runtime.online(Bukkit.getOnlinePlayers().size()),1L,20L);
             runtime.start();getLogger().info("PlayerMeet core initialized; Discord connects asynchronously.");
         }catch(Exception e){BridgeService failed=service;service=null;if(failed!=null)failed.close();Bukkit.getScheduler().cancelTasks(this);getLogger().severe("Bridge configuration/startup error: "+e.getClass().getSimpleName()+". Verify configuration and runtime-state.bin checksum/scope/permissions; do not delete existing state. Token not logged.");}
     }
     @Override public void onDisable(){BridgeService s=service;service=null;if(s!=null)s.close();Bukkit.getScheduler().cancelTasks(this);}
+    @Override public boolean publishSnapshot(String provider,Snapshot snapshot){BridgeService s=service;return s!=null&&s.publishCustom(provider,snapshot);}
+    @Override public boolean withdrawSnapshot(String provider){BridgeService s=service;return s!=null&&s.withdrawCustom(provider);}
     private static String text(Component c){return c==null?"":PlainTextComponentSerializer.plainText().serialize(c);}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void chat(AsyncChatEvent e){
@@ -71,15 +74,21 @@ public final class BridgePlugin extends JavaPlugin implements Listener {
     }
     private Consumer<String> feedback(UUID id){return message->Bukkit.getScheduler().runTask(this,()->{Player player=Bukkit.getPlayer(id);if(player!=null)player.sendMessage(Component.text(message));});}
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args){
-        if(args.length==0){sender.sendMessage("/bridge link | unlink | say <Discord ID> <message> | status | queue | retry | abandon <op-id>");return true;}
+        if(args.length==0){sender.sendMessage("/bridge link | unlink | say <Discord ID> <message> | status | queue | retry | abandon <op-id> | reload | metrics | diagnose | panel");return true;}
         BridgeService s=service;
         if(args[0].equalsIgnoreCase("status")){if(sender.hasPermission("ancraftbridge.admin"))sender.sendMessage(s==null?"Bridge not configured":s.status());else sender.sendMessage("Permission denied");return true;}
         if(s==null){sender.sendMessage("Bridge not configured");return true;}
-        if(Set.of("queue","retry","abandon").contains(args[0].toLowerCase(Locale.ROOT))){
+        if(Set.of("queue","retry","abandon","reload","metrics","diagnose","panel").contains(args[0].toLowerCase(Locale.ROOT))){
             if(!sender.hasPermission("ancraftbridge.admin")){sender.sendMessage("Permission denied");return true;}
             String action=args[0].toLowerCase(Locale.ROOT);
             if(action.equals("abandon")&&(args.length!=3||!args[1].matches("op-[0-9]+")||!args[2].equals("confirm"))){sender.sendMessage("/bridge abandon <op-id> confirm (inspect Discord first; never resends)");return true;}
-            s.recovery(action,args.length>1?args[1]:"",message->Bukkit.getScheduler().runTask(this,()->sender.sendMessage(message)));return true;
+            String operation=args.length>1?args[1]:"";
+            if(action.equals("panel")){
+                if(args.length==2&&args[1].equals("list"))action="panel-list";
+                else if(args.length==3&&Set.of("refresh","stop").contains(args[1])){action="panel-"+args[1];operation=args[2];}
+                else{sender.sendMessage("/playermeet panel list | refresh <id> | stop <id>");return true;}
+            }
+            s.recovery(action,operation,message->Bukkit.getScheduler().runTask(this,()->sender.sendMessage(message)));return true;
         }
         if(!(sender instanceof Player player)){sender.sendMessage("In-game player required");return true;}
         String id=player.getUniqueId().toString();

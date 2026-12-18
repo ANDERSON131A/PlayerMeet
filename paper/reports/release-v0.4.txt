@@ -1,0 +1,13 @@
+PlayerMeet 0.4.0-SNAPSHOT offline verification
+Core suite run via ./paper/build-offline.sh; adapter test compile shadowing corrected, then remaining identical adapter-stage commands re-run successfully.
+RESULT: 39 passed, 0 failed
+RESULT: 4 scenarios passed
+RESULT: 11 durability groups passed
+RESULT: 6 customization groups passed
+RESULT: 16 adapter tests passed
+RESULT: 2 subprocess/filesystem groups passed
+RESULT: 18 Paper fixture integration groups passed
+RESULT: 4 Gateway wire tests passed
+Total: 100 test groups passed; not a code coverage figure.
+Official build attempt: exit 2; Maven and Java 25 unavailable.
+No actual Paper server or authenticated Discord/Vault E2E.

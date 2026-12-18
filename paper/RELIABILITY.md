@@ -1,4 +1,4 @@
-# PlayerMeet v0.3 Reliability — operation and recovery
+# PlayerMeet v0.4 Reliability — operation and recovery
 
 ## Deployment and storage
 
@@ -9,9 +9,9 @@ Data under plugins/PlayerMeet:
 - account-links.properties: authoritative verified account relationships; atomic replacement.
 - runtime-state.bin: versioned/checksummed checkpoint, contains queued message content, profile and remote message references. Restrict access and backup securely. No credential fields. Never upload live server data.
 - runtime-state.bin.lock: OS writer lock, stale file name is harmless after the writer exits.
-- optional policies.json: custom routes and ranking policy. Copy paper/examples/policies.json, replace every channel ID using bridge.properties. All source/destinations must be configured. Discord inbound only from configured chat and only to MC; rank only Vault/topmoney configured ranking channel. Custom routes replace default route generation; inbound and rank global gates still apply. Format support plain/codeblock; no arbitrary Java/commands, no arbitrary provider.
+- optional policies.json: custom routes and ranking policy. Copy paper/examples/policies.json, replace every channel ID using bridge.properties. All source/destinations must be configured. Discord inbound only from configured chat and only to MC; panel providers economy/online/configured custom.* on configured destinations. Custom routes replace default route generation; inbound and rank global gates still apply. Format support plain/codeblock; no arbitrary Java/commands; custom providers are allowlisted.
 
-Stop server before backup or configuration changes. Back up both state and link files together. Changing guild/channel/webhook ID changes checkpoint scope and prevents unsafe replay into a different destination. Rotating token without changing scope is allowed; if using a different bot identity, old bot messages cannot be edited. No automatic scope migration yet: inspect/drain/delete old alerts/panels and preserve an offline backup before starting a new state. Do not delete the state as a routine fix. Corrupt or unknown-version state is refused. Atomic replacement required; directory fsync is attempted, not guaranteed on all filesystems. Use a local filesystem, not network shares.
+Stop server before backup or property configuration changes. Policy-only reload is permitted; see CUSTOMIZATION.md. Back up both state and link files together. Changing guild/channel/webhook ID changes checkpoint scope and prevents unsafe replay into a different destination. Rotating token without changing scope is allowed; if using a different bot identity, old bot messages cannot be edited. No automatic scope migration yet: inspect/drain/delete old alerts/panels and preserve an offline backup before starting a new state. Do not delete the state as a routine fix. Corrupt or unknown-version state is refused. Atomic replacement required; directory fsync is attempted, not guaranteed on all filesystems. Use a local filesystem, not network shares.
 
 ## Runtime and operator commands
 
@@ -27,7 +27,7 @@ Checkpoint before external mutation and after confirmed outcome. If write fails,
 
 - 4,096 core intents + 4,096 adapter ingress tasks (overload counted/dropped; missed inbound events cannot be universally recovered); 8,192 TTL reservations; 32,768 recent dedup keys plus current queued keys; trace 4,096; profile, ping and transport caches 16,384. Dedup outside retained horizon is not guaranteed.
 - Full checkpoint max 64 MiB; capped collections/strings, fail closed if too large. Checkpoint is rewritten atomically, not a transactional incremental SQL store. Test write amplification/disk latency on a realistic server and migrate behind the Storage Port if needed.
-- Worker is still serialized; slow network requests can delay other endpoints, bounded HTTP connect/request timeouts and retry. Global authenticated cooldown implemented; full bucket scheduler/parallel destination workers remain open.
+- Worker is still serialized; slow network requests can delay other endpoints, bounded HTTP connect/request timeouts and retry. Global and learned route/bucket cooldown implemented; full bucket scheduler/parallel destination workers remain open.
 - Vault queries still on server thread (bounded batch, retained rank rows <=100, provider may block); server known account list may be incomplete.
 - Retention bounds are not a proof of heap usage in every topology. 35k deterministic core stress runs and subprocess crash test are local; no 24-hour real-server soak, no actual Discord credentials used. Official CI configured but not run here.
-- No automatic replay of dropped Gateway events, no durable dead-letter retry for terminal 403/unsupported, no Web UI, no hot reload or dynamic provider registration. Keep dashboard/alerts monitored in staging.
+- No automatic replay of dropped Gateway events, no durable dead-letter retry for terminal 403/unsupported, no Web UI, no arbitrary runtime registration outside configured provider keys. Keep dashboard/alerts monitored in staging.

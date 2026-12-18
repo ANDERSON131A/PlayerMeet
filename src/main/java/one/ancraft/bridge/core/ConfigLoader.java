@@ -28,7 +28,7 @@ public final class ConfigLoader {
         List<String> avatars=priority(identity,"avatarPriority",List.of("linked.realmAvatar","linked.avatar","origin.avatar"));
         List<Rule> rules=new ArrayList<>();List<Panel> panels=new ArrayList<>();
         for(Object item:array(root.getOrDefault("routes",List.of()))){
-            var r=object(item);fields(r,"id enabled source destination kind types format lifecycle logicalKey maxEntries overflow rollover scope ttl aggregation attachments mentions missingPolicy");
+            var r=object(item);fields(r,"id enabled source destination kind types format lifecycle logicalKey maxEntries overflow rollover scope ttl aggregation attachments mentions missingPolicy template identity");
             var a=map(r,"aggregation");fields(a,"groupKey boundaries maxEntries debounce maxAge unknownTailPolicy");
             var roll=map(r,"rollover");fields(roll,"period timezone");
             if(!str(r,"scope","public").equals("public"))throw new IllegalArgumentException("only public routes");
@@ -39,16 +39,17 @@ public final class ConfigLoader {
             String id=str(r,"id","");
             if(r.containsKey("logicalKey")&&!str(r,"logicalKey",id).equals(id))throw new IllegalArgumentException("logicalKey must match rule id");
             String missing=str(r,"missingPolicy","stop-and-warn");if(!Set.of("stop-and-warn","recreate").contains(missing))throw new IllegalArgumentException("missingPolicy");
+            var localIdentity=map(r,"identity");fields(localIdentity,"namePriority avatarPriority");
             rules.add(new Rule(id,str(r,"source",""),str(r,"destination",""),new HashSet<>(r.containsKey("types")?strings(r.get("types")):List.of(str(r,"kind",""))),
-                en(Mode.class,str(r,"lifecycle","create")),en(Format.class,str(r,"format","plain")),bool(r,"enabled",true),str(a,"groupKey",id),duration(r,"ttl",0),num(a,"maxEntries",num(r,"maxEntries",15)),duration(a,"maxAge",0),duration(a,"debounce",0),en(Overflow.class,str(r,"overflow","rollover")),missing.equals("recreate")?Missing.RECREATE:Missing.STOP,period.equals("daily"),ZoneId.of(str(roll,"timezone","UTC")),names,avatars));
+                en(Mode.class,str(r,"lifecycle","create")),en(Format.class,str(r,"format","plain")),bool(r,"enabled",true),str(a,"groupKey",id),duration(r,"ttl",0),num(a,"maxEntries",num(r,"maxEntries",15)),duration(a,"maxAge",0),duration(a,"debounce",0),en(Overflow.class,str(r,"overflow","rollover")),missing.equals("recreate")?Missing.RECREATE:Missing.STOP,period.equals("daily"),ZoneId.of(str(roll,"timezone","UTC")),priority(localIdentity,"namePriority",names),priority(localIdentity,"avatarPriority",avatars),str(r,"template","{message}")));
         }
         for(Object item:array(root.getOrDefault("panels",List.of()))){
-            var p=object(item);fields(p,"id enabled command provider destination lifecycle logicalKey format limit refreshInterval missingPolicy stalePolicy");
+            var p=object(item);fields(p,"id enabled command provider destination lifecycle logicalKey format limit refreshInterval missingPolicy stalePolicy style title");
             if(!bool(p,"enabled",true))continue;
             String id=str(p,"id","");
             if(!str(p,"lifecycle","replace-fixed").equals("replace-fixed")||!str(p,"logicalKey",id).equals(id)||!str(p,"stalePolicy","retain-mark-stale").equals("retain-mark-stale"))throw new IllegalArgumentException("unsupported panel policy");
             String missing=str(p,"missingPolicy","stop-and-warn");if(!Set.of("stop-and-warn","recreate").contains(missing))throw new IllegalArgumentException("missingPolicy");
-            panels.add(new Panel(id,str(p,"command",""),str(p,"provider",""),str(p,"destination",""),duration(p,"refreshInterval",60000),num(p,"limit",10),en(Format.class,str(p,"format","plain")),missing.equals("recreate")?Missing.RECREATE:Missing.STOP));
+            panels.add(new Panel(id,str(p,"command",""),str(p,"provider",""),str(p,"destination",""),duration(p,"refreshInterval",60000),num(p,"limit",10),en(Format.class,str(p,"format","plain")),missing.equals("recreate")?Missing.RECREATE:Missing.STOP,en(PanelStyle.class,str(p,"style","rank")),str(p,"title","")));
         }
         return new Configuration(rules,panels);
     }
