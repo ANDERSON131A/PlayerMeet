@@ -10,4 +10,4 @@ if ! java -version 2>&1 | grep -q 'version "25'; then
   exit 2
 fi
 mvn -B -DskipTests clean package "$@"
-echo "Built: $PWD/target/AncraftBridge.jar"
+echo "Built: $PWD/target/PlayerMeet.jar"

@@ -84,7 +84,7 @@ Needs a real Paper 26.x server JAR, Java 25 JDK, and the plugin compiled against
 ./paper/build.sh
 python3 paper/debug/real-server-smoke.py \
   --server-jar /path/to/paper.jar \
-  --plugin-jar paper/target/AncraftBridge.jar \
+  --plugin-jar paper/target/PlayerMeet.jar \
   --accept-eula
 ```
 

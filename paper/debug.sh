@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [[ ! -f paper/build/debug/one/ancraft/bridge/paper/DebugCli.class || ! -f paper/build/AncraftBridge-OFFLINE-CANDIDATE.jar ]]; then
+if [[ ! -f paper/build/debug/one/ancraft/bridge/paper/DebugCli.class || ! -f paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar ]]; then
   ./paper/build-offline.sh
 fi
 export ANCRAFT_DISCORD_TOKEN=fixture-token
 case "${1:-list}" in
-  unit) java -ea -cp paper/build/AncraftBridge-OFFLINE-CANDIDATE.jar:paper/build/test one.ancraft.bridge.paper.AdapterTest;;
-  gateway-wire) java -ea -cp paper/build/AncraftBridge-OFFLINE-CANDIDATE.jar:paper/build/debug one.ancraft.bridge.paper.GatewayWireTest;;
-  *) java -ea -cp paper/build/AncraftBridge-OFFLINE-CANDIDATE.jar:paper/build/stubs:paper/build/debug one.ancraft.bridge.paper.DebugCli "$@";;
+  unit) java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/test one.ancraft.bridge.paper.AdapterTest;;
+  gateway-wire) java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/debug one.ancraft.bridge.paper.GatewayWireTest;;
+  *) java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs:paper/build/debug one.ancraft.bridge.paper.DebugCli "$@";;
 esac

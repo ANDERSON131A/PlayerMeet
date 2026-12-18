@@ -14,13 +14,13 @@ for jar in (args.server_jar,args.plugin_jar):
 if "OFFLINE-CANDIDATE" in args.plugin_jar.name: parser.error("Use official Maven-built plugin, not the offline candidate")
 version=subprocess.run([args.java,"-version"],capture_output=True,text=True,check=True)
 if 'version "25' not in version.stderr+version.stdout: parser.error("Java 25 required")
-with tempfile.TemporaryDirectory(prefix="ancraft-paper-real-") as root:
+with tempfile.TemporaryDirectory(prefix="playermeet-paper-real-") as root:
     path=pathlib.Path(root)
     shutil.copy2(args.server_jar,path/"server.jar")
     (path/"plugins").mkdir()
-    shutil.copy2(args.plugin_jar,path/"plugins/AncraftBridge.jar")
+    shutil.copy2(args.plugin_jar,path/"plugins/PlayerMeet.jar")
     (path/"eula.txt").write_text("eula=true\n")
-    (path/"server.properties").write_text("server-ip=127.0.0.1\nserver-port=25591\nonline-mode=true\nview-distance=3\nsimulation-distance=3\nmotd=ANCRAFT isolated smoke test\n")
+    (path/"server.properties").write_text("server-ip=127.0.0.1\nserver-port=25591\nonline-mode=true\nview-distance=3\nsimulation-distance=3\nmotd=PlayerMeet isolated smoke test\n")
     env=dict(os.environ);env.pop("ANCRAFT_DISCORD_TOKEN",None)
     proc=subprocess.Popen([args.java,"-Xms512M","-Xmx2G","-jar","server.jar","--nogui"],cwd=path,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1,env=env)
     lines=queue.Queue()
@@ -31,8 +31,8 @@ with tempfile.TemporaryDirectory(prefix="ancraft-paper-real-") as root:
             try: line=lines.get(timeout=.2)
             except queue.Empty: continue
             print(line,end="",flush=True)
-            if "Enabling AncraftBridge" in line: enabled=True
-            if "Error occurred while enabling AncraftBridge" in line or "Could not load" in line and "AncraftBridge" in line: failed=True
+            if "Enabling PlayerMeet" in line: enabled=True
+            if "Error occurred while enabling PlayerMeet" in line or "Could not load" in line and "PlayerMeet" in line: failed=True
             if "Done (" in line and not ready:
                 ready=True;proc.stdin.write("bridge status\n");proc.stdin.flush()
             if ready and "Bridge not configured" in line: configured=True;break

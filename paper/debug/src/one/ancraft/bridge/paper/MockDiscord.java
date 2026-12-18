@@ -72,7 +72,7 @@ final class MockDiscord implements AutoCloseable {
                     if(rateLimit){rateLimit=false;response(e,429,map("retry_after",0.01));return;}
                     if(denyNext){denyNext=false;response(e,403,map("message","fixture denied"));return;}
                     String nonce=str(body,"nonce");if(!nonce.isBlank()&&nonces.containsKey(nonce)){String existing=nonces.get(nonce);var m=messages.stream().filter(x->str(x,"id").equals(existing)).findFirst();if(m.isPresent()){response(e,200,m.get());return;}}
-                    var m=map("id",next(),"channel_id",channel,"guild_id",GUILD,"author",map("id",BOT,"username","Ancraft","bot",true),"content",str(body,"content"),"nonce",nonce,"allowed_mentions",body.getOrDefault("allowed_mentions",Map.of()));
+                    var m=map("id",next(),"channel_id",channel,"guild_id",GUILD,"author",map("id",BOT,"username","PlayerMeet","bot",true),"content",str(body,"content"),"nonce",nonce,"allowed_mentions",body.getOrDefault("allowed_mentions",Map.of()));
                     messages.add(m);if(!nonce.isBlank())nonces.put(nonce,str(m,"id"));response(e,200,m);return;
                 }
                 if(parts.length==4){

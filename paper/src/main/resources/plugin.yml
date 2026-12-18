@@ -1,12 +1,13 @@
-name: AncraftBridge
+name: PlayerMeet
 version: '0.2.0-SNAPSHOT'
 main: one.ancraft.bridge.paper.BridgePlugin
 api-version: '26.1'
-description: Platform-neutral bridge core wrapped for Paper and Discord.
+description: PlayerMeet connects Minecraft players and Discord communities.
 author: ANCRAFT
 softdepend: [Vault]
 commands:
   bridge:
+    aliases: [playermeet]
     description: Manage your bridge account and interactive chat.
     usage: /bridge <link|unlink|say|status>
 permissions:

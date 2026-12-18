@@ -9,7 +9,7 @@ find src/main/java -name '*.java' | sort > build/main-sources.txt
 find src/test/java -name '*.java' | sort > build/test-sources.txt
 "${compiler[@]}" -source 21 -target 21 -encoding UTF-8 -Xlint:all -d build/classes @build/main-sources.txt
 "${compiler[@]}" -source 21 -target 21 -encoding UTF-8 -Xlint:all -cp build/classes -d build/test-classes @build/test-sources.txt
-"${archiver[@]}" --create --file build/ancraft-bridge-core.jar -C build/classes .
-java -ea -cp build/ancraft-bridge-core.jar:build/test-classes one.ancraft.bridge.sitl.Regression | tee reports/regression.txt
-java -ea -cp build/ancraft-bridge-core.jar:build/test-classes one.ancraft.bridge.sitl.ScenarioRunner | tee reports/scenarios.txt
-java -cp build/ancraft-bridge-core.jar:build/test-classes one.ancraft.bridge.sitl.Demo | tee reports/demo.txt
+"${archiver[@]}" --create --file build/playermeet-core.jar -C build/classes .
+java -ea -cp build/playermeet-core.jar:build/test-classes one.ancraft.bridge.sitl.Regression | tee reports/regression.txt
+java -ea -cp build/playermeet-core.jar:build/test-classes one.ancraft.bridge.sitl.ScenarioRunner | tee reports/scenarios.txt
+java -cp build/playermeet-core.jar:build/test-classes one.ancraft.bridge.sitl.Demo | tee reports/demo.txt

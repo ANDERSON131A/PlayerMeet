@@ -1,6 +1,6 @@
 # PLAN — 開發計畫
 
-目標：將 ANCRAFT Bridge Core 交付為平台無關、可離線、可確定性回歸的核心程式庫。此 plan commit 是規格交接，不是程式完成版。
+目標：將 PlayerMeet Core 交付為平台無關、可離線、可確定性回歸的核心程式庫。此 plan commit 是規格交接，不是程式完成版。
 
 ## P0 — 建立工程與決策
 - [ ] 確定語言、工具鏈、CI、module names；以 ADR 記錄。

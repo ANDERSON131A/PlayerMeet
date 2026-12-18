@@ -39,7 +39,7 @@ public final class AdapterTest {
                 if(path.endsWith("/messages")&&method.equals("POST")){
                     posts.incrementAndGet();var payload=obj(Json.parse(new String(e.getRequestBody().readAllBytes(),StandardCharsets.UTF_8)));
                     if(rate.getAndSet(false)){respond(e,429,map("retry_after",0.25));return;}
-                    var m=map("id",MSG,"channel_id",CHAT,"author",map("id",BOT,"username","Ancraft","bot",true),"content",str(payload,"content"),"nonce",str(payload,"nonce"));
+                    var m=map("id",MSG,"channel_id",CHAT,"author",map("id",BOT,"username","PlayerMeet","bot",true),"content",str(payload,"content"),"nonce",str(payload,"nonce"));
                     latest.set(m);respond(e,200,m);return;
                 }
                 if(path.endsWith("/messages")&&method.equals("GET")){respond(e,200,latest.get()==null?List.of():List.of(latest.get()));return;}

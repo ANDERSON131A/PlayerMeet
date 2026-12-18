@@ -14,5 +14,5 @@ jobs:
         with:
           name: core-sitl
           path: |
-            build/ancraft-bridge-core.jar
+            build/playermeet-core.jar
             reports/*.txt

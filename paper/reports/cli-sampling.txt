@@ -1,5 +1,5 @@
-Dec 18, 2026 9:04:06 PM one.ancraft.bridge.paper.BridgePlugin onEnable
-INFO: AncraftBridge core initialized; Discord connects asynchronously.
+Dec 18, 2026 9:24:51 PM one.ancraft.bridge.paper.BridgePlugin onEnable
+INFO: PlayerMeet core initialized; Discord connects asynchronously.
 OK BridgePlugin.onEnable
 OK BridgePlugin.onCommand
 OK BridgePlugin.chat
@@ -11,16 +11,16 @@ OK Gateway.ATTACHMENT
 OK BridgePlugin.death
 === SAMPLE t=5000ms status=ready | queued tasks=0 scheduler=1 ===
 DISCORD chat count=4
-  100000000000000003 Ancraft: [Alice] hello from game
-  100000000000000004 Ancraft: Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond
+  100000000000000003 PlayerMeet: [Alice] hello from game
+  100000000000000004 PlayerMeet: Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond
   100000000000000008 小明: 看我蓋的房子
-  100000000000000009 Ancraft: Luna fell into lava
+  100000000000000009 PlayerMeet: Luna fell into lava
 DISCORD events count=1
-  100000000000000005 Ancraft: ``` | Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond | Luna fell into lava | ```
+  100000000000000005 PlayerMeet: ``` | Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond | Luna fell into lava | ```
 DISCORD alerts count=3
-  100000000000000006 Ancraft: Steve was blown up by a Creeper
-  100000000000000007 Ancraft: Alex fell from a high place
-  100000000000000010 Ancraft: Luna fell into lava
+  100000000000000006 PlayerMeet: Steve was blown up by a Creeper
+  100000000000000007 PlayerMeet: Alex fell from a high place
+  100000000000000010 PlayerMeet: Luna fell into lava
 DISCORD rank count=0
 PAPER Alice inbox=2
   [DC] 小明: [@] 看我蓋的房子 [house.png]
@@ -38,17 +38,17 @@ OK Gateway.INTERACTION_TOPMONEY
 OK Clock.advance
 === SAMPLE t=60000ms status=ready | queued tasks=0 scheduler=1 ===
 DISCORD chat count=4
-  100000000000000003 Ancraft: [Alice] hello from game
-  100000000000000004 Ancraft: Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond
+  100000000000000003 PlayerMeet: [Alice] hello from game
+  100000000000000004 PlayerMeet: Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond
   100000000000000008 小明: 看我蓋的房子
-  100000000000000009 Ancraft: Luna fell into lava
+  100000000000000009 PlayerMeet: Luna fell into lava
 DISCORD events count=1
-  100000000000000005 Ancraft: ``` | Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond | Luna fell into lava | ```
+  100000000000000005 PlayerMeet: ``` | Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond | Luna fell into lava | ```
 DISCORD alerts count=2
-  100000000000000007 Ancraft: Alex fell from a high place
-  100000000000000010 Ancraft: Luna fell into lava
+  100000000000000007 PlayerMeet: Alex fell from a high place
+  100000000000000010 PlayerMeet: Luna fell into lava
 DISCORD rank count=1
-  100000000000000013 Ancraft: ``` | 1. Alice: 1200.0 | 2. Bob: 850.0 | 3. Hidden: 10.0 | [Partial data] | ```
+  100000000000000014 PlayerMeet: ``` | 1. Alice: 1200.0 | 2. Bob: 850.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=2
   [DC] 小明: [@] 看我蓋的房子 [house.png]
   CLICK [@]  => suggest_command "/bridge say 444444444444444444 "
@@ -62,15 +62,15 @@ OK snapshot
 OK Clock.advance
 === SAMPLE t=65000ms status=ready | queued tasks=0 scheduler=1 ===
 DISCORD chat count=4
-  100000000000000003 Ancraft: [Alice] hello from game
-  100000000000000004 Ancraft: Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond
+  100000000000000003 PlayerMeet: [Alice] hello from game
+  100000000000000004 PlayerMeet: Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond
   100000000000000008 小明: 看我蓋的房子
-  100000000000000009 Ancraft: Luna fell into lava
+  100000000000000009 PlayerMeet: Luna fell into lava
 DISCORD events count=1
-  100000000000000005 Ancraft: ``` | Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond | Luna fell into lava | ```
+  100000000000000005 PlayerMeet: ``` | Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond | Luna fell into lava | ```
 DISCORD alerts count=0
 DISCORD rank count=1
-  100000000000000013 Ancraft: ``` | 1. Alice: 1200.0 | 2. Bob: 850.0 | 3. Hidden: 10.0 | [Partial data] | ```
+  100000000000000014 PlayerMeet: ``` | 1. Alice: 1200.0 | 2. Bob: 850.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=2
   [DC] 小明: [@] 看我蓋的房子 [house.png]
   CLICK [@]  => suggest_command "/bridge say 444444444444444444 "
@@ -104,10 +104,10 @@ GET channels/666666666666666666/messages/100000000000000005
 PATCH channels/666666666666666666/messages/100000000000000005
 POST channels/777777777777777777/messages
 POST interactions/[id]/[token]/callback
-POST channels/888888888888888888/messages
 PATCH webhooks/[id]/[token]/messages/@original
+POST channels/888888888888888888/messages
 DELETE channels/777777777777777777/messages/100000000000000006
-GET channels/888888888888888888/messages/100000000000000013
+GET channels/888888888888888888/messages/100000000000000014
 DELETE channels/777777777777777777/messages/100000000000000010
 GET channels/777777777777777777/messages
 DELETE channels/777777777777777777/messages/100000000000000007

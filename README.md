@@ -1,29 +1,36 @@
-# ANCRAFT Bridge Core
+# PlayerMeet
 
-跨平台、事件驅動的社群訊息與互動核心。第一個預定交付是 Minecraft Paper × Discord 整合插件，但核心不知道這兩個平台的存在。以可自動回歸測試的 Software-in-the-Loop (SITL) 實現作為第一階段交付門檻，而非依靠人工開服測試。
+**PlayerMeet**（原 ANCRAFT Bridge）是一個跨平台、事件驅動的社群訊息與互動核心。第一個預定交付是 Minecraft Paper × Discord 整合插件，但核心不知道這兩個平台的存在。以可自動回歸測試的 Software-in-the-Loop (SITL) 實現作為第一階段交付門檻，而非依靠人工開服測試。
 
 > 此分支（paper）在原本 Java 21 核心上新增 Paper／Purpur 26.x 與 Discord 外殼。原 plan、dev/core 分支完整保留；目前為候選整合版本，尚未經真實伺服器載入驗證。
+
+## 名稱變更與相容性
+
+- 專案與插件名稱統一為 **PlayerMeet**（以 ANCRAFT 為作者）；Java 內部命名空間維持原樣。
+- 保留 `/bridge` 指令、既有權限節點 `ancraftbridge.*` 以及 `ANCRAFT_DISCORD_TOKEN` 設定，另提供 `/playermeet` 指令別名。
+- Paper 資料目錄變為 `plugins/PlayerMeet/`。若使用過舊候選版，請停服後移除舊 JAR，備份並移動原 `plugins/AncraftBridge/` 目錄；不會自動遷移。
+- 歷史 plan、dev/core 分支及其原始封存檔保留原名稱。
 
 ## 一、專案交付
 
 | 交付物 | 說明 |
 |---|---|
-| `ancraft-bridge-paper.zip` | 完整工程：原始碼、Git 歷史、設定檔、建置腳本、實際測試報告及候選 JAR |
-| `ancraft-bridge-paper.bundle` | Git Repository，保留全部四個分支，可直接 clone |
-| `AncraftBridge-OFFLINE-CANDIDATE.jar` | 已編譯、通過離線測試的候選插件，尚未經真實 Paper 26.x 伺服器載入驗證 |
+| `playermeet-paper.zip` | 完整工程：原始碼、Git 歷史、設定檔、建置腳本、實際測試報告及候選 JAR |
+| `playermeet-paper.bundle` | Git Repository，保留全部四個分支，可直接 clone |
+| `PlayerMeet-OFFLINE-CANDIDATE.jar` | 已編譯、通過離線測試的候選插件，尚未經真實 Paper 26.x 伺服器載入驗證 |
 
 從 Bundle 取得完整工程：
 
 ```bash
-git clone -b paper ancraft-bridge-paper.bundle ancraft-bridge-paper
-cd ancraft-bridge-paper
+git clone -b paper playermeet-paper.bundle playermeet-paper
+cd playermeet-paper
 ```
 
 正式建置需要 Java 25 JDK、Maven 3.9+ 和官方 Paper API 依賴：
 
 ```bash
 ./paper/build.sh
-# 產物：paper/target/AncraftBridge.jar
+# 產物：paper/target/PlayerMeet.jar
 ```
 
 離線候選建置及測試：`./paper/build-offline.sh`。完整安裝、Discord Bot 設定與部署驗證參閱 [Paper 使用手冊](paper/README.md)。
@@ -142,7 +149,7 @@ git switch -c dev/core
 ./build.sh
 ```
 
-需要 Java 21（JDK 或包含 jdk.compiler、jdk.jartool 的 runtime image）。無外部依賴；不需要帳號、網路、伺服器或 Gradle。編譯產物為 `build/ancraft-bridge-core.jar`。測試報告在 reports/，示例設定檔和場景均可執行。
+需要 Java 21（JDK 或包含 jdk.compiler、jdk.jartool 的 runtime image）。無外部依賴；不需要帳號、網路、伺服器或 Gradle。編譯產物為 `build/playermeet-core.jar`。測試報告在 reports/，示例設定檔和場景均可執行。
 
 ```bash
 java -ea -cp build/classes:build/test-classes one.ancraft.bridge.sitl.ScenarioRunner examples/scenarios.json
