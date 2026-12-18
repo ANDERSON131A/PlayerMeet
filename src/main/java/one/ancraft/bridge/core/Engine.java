@@ -55,10 +55,11 @@ public final class Engine {
         if(checkpoint!=null)checkpoint.save(state.snapshot());
         dirty=false;
     }
-    /** Mark a create as potentially sent in the durable image, before the external call. */
+    private boolean needsProof(Intent i){return i.action.equals("create")||i.adaptive&&i.action.equals("edit");}
+    /** Mark non-replay-safe mutations as potentially sent in the durable image before the call. */
     private void beforeSend(Intent i){
         dirty=true;
-        if(checkpoint==null||!i.action.equals("create")||i.uncertain){persist();return;}
+        if(checkpoint==null||!needsProof(i)||i.uncertain){persist();return;}
         i.uncertain=true;
         try{persist();}finally{i.uncertain=false;dirty=true;}
     }
@@ -296,17 +297,27 @@ public final class Engine {
             if(selected==null){persist();return steps;}
             final Intent i=selected;steps++;
             dirty=true;
-            if(i.action.equals("plan")&&!plan(i)){state.queue.remove(i);persist();continue;}
-            // Adaptive edits can turn into creates during validation; persist that final operation first.
-            if(!i.uncertain&&i.adaptive&&i.action.equals("edit")){
-                var tail=sync(i.endpoint);Managed m=state.managed.get(i.ref);
-                if(tail.isEmpty()||!tail.get().ref().equals(i.ref)||m==null||!m.active){
-                    if(!plan(i)){state.queue.remove(i);persist();continue;}
+            boolean prepared=true;
+            try{
+                if(i.action.equals("plan"))prepared=plan(i);
+                // Adaptive edits can turn into creates during validation; persist the final op.
+                if(prepared&&!i.uncertain&&i.adaptive&&i.action.equals("edit")){
+                    var tail=sync(i.endpoint);Managed m=state.managed.get(i.ref);
+                    if(tail.isEmpty()||!tail.get().ref().equals(i.ref)||m==null||!m.active){
+                        prepared=plan(i);
+                    }
                 }
+            }catch(RuntimeException ex){
+                i.due=clock.now()+2000;log("inspection-deferred",i.op);dirty=true;persist();continue;
             }
+            if(!prepared){state.queue.remove(i);persist();continue;}
             beforeSend(i);
             Result result;
-            try{result=execute(i);}catch(RuntimeException ex){if(i.action.equals("create")){i.uncertain=true;state.blocked.add(i.endpoint);}dirty=true;persist();throw ex;}
+            try{result=execute(i);}catch(RuntimeException ex){
+                if(needsProof(i)){i.uncertain=true;state.blocked.add(i.endpoint);}
+                else{i.due=clock.now()+2000;}
+                log("transport-deferred",i.op);dirty=true;persist();continue;
+            }
             dirty=true;
             if(result==null||(i.uncertain&&result.status()==Status.UNKNOWN)){state.blocked.add(i.endpoint);log("uncertain",i.op);persist();continue;}
             Status s=result.status();log(s.name(),i.op+":"+i.action);

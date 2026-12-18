@@ -52,6 +52,19 @@ public final class DurabilityTest {
             World w=new World(ttl());for(int i=0;i<8200;i++)w.emit("t"+i);
             eq(w.core.counts().jobs(),8192);eq(w.msgs().size(),8192);w.clock.advance(60000);w.core.pump();w.clock.advance(1000);w.core.pump();eq(w.msgs().size(),0);pass("D09 TTL capacity and eventual deletion");
         }
+        {
+            World w=new World(adaptive());Disk d=new Disk();start(w,d);w.emit("one");
+            w.core.accept(Event.text("two",A,"actor.death","","two"));d.failAt=d.calls+2;fail(w.core::pump);
+            eq(w.msgs().size(),1);require(w.msgs().getFirst().content().visible().contains("two"));
+            w.transport.completed.clear();w.human(B,"human","human",false);start(w,d);w.core.pump();
+            eq(w.msgs().size(),2);eq(w.core.uncertain().size(),1);pass("D10 adaptive edit crash with subsequent human boundary does not duplicate event");
+        }
+        {
+            World w=new World(adaptive(),fixed());Disk d=new Disk();start(w,d);w.transport.unavailableTail.add(B);w.emit("one");
+            eq(w.msgs().size(),0);eq(w.messages("beta/history").size(),1);eq(w.core.pending(),1);
+            w.transport.unavailableTail.clear();w.advance(2000);eq(w.msgs().size(),1);eq(w.core.pending(),0);
+            pass("D11 failed endpoint inspection defers only that endpoint");
+        }
         System.out.println("RESULT: "+passed+" durability groups passed");
     }
 }

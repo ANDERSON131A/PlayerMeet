@@ -27,6 +27,7 @@ public final class World {
     public static final class VirtualTransport implements Transport{
         final Map<String,ArrayList<Message>> messages=new LinkedHashMap<>();
         final Map<String,Capabilities> caps=new HashMap<>();
+        final Set<String> unavailableTail=new HashSet<>();
         final Map<String,Result> completed=new HashMap<>();
         final List<String> calls=new ArrayList<>();
         final List<Fault> faults=new ArrayList<>();
@@ -34,7 +35,7 @@ public final class World {
         long seq;
         public Capabilities capabilities(String ep){return caps.getOrDefault(ep,Capabilities.full());}
         ArrayList<Message> list(String ep){return messages.computeIfAbsent(ep,k->new ArrayList<>());}
-        public Optional<Message> tail(String ep){return list(ep).isEmpty()?Optional.empty():Optional.of(list(ep).getLast());}
+        public Optional<Message> tail(String ep){if(unavailableTail.contains(ep))throw new IllegalStateException("tail unavailable");return list(ep).isEmpty()?Optional.empty():Optional.of(list(ep).getLast());}
         public Optional<Message> lookup(Ref ref){return list(ref.endpoint()).stream().filter(m->m.ref().equals(ref)).findFirst();}
         void fault(String a,Status s,boolean commit,long retry,boolean reconciliation){faults.add(new Fault(a,s,commit,retry,reconciliation));}
         private Result op(String action,String ep,Ref ref,Content c,String id){

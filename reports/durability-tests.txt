@@ -7,4 +7,6 @@ PASS D06 delete replay after crash treats 404 as confirmed
 PASS D07 version/truncation/trailing data rejected
 PASS D08 real 35000 events: bounded core refs/dedup/trace; Counts[pending=0, jobs=0, managed=1, dedup=32768, profiles=0, trace=4096, blocked=0]
 PASS D09 TTL capacity and eventual deletion
-RESULT: 9 durability groups passed
+PASS D10 adaptive edit crash with subsequent human boundary does not duplicate event
+PASS D11 failed endpoint inspection defers only that endpoint
+RESULT: 11 durability groups passed
