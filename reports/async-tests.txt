@@ -1,0 +1,4 @@
+PASS A01 independent destination completion while first held; FIFO on same destination
+PASS A02 write-ahead uncertainty survives unrelated checkpoint, restart does not resend unknown create
+PASS A03 in-flight completion after disconnect does not reopen previous adaptive block
+RESULT: 3 asynchronous mutation groups passed

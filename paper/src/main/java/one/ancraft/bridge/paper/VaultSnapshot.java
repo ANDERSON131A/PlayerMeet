@@ -22,17 +22,21 @@ final class VaultSnapshot {
             Class<?> economy=Class.forName("net.milkbowl.vault.economy.Economy",true,vault.getClass().getClassLoader());
             var registration=Bukkit.getServicesManager().getRegistration(economy);
             if(registration==null)return false;
-            provider=registration.getProvider();
-            balance=economy.getMethod("getBalance",OfflinePlayer.class);
-            hasAccount=economy.getMethod("hasAccount",OfflinePlayer.class);
-            players=Bukkit.getOfflinePlayers();cursor=0;rows.clear();failures=false;return true;
+            Object nextProvider=registration.getProvider();
+            Method nextBalance=economy.getMethod("getBalance",OfflinePlayer.class);
+            Method nextHasAccount=economy.getMethod("hasAccount",OfflinePlayer.class);
+            OfflinePlayer[] nextPlayers=Bukkit.getOfflinePlayers();
+            provider=nextProvider;balance=nextBalance;hasAccount=nextHasAccount;players=nextPlayers;
+            cursor=0;rows.clear();failures=false;return true;
         }catch(ReflectiveOperationException|RuntimeException e){return false;}
     }
     void tick(){
         long now=clock.now();
         if(provider==null){if(now<nextScan)return;if(!begin()){result.accept(new Snapshot(List.of(),false));nextScan=now+30000;return;}}
         int end=Math.min(players.length,cursor+batch);
-        while(cursor<end){
+        // Soft budget: never interrupt a provider mid-call, but yield before the next row.
+        long budget=System.nanoTime()+2_000_000L;int initial=cursor;
+        while(cursor<end&&(cursor==initial||System.nanoTime()<budget)){
             OfflinePlayer p=players[cursor++];
             try{
                 if(Boolean.TRUE.equals(hasAccount.invoke(provider,p))){

@@ -1,4 +1,4 @@
-# PlayerMeet v0.4 Reliability — operation and recovery
+# PlayerMeet v0.5 Reliability — operation and recovery
 
 ## Deployment and storage
 
@@ -27,7 +27,7 @@ Checkpoint before external mutation and after confirmed outcome. If write fails,
 
 - 4,096 core intents + 4,096 adapter ingress tasks (overload counted/dropped; missed inbound events cannot be universally recovered); 8,192 TTL reservations; 32,768 recent dedup keys plus current queued keys; trace 4,096; profile, ping and transport caches 16,384. Dedup outside retained horizon is not guaranteed.
 - Full checkpoint max 64 MiB; capped collections/strings, fail closed if too large. Checkpoint is rewritten atomically, not a transactional incremental SQL store. Test write amplification/disk latency on a realistic server and migrate behind the Storage Port if needed.
-- Worker is still serialized; slow network requests can delay other endpoints, bounded HTTP connect/request timeouts and retry. Global and learned route/bucket cooldown implemented; full bucket scheduler/parallel destination workers remain open.
+- Core state worker is serialized; asynchronous mutation requests now run concurrently across destinations with per-destination FIFO. Some inspection/member lookup reads remain synchronous and may delay the state worker. Global and learned route/bucket cooldown implemented; full bucket scheduler remains open.
 - Vault queries still on server thread (bounded batch, retained rank rows <=100, provider may block); server known account list may be incomplete.
 - Retention bounds are not a proof of heap usage in every topology. 35k deterministic core stress runs and subprocess crash test are local; no 24-hour real-server soak, no actual Discord credentials used. Official CI configured but not run here.
-- No automatic replay of dropped Gateway events, no durable dead-letter retry for terminal 403/unsupported, no Web UI, no arbitrary runtime registration outside configured provider keys. Keep dashboard/alerts monitored in staging.
+- Bounded chat MESSAGE_CREATE recovery is supported; no universal recovery of Gateway event types, no durable dead-letter retry for terminal 403/unsupported, no Web UI, no arbitrary runtime registration outside configured provider keys. Keep dashboard/alerts monitored in staging.

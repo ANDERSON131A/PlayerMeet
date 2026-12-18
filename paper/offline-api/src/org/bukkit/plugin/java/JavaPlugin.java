@@ -7,5 +7,6 @@ public class JavaPlugin implements Plugin {
     public InputStream getResource(String n){return getClass().getClassLoader().getResourceAsStream(n);}
     public Logger getLogger(){return Logger.getLogger("PaperFixture");}
     public boolean onCommand(CommandSender s,Command c,String l,String[] a){return false;}
+    public java.util.List<String> onTabComplete(CommandSender s,Command c,String l,String[] a){return java.util.List.of();}
     public boolean isEnabled(){return true;}
 }

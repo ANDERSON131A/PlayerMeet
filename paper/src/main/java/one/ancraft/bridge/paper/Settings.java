@@ -6,7 +6,7 @@ import java.time.ZoneId;
 import java.util.*;
 import static one.ancraft.bridge.core.Model.*;
 
-record Settings(String token,String guild,String chat,String events,String alerts,String ranks,String webhook,Set<String> panelAdmins,boolean toDc,boolean toMc,boolean sameAuthor,boolean name,boolean avatar,boolean adaptive,boolean history,boolean temporary,long ttl,int maxEntries,boolean daily,ZoneId zone,boolean rank,long interval,int limit,int scan,long linkTtl,Configuration custom) {
+record Settings(String token,String guild,String chat,String events,String alerts,String ranks,String webhook,Set<String> panelAdmins,boolean toDc,boolean toMc,boolean sameAuthor,boolean name,boolean avatar,boolean adaptive,boolean history,boolean temporary,long ttl,int maxEntries,boolean daily,ZoneId zone,boolean rank,long interval,int limit,int scan,long linkTtl,boolean recoverHistory,Configuration custom) {
     static final String MC="mc:chat";
     static String ep(String channel){return "dc:"+channel;}
     static Settings load(Path path,InputStream defaults)throws IOException{
@@ -21,7 +21,7 @@ record Settings(String token,String guild,String chat,String events,String alert
         Settings result=new Settings(token,chan(p,"guild"),chan(p,"chat"),chan(p,"events"),chan(p,"alerts"),chan(p,"rankings"),webhook,Set.copyOf(admins),
             b(p,"chat.mc-to-discord",true),b(p,"chat.discord-to-mc",true),b(p,"chat.aggregate-same-author",false),b(p,"chat.linked-name",true),b(p,"chat.linked-avatar",true),
             b(p,"events.adaptive",true),b(p,"events.history",true),b(p,"events.temporary-death",true),n(p,"events.ttl-seconds",60,1,86400)*1000L,n(p,"events.max-entries",15,1,100),b(p,"events.rollover-daily",false),ZoneId.of(p.getProperty("events.timezone","Asia/Taipei")),
-            b(p,"rank.enabled",true),n(p,"rank.refresh-seconds",60,10,86400)*1000L,n(p,"rank.limit",10,1,100),n(p,"rank.scan-per-tick",50,1,200),n(p,"identity.link-seconds",300,30,900)*1000L,custom);
+            b(p,"rank.enabled",true),n(p,"rank.refresh-seconds",60,10,86400)*1000L,n(p,"rank.limit",10,1,100),n(p,"rank.scan-per-tick",50,1,200),n(p,"identity.link-seconds",300,30,900)*1000L,b(p,"chat.recover-history",true),custom);
         result.validateCustom(custom);return result;
     }
     private static String chan(Properties p,String key){String s=p.getProperty("discord."+key,"").strip();if(!s.isEmpty()&&!Wire.id(s))throw new IllegalArgumentException("Invalid discord."+key);return s;}

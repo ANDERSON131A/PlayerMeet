@@ -19,6 +19,7 @@ public final class Engine {
     private final int maxQueue;
     private final Checkpoint checkpoint;
     private boolean dirty=true;
+    private final Map<String,java.util.concurrent.CompletableFuture<Result>> inFlight=new HashMap<>();
     private static final int DEDUP_LIMIT=32768, TRACE_LIMIT=4096, MAX_TTL=8192;
     private Configuration configuration;
     private Map<String,Panel> panels;
@@ -37,7 +38,13 @@ public final class Engine {
         identity=new Identity(state,auth,clock);reload(configuration);
     }
     public Identity identity(){return identity;}
-    public State snapshot(){return state.snapshot();}
+    public State snapshot(){
+        State copy=state.snapshot();
+        // Never allow subsequent unrelated checkpoint writes to erase an in-flight create's write-ahead proof marker.
+        for(Intent intent:copy.queue)if(inFlight.containsKey(intent.op)&&needsProof(intent))intent.uncertain=true;
+        return copy;
+    }
+    public int inFlight(){return inFlight.size();}
     public Configuration configuration(){return configuration;}
     public int pending(){return state.pending();}
     public List<Trace> trace(){return state.trace();}
@@ -52,7 +59,7 @@ public final class Engine {
     private void persist(){
         if(!dirty)return;
         prune();
-        if(checkpoint!=null)checkpoint.save(state.snapshot());
+        if(checkpoint!=null)checkpoint.save(snapshot());
         dirty=false;
     }
     private boolean needsProof(Intent i){return i.action.equals("create")||i.adaptive&&i.action.equals("edit");}
@@ -296,7 +303,9 @@ public final class Engine {
         if(i.action.equals("delete")){Managed m=state.managed.get(i.ref);if(m!=null)m.active=false;syncAfterMutation(i.endpoint);return;}
         Ref ref=r.ref()==null?i.ref:r.ref();
         if(i.action.equals("create")){
-            state.managed.put(ref,new Managed(ref,i.key,i.content,clock.now(),i.generation));
+            var managed=new Managed(ref,i.key,i.content,clock.now(),i.generation);
+            if(i.adaptive&&(state.offline.contains(i.endpoint)||i.boundary!=state.boundaries.getOrDefault(i.endpoint,0L)))managed.active=false;
+            state.managed.put(ref,managed);
             if(!i.key.isEmpty()&&!i.adaptive)state.fixed.put(i.key,ref);
             if(i.ttl>0){String key="ttl:"+i.op;state.jobs.put(key,new Job(key,clock.now()+i.ttl,"ttl",i.endpoint,ref,i.generation));}
             syncAfterMutation(i.endpoint);
@@ -310,6 +319,9 @@ public final class Engine {
         while(steps<100000){
             Set<String> blocked=new HashSet<>(state.offline);blocked.addAll(state.blocked);Intent selected=null;
             for(Intent i:state.queue){
+                var future=inFlight.get(i.op);
+                // A finished mutation must commit even if the endpoint disconnected while it was in flight.
+                if(future!=null){if(future.isDone()){selected=i;break;}blocked.add(i.endpoint);continue;}
                 if(blocked.contains(i.endpoint))continue;
                 if(i.due>clock.now()){blocked.add(i.endpoint);continue;}
                 selected=i;break;
@@ -318,6 +330,8 @@ public final class Engine {
             final Intent i=selected;steps++;
             dirty=true;
             boolean prepared=true;
+            var future=inFlight.get(i.op);
+            if(future==null){
             try{
                 if(i.action.equals("plan"))prepared=plan(i);
                 // Adaptive edits can turn into creates during validation; persist the final op.
@@ -332,14 +346,22 @@ public final class Engine {
             }
             if(!prepared){state.queue.remove(i);persist();continue;}
             beforeSend(i);
+            }
             Result result;
-            try{result=execute(i);}catch(RuntimeException ex){
+            try{
+                if(future!=null){inFlight.remove(i.op);result=future.join();}
+                else if(!i.uncertain&&transport instanceof AsyncTransport async){
+                    var launched=Objects.requireNonNull(async.mutate(i.action,i.endpoint,i.ref,i.content,i.op));
+                    inFlight.put(i.op,launched);
+                    continue;
+                }else result=execute(i);
+            }catch(RuntimeException ex){
                 if(needsProof(i)){i.uncertain=true;state.blocked.add(i.endpoint);}
                 else{i.due=clock.now()+2000;}
                 log("transport-deferred",i.op);dirty=true;persist();continue;
             }
             dirty=true;
-            if(result==null||(i.uncertain&&result.status()==Status.UNKNOWN)){state.blocked.add(i.endpoint);log("uncertain",i.op);persist();continue;}
+            if(result==null||(i.uncertain&&result.status()==Status.UNKNOWN)){if(needsProof(i))i.uncertain=true;state.blocked.add(i.endpoint);log("uncertain",i.op);persist();continue;}
             Status s=result.status();log(s.name(),i.op+":"+i.action);
             if(s==Status.CONFIRMED||(i.action.equals("delete")&&s==Status.NOT_FOUND)){confirm(i,result);state.queue.remove(i);}
             else if(s==Status.TRANSIENT||s==Status.RATE_LIMITED||s==Status.UNKNOWN){

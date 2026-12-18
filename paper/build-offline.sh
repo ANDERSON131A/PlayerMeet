@@ -15,9 +15,11 @@ find paper/src/test/java -name '*.java' | sort > paper/build/tests.txt
 "${compiler[@]}" -source 21 -target 21 -encoding UTF-8 -cp build/playermeet-core.jar:paper/build/classes -d paper/build/test @paper/build/tests.txt
 "${archiver[@]}" --create --file paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar -C build/classes . -C paper/build/classes . -C paper/src/main/resources .
 java -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/test one.ancraft.bridge.paper.AdapterTest | tee paper/reports/adapter-tests.txt
+java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/test one.ancraft.bridge.paper.MutationWireTest | tee paper/reports/mutation-wire-tests.txt
 java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/test one.ancraft.bridge.paper.CheckpointProcessTest | tee paper/reports/checkpoint-process-tests.txt
 mkdir -p paper/build/debug
 find paper/debug/src -name '*.java' | sort > paper/build/debug-sources.txt
 "${compiler[@]}" -source 21 -target 21 -encoding UTF-8 -Xlint:all -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs -d paper/build/debug @paper/build/debug-sources.txt
 ANCRAFT_DISCORD_TOKEN=fixture-token java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs:paper/build/debug one.ancraft.bridge.paper.DebugCli selftest | tee paper/reports/paper-fixture-tests.txt
 java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/debug one.ancraft.bridge.paper.GatewayWireTest | tee paper/reports/gateway-wire-tests.txt
+java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/debug one.ancraft.bridge.paper.HistoryRecoveryTest | tee paper/reports/history-tests.txt

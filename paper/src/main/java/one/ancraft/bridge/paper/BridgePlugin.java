@@ -73,12 +73,20 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         });
     }
     private Consumer<String> feedback(UUID id){return message->Bukkit.getScheduler().runTask(this,()->{Player player=Bukkit.getPlayer(id);if(player!=null)player.sendMessage(Component.text(message));});}
+    @Override public List<String> onTabComplete(CommandSender sender,Command command,String alias,String[] args){
+        BridgeService s=service;if(s==null||!(sender instanceof Player)||!sender.hasPermission("ancraftbridge.chat"))return List.of();
+        if(args.length==1)return List.of("say","tag").stream().filter(x->x.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+        if(args.length==2&&(args[0].equalsIgnoreCase("tag")||args[0].equalsIgnoreCase("say"))){
+            var results=s.completeMention(args[1]);return args[0].equalsIgnoreCase("say")?results.stream().filter(Wire::id).toList():results;
+        }
+        return List.of();
+    }
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args){
-        if(args.length==0){sender.sendMessage("/bridge link | unlink | say <Discord ID> <message> | status | queue | retry | abandon <op-id> | reload | metrics | diagnose | panel");return true;}
+        if(args.length==0){sender.sendMessage("/bridge link | unlink | say <Discord ID> <message> | tag <name> <message> | status | queue | retry | abandon <op-id> | reload | metrics | diagnose | recover-history | panel");return true;}
         BridgeService s=service;
         if(args[0].equalsIgnoreCase("status")){if(sender.hasPermission("ancraftbridge.admin"))sender.sendMessage(s==null?"Bridge not configured":s.status());else sender.sendMessage("Permission denied");return true;}
         if(s==null){sender.sendMessage("Bridge not configured");return true;}
-        if(Set.of("queue","retry","abandon","reload","metrics","diagnose","panel").contains(args[0].toLowerCase(Locale.ROOT))){
+        if(Set.of("queue","retry","abandon","reload","metrics","diagnose","recover-history","panel").contains(args[0].toLowerCase(Locale.ROOT))){
             if(!sender.hasPermission("ancraftbridge.admin")){sender.sendMessage("Permission denied");return true;}
             String action=args[0].toLowerCase(Locale.ROOT);
             if(action.equals("abandon")&&(args.length!=3||!args[1].matches("op-[0-9]+")||!args[2].equals("confirm"))){sender.sendMessage("/bridge abandon <op-id> confirm (inspect Discord first; never resends)");return true;}
@@ -95,12 +103,12 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         switch(args[0].toLowerCase(Locale.ROOT)){
             case "link"->{if(player.hasPermission("ancraftbridge.link"))s.linkCode(id,feedback(player.getUniqueId()));else sender.sendMessage("Permission denied");}
             case "unlink"->{if(player.hasPermission("ancraftbridge.link"))s.unlink(id,feedback(player.getUniqueId()));else sender.sendMessage("Permission denied");}
-            case "say"->{
+            case "say","tag"->{
                 if(!player.hasPermission("ancraftbridge.chat")){sender.sendMessage("Permission denied");break;}
-                if(args.length<3||!Wire.id(args[1])){sender.sendMessage("/bridge say <Discord ID> <message>");break;}
+                if(args.length<3||(args[0].equalsIgnoreCase("say")&&!Wire.id(args[1]))){sender.sendMessage("/bridge tag <Discord name or ID> <message>");break;}
                 String message=String.join(" ",Arrays.copyOfRange(args,2,args.length));
                 if(message.length()>500){sender.sendMessage("Message too long");break;}
-                if(s.chat(id,player.getName(),message,args[1]))sender.sendMessage("已加入跨平台訊息佇列");else sender.sendMessage("Bridge busy");
+                if(!s.chat(id,player.getName(),message,args[1],feedback(player.getUniqueId())))sender.sendMessage("Bridge busy");
             }
             default->sender.sendMessage("Unknown bridge subcommand");
         }

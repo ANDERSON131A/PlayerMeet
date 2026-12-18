@@ -1,0 +1,6 @@
+PASS H01 205 messages across pages oldest-first; cursor roundtrip, no duplicate range
+PASS H02 deleted cursor message still recovers subsequent messages
+PASS H03 gap > 500 rejected without cursor advance
+PASS H04 wrong scope, wrong guild, malformed cursor rejected
+PASS H05 ambiguous name fails closed, exact username/ID resolves
+RESULT: 5 history and mention groups passed

@@ -7,6 +7,8 @@ fi
 export ANCRAFT_DISCORD_TOKEN=fixture-token
 case "${1:-list}" in
   unit) java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/test one.ancraft.bridge.paper.AdapterTest;;
+  history) java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/debug one.ancraft.bridge.paper.HistoryRecoveryTest;;
+  mutation-wire) java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/test one.ancraft.bridge.paper.MutationWireTest;;
   gateway-wire) java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/debug one.ancraft.bridge.paper.GatewayWireTest;;
   *) java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs:paper/build/debug one.ancraft.bridge.paper.DebugCli "$@";;
 esac

@@ -83,6 +83,10 @@ final class DebugWorld implements AutoCloseable {
         Component c=text.equals("NULL")?null:Component.text(text);
         switch(type){case "join"->paper.plugins.fire(new PlayerJoinEvent(c));case "quit"->paper.plugins.fire(new PlayerQuitEvent(c));case "death"->paper.plugins.fire(new PlayerDeathEvent(c));case "achievement"->paper.plugins.fire(new PlayerAdvancementDoneEvent(c));default->throw new IllegalArgumentException(type);}flush();
     }
+    void missed(String text,boolean attachment){discord.human(text,attachment);}
+    void replay(Map<String,Object> m)throws Exception{gateway.event("MESSAGE_CREATE",m);flush();}
+    List<String> complete(String player,String prefix){return plugin.onTabComplete(paper.player(player),new org.bukkit.command.Command(){},"bridge",new String[]{"tag",prefix});}
+    String cursor()throws IOException{return Files.exists(root.resolve("history.cursor"))?Files.readString(root.resolve("history.cursor")).strip():"";}
     void incoming(String text,boolean attachment)throws Exception{gateway.event("MESSAGE_CREATE",discord.human(text,attachment));flush();}
     void ownEcho()throws Exception{
         var msg=discord.snapshot(CHAT).getLast();gateway.event("MESSAGE_CREATE",msg);flush();

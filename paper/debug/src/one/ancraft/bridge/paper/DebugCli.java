@@ -109,14 +109,39 @@ public final class DebugCli {
             w.command("alice","metrics");require(w.paper.alice.last().contains("REST requests="),"metrics");
             w.snapshot();pass("P18 policy rollback, offline refusal, command reconciliation, custom provider and panel controls");
         }
-        System.out.println("RESULT: 18 Paper fixture integration groups passed");
+        try(var w=new DebugWorld()){
+            w.missed("before first installation",false);w.enable();
+            require(!w.paper.alice.last().contains("before first installation"),"do not replay old install history");
+            w.incoming("live before disconnect",false);
+            equal(w.complete("alice","小"),List.of(USER,"小明"),"tab completion observed name + ID");
+            equal(w.complete("hidden","小"),List.of(),"no permission for completion");
+            w.command("alice","tag 小明 hello by name");require(lastContent(w,"chat").contains("<@"+USER+">"),"resolved name tag");
+            w.command("alice","tag unknown nope");require(w.paper.alice.last().contains("Unknown"),"invalid name feedback");
+            w.disconnect();w.missed("lost one",false);w.missed("lost two",true);w.reconnect();
+            w.await(()->w.status().contains("recovered=2"));w.flush();
+            require(w.paper.alice.messages.stream().anyMatch(c->w.visible(c).contains("lost one")),"recover first");
+            require(w.paper.alice.messages.stream().anyMatch(c->w.visible(c).contains("lost two")&&w.visible(c).contains("house.png")),"recover second attachment");
+            long count=w.paper.alice.messages.stream().filter(c->w.visible(c).contains("lost two")).count();
+            w.replay(w.messages("chat").getLast());equal(w.paper.alice.messages.stream().filter(c->w.visible(c).contains("lost two")).count(),count,"gateway replay dedup");
+            w.snapshot();pass("P19 startup baseline, name tag, permission gated completion, reconnect history, late Gateway dedup");
+            w.disable();w.missed("while server down",false);w.enable();w.advance(31000);
+            w.await(()->w.paper.alice.messages.stream().anyMatch(c->w.visible(c).contains("while server down")));
+            require(w.cursor().contains(str(w.messages("chat").getLast(),"id")),"persisted cursor advanced");
+            String prior=w.cursor();w.discord.historyDenied(true);w.missed("history temporarily denied",false);w.command("alice","recover-history");
+            w.await(()->w.status().contains("History HTTP 403"));equal(w.cursor(),prior,"failed history read leaves cursor");
+            w.chat("alice","outgoing still works",false);require(lastContent(w,"chat").contains("outgoing still works"),"outbound unaffected");
+            w.discord.historyDenied(false);w.command("alice","recover-history");
+            w.await(()->w.paper.alice.messages.stream().anyMatch(c->w.visible(c).contains("history temporarily denied")));
+            pass("P20 persistent cursor restart, HTTP 403 isolation, manual recovery retries");
+        }
+        System.out.println("RESULT: 20 Paper fixture integration groups passed");
 
     }
     private static final List<String> COMMANDS=List.of(
         "BridgePlugin.onEnable","BridgePlugin.onDisable","BridgePlugin.chat <player> <text>","BridgePlugin.chatCancelled <player> <text>",
         "BridgePlugin.join <text>","BridgePlugin.quit <text>","BridgePlugin.death <text>","BridgePlugin.advancement <text>",
         "BridgePlugin.onCommand <player> <subcommand>","Gateway.MESSAGE_CREATE <text>","Gateway.ATTACHMENT <text>",
-        "Gateway.INTERACTION_LINK <player>","Gateway.INTERACTION_TOPMONEY","Gateway.disconnect","Gateway.reconnect",
+        "Gateway.INTERACTION_LINK <player>","Gateway.INTERACTION_TOPMONEY","Gateway.disconnect","Gateway.reconnect","Gateway.MISSED <text>","BridgePlugin.complete <player> <prefix>",
         "VaultSnapshot.tick <ticks>","Clock.advance <milliseconds>","MockDiscord.rateLimit","MockDiscord.forbid","snapshot","trace");
     private static void list(){COMMANDS.forEach(System.out::println);}
     private static void call(DebugWorld w,String line)throws Exception{
@@ -131,6 +156,7 @@ public final class DebugCli {
             case "Gateway.INTERACTION_LINK"->System.out.println(w.interaction("link",USER,w.linkCode(first)));
             case "Gateway.INTERACTION_TOPMONEY"->System.out.println(w.interaction("topmoney",USER,null));
             case "Gateway.disconnect"->w.disconnect();case "Gateway.reconnect"->w.reconnect();
+            case "Gateway.MISSED"->w.missed(tail,false);case "BridgePlugin.complete"->System.out.println(w.complete(first,rest));
             case "VaultSnapshot.tick"->w.ticks(Integer.parseInt(first));case "Clock.advance"->w.advance(Long.parseLong(first));
             case "MockDiscord.rateLimit"->w.discord.rateLimit();case "MockDiscord.forbid"->w.discord.denyNext();
             case "snapshot"->w.snapshot();case "trace"->w.discord.trace().forEach(System.out::println);

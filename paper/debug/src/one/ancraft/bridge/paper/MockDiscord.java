@@ -16,7 +16,7 @@ final class MockDiscord implements AutoCloseable {
     private final List<String> operations=new ArrayList<>();
     private final Map<String,String> nonces=new HashMap<>();
     private final Map<String,Map<String,Object>> commands=new LinkedHashMap<>();
-    private boolean rateLimit,denyNext;
+    private boolean rateLimit,denyNext,historyDenied;
     MockDiscord()throws IOException{
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
         server.createContext("/api/v10/",this::handle);server.start();
@@ -31,6 +31,7 @@ final class MockDiscord implements AutoCloseable {
     synchronized String reply(String token){return replies.get(token);}
     synchronized void rateLimit(){rateLimit=true;}
     synchronized void denyNext(){denyNext=true;}
+    synchronized void historyDenied(boolean value){historyDenied=value;}
     static Map<String,Object> user(String id,String name){return map("id",id,"username",name,"global_name",name,"avatar","abc123","bot",false);}
     synchronized Map<String,Object> human(String text,boolean attachment){
         Map<String,Object> m=map("id",next(),"channel_id",CHAT,"guild_id",GUILD,"author",user(USER,"小明"),"member",map("nick","小明"),"content",text,"mentions",List.of(),"attachments",attachment?List.of(map("filename","house.png","url","https://cdn.discordapp.com/attachments/123/456/house.png?sig=fixture")):List.of());
@@ -72,9 +73,17 @@ final class MockDiscord implements AutoCloseable {
                 }
             }
             String[] parts=path.split("/");
+            if(parts.length==2&&parts[0].equals("channels")&&method.equals("GET")){response(e,200,map("id",parts[1],"guild_id",GUILD));return;}
             if(parts.length>=3&&parts[0].equals("channels")&&parts[2].equals("messages")){
                 String channel=parts[1];List<Map<String,Object>> messages=list(channel);
-                if(parts.length==3&&method.equals("GET")){response(e,200,messages.isEmpty()?List.of():List.of(messages.getLast()));return;}
+                if(parts.length==3&&method.equals("GET")){
+                    String query=e.getRequestURI().getRawQuery();int limit=1;String before=null;
+                    if(query!=null)for(String arg:query.split("&")){if(arg.startsWith("limit="))limit=Integer.parseInt(arg.substring(6));if(arg.startsWith("before="))before=arg.substring(7);}
+                    if(historyDenied&&limit>1){response(e,403,map("message","history disabled"));return;}
+                    List<Map<String,Object>> page=new ArrayList<>();
+                    for(int i=messages.size()-1;i>=0&&page.size()<limit;i--){var m=messages.get(i);if(before!=null&&HistoryRecovery.compare(str(m,"id"),before)>=0)continue;var copy=new LinkedHashMap<>(m);copy.remove("guild_id");page.add(copy);}
+                    response(e,200,page);return;
+                }
                 if(parts.length==3&&method.equals("POST")){
                     if(rateLimit){rateLimit=false;response(e,429,map("retry_after",0.01));return;}
                     if(denyNext){denyNext=false;response(e,403,map("message","fixture denied"));return;}

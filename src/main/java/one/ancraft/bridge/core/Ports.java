@@ -16,6 +16,10 @@ public final class Ports {
         Optional<Result> reconcile(String operation);
         default int renderedSize(Content content) { return content.visible().length(); }
     }
+    /** Optional non-blocking mutation port. Engine owns serialization and durable state; transport owns I/O. */
+    public interface AsyncTransport extends Transport {
+        java.util.concurrent.CompletableFuture<Result> mutate(String action,String endpoint,Ref ref,Content content,String operation);
+    }
     /** Atomic durable state replacement. Throw on failure; never partially publish. */
     @FunctionalInterface public interface Checkpoint { void save(State state); }
     public interface Provider { Snapshot snapshot(String key) throws ProviderException; }

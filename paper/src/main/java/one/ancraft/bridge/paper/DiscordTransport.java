@@ -12,13 +12,14 @@ final class DiscordTransport implements Transport {
     private final Settings config;
     private final Consumer<Content> minecraft;
     private final Clock clock;
-    private final Map<Ref,Boolean> webhooks=new LinkedHashMap<>();
-    private final Map<String,Result> operations=new LinkedHashMap<>();
-    private final Map<String,String> nonceOps=new LinkedHashMap<>();
+    private final Map<Ref,Boolean> webhooks=Collections.synchronizedMap(new LinkedHashMap<>());
+    private final Map<String,Result> operations=Collections.synchronizedMap(new LinkedHashMap<>());
+    private final Map<String,String> nonceOps=Collections.synchronizedMap(new LinkedHashMap<>());
     private final String noncePrefix=UUID.randomUUID().toString().replace("-","").substring(0,12);
     private final Map<String,Message> tails=new HashMap<>();
     private final Set<String> tailKnown=new HashSet<>();
-    private String ownId="",webhookId="";
+    private final Object tailLock=new Object();
+    private volatile String ownId="",webhookId="";
     private long localId;
     DiscordTransport(DiscordRest rest,Settings config,Consumer<Content> minecraft){this(rest,config,minecraft,System::currentTimeMillis);}
     DiscordTransport(DiscordRest rest,Settings config,Consumer<Content> minecraft,Clock clock){this.rest=rest;this.config=config;this.minecraft=minecraft;this.clock=clock;}
@@ -30,7 +31,7 @@ final class DiscordTransport implements Transport {
             webhookId=str(wh.object(),"id");
         }
     }
-    private static <K,V> void putBounded(Map<K,V> map,K key,V value){map.put(key,value);while(map.size()>16384)map.remove(map.keySet().iterator().next());}
+    private static <K,V> void putBounded(Map<K,V> map,K key,V value){synchronized(map){map.put(key,value);while(map.size()>16384)map.remove(map.keySet().iterator().next());}}
     String ownId(){return ownId;}
     boolean mine(Map<String,Object> m){String a=str(obj(m.get("author")),"id");return (!ownId.isEmpty()&&ownId.equals(a))||(!webhookId.isEmpty()&&webhookId.equals(str(m,"webhook_id")));}
     Message decode(Map<String,Object> m){
@@ -42,26 +43,30 @@ final class DiscordTransport implements Transport {
     }
     Message observed(Map<String,Object> m){
         var message=decode(m);String ep=message.ref().endpoint();
-        // READY/replay can deliver duplicates or older events. Keep only monotonic message IDs.
-        Message old=tails.get(ep);
-        if(old==null||compareSnowflake(message.ref().id(),old.ref().id())>=0){tails.put(ep,message);tailKnown.add(ep);}
+        recordTail(ep,message);
         String op=nonceOps.get(str(m,"nonce"));if(op!=null&&mine(m))putBounded(operations,op,Result.ok(message.ref()));
         return message;
     }
-    boolean isTail(Message m){return tails.get(m.ref().endpoint())!=null&&tails.get(m.ref().endpoint()).ref().equals(m.ref());}
-    void removed(Ref ref){if(tails.containsKey(ref.endpoint())&&tails.get(ref.endpoint()).ref().equals(ref)){tails.remove(ref.endpoint());tailKnown.remove(ref.endpoint());}}
-    void invalidate(){tails.clear();tailKnown.clear();}
+    private void recordTail(String ep,Message message){synchronized(tailLock){
+        Message old=tails.get(ep);
+        if(old==null||compareSnowflake(message.ref().id(),old.ref().id())>=0){tails.put(ep,message);tailKnown.add(ep);}
+    }}
+    boolean isTail(Message m){synchronized(tailLock){return tails.get(m.ref().endpoint())!=null&&tails.get(m.ref().endpoint()).ref().equals(m.ref());}}
+    void removed(Ref ref){synchronized(tailLock){if(tails.containsKey(ref.endpoint())&&tails.get(ref.endpoint()).ref().equals(ref)){tails.remove(ref.endpoint());tailKnown.remove(ref.endpoint());}}}
+    void invalidate(){synchronized(tailLock){tails.clear();tailKnown.clear();}}
     private static int compareSnowflake(String a,String b){return new java.math.BigInteger(a).compareTo(new java.math.BigInteger(b));}
     @Override public Capabilities capabilities(String ep){return ep.equals(Settings.MC)?new Capabilities(false,false,false,true,true,8192):Capabilities.full();}
     @Override public Optional<Message> tail(String ep){
         if(ep.equals(Settings.MC))return Optional.empty();
-        if(tailKnown.contains(ep))return Optional.ofNullable(tails.get(ep));
+        synchronized(tailLock){if(tailKnown.contains(ep))return Optional.ofNullable(tails.get(ep));}
         try{
             var r=rest.get("channels/"+channel(ep)+"/messages?limit=1");
             if(r.code()!=200)throw new IllegalStateException("Discord tail unavailable HTTP "+r.code());
-            var values=arr(r.body());tailKnown.add(ep);
-            if(values.isEmpty()){tails.remove(ep);return Optional.empty();}
-            var m=decode(obj(values.getFirst()));tails.put(ep,m);return Optional.of(m);
+            var values=arr(r.body());
+            synchronized(tailLock){
+                if(values.isEmpty()){tailKnown.add(ep);return Optional.ofNullable(tails.get(ep));}
+                var m=decode(obj(values.getFirst()));recordTail(ep,m);return Optional.ofNullable(tails.get(ep));
+            }
         }catch(InterruptedException e){Thread.currentThread().interrupt();throw new IllegalStateException("Discord tail interrupted");}catch(IOException e){throw new IllegalStateException("Discord tail unavailable");}
     }
     @Override public Optional<Message> lookup(Ref ref){
@@ -93,7 +98,7 @@ final class DiscordTransport implements Transport {
     }
     @Override public int renderedSize(Content c){return str(payload(c,false,true),"content").length();}
     @Override public Result create(String ep,Content content,String operation){
-        if(operations.containsKey(operation))return operations.get(operation);
+        Result existing=operations.get(operation);if(existing!=null)return existing;
         if(ep.equals(Settings.MC)){minecraft.accept(content);Result ok=Result.ok(new Ref(ep,"local-"+(++localId)));putBounded(operations,operation,ok);return ok;}
         boolean wh=!config.webhook().isBlank()&&ep.equals(Settings.ep(config.chat()))&&!content.actor().isEmpty();
         var body=payload(content,wh,!wh);
@@ -101,7 +106,7 @@ final class DiscordTransport implements Transport {
         return send("POST",wh?config.webhook()+"?wait=true":"channels/"+channel(ep)+"/messages",body,!wh,operation,ep,null,wh);
     }
     @Override public Result edit(Ref ref,Content content,String operation){
-        if(operations.containsKey(operation))return operations.get(operation);
+        Result existing=operations.get(operation);if(existing!=null)return existing;
         if(!webhooks.containsKey(ref)){
             var remote=lookup(ref);if(remote.isEmpty())return Result.fail(Status.NOT_FOUND);
             if(!remote.get().owner().equals("core"))return Result.fail(Status.FORBIDDEN);
@@ -111,7 +116,7 @@ final class DiscordTransport implements Transport {
         return send("PATCH",wh?config.webhook()+"/messages/"+ref.id():"channels/"+channel(ref.endpoint())+"/messages/"+ref.id(),payload(content,false,!wh),!wh,operation,ref.endpoint(),ref,wh);
     }
     @Override public Result delete(Ref ref,String operation){
-        if(operations.containsKey(operation))return operations.get(operation);
+        Result existing=operations.get(operation);if(existing!=null)return existing;
         if(!webhooks.containsKey(ref)){
             var remote=lookup(ref);if(remote.isEmpty())return Result.fail(Status.NOT_FOUND);
             if(!remote.get().owner().equals("core"))return Result.fail(Status.FORBIDDEN);
@@ -125,7 +130,7 @@ final class DiscordTransport implements Transport {
             if(body!=null&&str(obj(body),"content").length()>2000)return Result.fail(Status.UNSUPPORTED);
             var r=rest.request(method,path,body,auth);
             if(r.code()>=200&&r.code()<300){
-                if(method.equals("POST")){String id=str(r.object(),"id");if(!id(id))return Result.fail(Status.UNKNOWN);ref=new Ref(ep,id);putBounded(webhooks,ref,wh);var m=decode(r.object());tails.put(ep,m);tailKnown.add(ep);}
+                if(method.equals("POST")){String id=str(r.object(),"id");if(!id(id))return Result.fail(Status.UNKNOWN);ref=new Ref(ep,id);putBounded(webhooks,ref,wh);var m=decode(r.object());recordTail(ep,m);}
                 if(method.equals("DELETE"))removed(ref);
                 Result ok=Result.ok(ref);putBounded(operations,op,ok);return ok;
             }

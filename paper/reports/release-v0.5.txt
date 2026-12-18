@@ -1,0 +1,23 @@
+PlayerMeet 0.5.0-SNAPSHOT offline verification
+Command: ./paper/build-offline.sh (clean compile with final sources), exit 0
+RESULT: 39 passed, 0 failed
+RESULT: 4 scenarios passed
+RESULT: 11 durability groups passed
+RESULT: 6 customization groups passed
+RESULT: 1 virtual soak group passed
+RESULT: 3 asynchronous mutation groups passed
+RESULT: 16 adapter tests passed
+RESULT: 1 concurrent HTTP group passed
+RESULT: 2 subprocess/filesystem groups passed
+RESULT: 20 Paper fixture integration groups passed
+RESULT: 4 Gateway wire tests passed
+RESULT: 5 history and mention groups passed
+Total 112 test groups passed (not code coverage).
+SAMPLE virtualHour=6 Counts[pending=0, jobs=1, managed=3, dedup=1080, profiles=0, trace=2, blocked=0] panel=m-1 history=m-3
+SAMPLE virtualHour=12 Counts[pending=0, jobs=1, managed=3, dedup=2160, profiles=0, trace=2, blocked=0] panel=m-1 history=m-3
+SAMPLE virtualHour=18 Counts[pending=0, jobs=1, managed=3, dedup=3240, profiles=0, trace=2, blocked=0] panel=m-1 history=m-3
+SAMPLE virtualHour=24 Counts[pending=0, jobs=1, managed=3, dedup=4320, profiles=0, trace=2, blocked=0] panel=m-1 history=m-3
+PASS S01 24 virtual hours, 4320 input calls, 12 disconnect/reconnect cycles, 24 codec restarts; chat=1440, one history, one panel, zero alerts
+MEASURE highPending=2 highJobs=2 maxCheckpointBytes=261243 elapsedMs=1107
+RESULT: 1 virtual soak group passed
+Official build exit 2: Java 25/Maven missing. No real Paper/Vault/Discord E2E; no 24h real-time soak.
