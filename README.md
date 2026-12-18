@@ -2,7 +2,89 @@
 
 跨平台、事件驅動的社群訊息與互動核心。第一個預定交付是 Minecraft Paper × Discord 整合插件，但核心不知道這兩個平台的存在。以可自動回歸測試的 Software-in-the-Loop (SITL) 實現作為第一階段交付門檻，而非依靠人工開服測試。
 
-> 此分支（dev/core）是 Java 21 核心實作與 SITL 交付；原 plan 分支仍保留規劃基線。未包含真實平台 Adapter 或生產部署。
+> 此分支（paper）在原本 Java 21 核心上新增 Paper／Purpur 26.x 與 Discord 外殼。原 plan、dev/core 分支完整保留；目前為候選整合版本，尚未經真實伺服器載入驗證。
+
+## 一、專案交付
+
+| 交付物 | 說明 |
+|---|---|
+| `ancraft-bridge-paper.zip` | 完整工程：原始碼、Git 歷史、設定檔、建置腳本、實際測試報告及候選 JAR |
+| `ancraft-bridge-paper.bundle` | Git Repository，保留全部四個分支，可直接 clone |
+| `AncraftBridge-OFFLINE-CANDIDATE.jar` | 已編譯、通過離線測試的候選插件，尚未經真實 Paper 26.x 伺服器載入驗證 |
+
+從 Bundle 取得完整工程：
+
+```bash
+git clone -b paper ancraft-bridge-paper.bundle ancraft-bridge-paper
+cd ancraft-bridge-paper
+```
+
+正式建置需要 Java 25 JDK、Maven 3.9+ 和官方 Paper API 依賴：
+
+```bash
+./paper/build.sh
+# 產物：paper/target/AncraftBridge.jar
+```
+
+離線候選建置及測試：`./paper/build-offline.sh`。完整安裝、Discord Bot 設定與部署驗證參閱 [Paper 使用手冊](paper/README.md)。
+
+## 二、Repository 分支
+
+```mermaid
+flowchart LR
+    A["main · 初始化"] --> B["plan · 開發規格"]
+    B --> C["dev/core · Java core + SITL"]
+    C --> D["paper · Paper + Discord adapter"]
+```
+
+| 分支 | 職責 |
+|---|---|
+| `main` | Repository 初始化 |
+| `plan` | 完整需求、架構與開發規格 |
+| `dev/core` | 平台無關 Java 核心與 SITL |
+| `paper` | Paper／Purpur 26.x + Discord 外殼、Vault 整合及建置 |
+
+當前分支：`paper`。核心程式碼獨立於所有平台 Adapter，不因外殼的增加而修改相依性。
+
+## 三、外殼架構
+
+```mermaid
+flowchart TD
+    A[Minecraft Paper / Purpur] <--> B[Paper Adapter]
+    B <--> C[Java Bridge Core]
+    C <--> D[Discord Transport]
+    D <--> E[Discord REST API]
+    F[Discord Gateway] <--> G[Discord Server]
+    E <--> G
+    F --> C
+    H[Vault Economy] --> I[Data Provider]
+    I --> C
+    J[Configuration] --> B
+    K[Account Links] <--> B
+```
+
+Discord 網路操作使用 Java HTTP Client 與 WebSocket，不需要另外打包 JDA。核心保持 Java 21、無第三方依賴；Paper 外殼的正式建置目標為 Java 25 / Paper 26.x。
+
+## 四、外殼功能
+
+| 功能 | 實作狀態 |
+|---|---|
+| Minecraft 與 Discord 雙向聊天 | 已實作 |
+| 綁定 Discord 名稱及頭像的 Webhook | 已實作（需設定聊天 Webhook） |
+| 一次性帳號綁定碼 | 已實作 |
+| 帳號綁定持久化 | 已實作 |
+| MC 點擊訊息提及 Discord 使用者 | 已實作（以建議指令操作） |
+| 附件顯示為可點擊檔名 | 已實作 |
+| 死亡與成就彙整 | 已實作 |
+| 自適應訊息聚合 | 已實作 |
+| 自動刪除臨時訊息 | 已實作 |
+| Vault 經濟資料提供者 | 已實作 |
+| `/topmoney` 動態排行榜 | 已實作 |
+| Gateway 心跳與重新連線 | 已實作 |
+
+Vault 排行榜以伺服器已知的玩家帳號為資料來源，未保證包含經濟插件內的所有帳戶，因此明確標記為部分資料。
+
+> 「已實作」代表已有相應程式碼，並不代表所有功能已通過真實 Minecraft、Discord 或 Vault 環境的 E2E 驗證。正式 Paper API 編譯及伺服器載入仍待驗證；核心 managed message / TTL 狀態目前不具備跨程序持久化。詳細限制見 [Paper 使用手冊](paper/README.md)。
 
 ## 閱讀順序
 
@@ -28,11 +110,11 @@
 - 事件優先：聊天、事件通知和資料面板共享輸出基礎設施。
 - 訊息亦有生命週期：新增、追加、替換、到期、封存、復原。
 - 先測核心：可控時間、可重播事件、虛擬平台、故障注入；未來 Adapter 再以整合測試驗證。
-- 避免 overengineering：第一版不做通用工作流節點編輯器、真實 Bot、Paper JAR 或網頁後台。
+- 避免 overengineering：核心第一版不包含平台 SDK、通用工作流節點編輯器或網頁後台；Paper JAR 由獨立外殼分支負責。
 
 ## Git 工作方式
 
-`main` 僅初始化；`plan` 是本次規劃基線。建議本地 Agent 從 plan 建立 `dev/core`，將實作與規劃變更分別提交。待設計決策定稿與驗收後再合併。
+`main` 僅初始化；`plan` 是規劃基線；`dev/core` 保存核心實作；`paper` 保存平台外殼。後續核心變更先在 dev/core 維護，經測試後整合到 paper。
 
 ```bash
 git clone -b plan ancraft-bridge-core-plan.bundle ancraft-bridge-core
@@ -56,7 +138,3 @@ java -cp build/classes:build/test-classes one.ancraft.bridge.sitl.Demo
 ```
 
 使用方式、實作範圍及剩餘限制見 [IMPLEMENTATION.md](docs/IMPLEMENTATION.md)。
-
-## Paper branch
-
-The `paper` branch adds the Paper 26.x / Discord adapter in `paper/`; core source remains independent. See [paper/README.md](paper/README.md) for official Maven build and staging deployment steps. The offline candidate is not a live-server-verified release.
