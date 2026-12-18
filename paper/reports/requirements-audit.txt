@@ -1,0 +1,21 @@
+PlayerMeet 0.6.1 | d4a6fe5 | offline build exit 0
+RESULT: 39 passed, 0 failed
+RESULT: 4 scenarios passed
+RESULT: 11 durability groups passed
+RESULT: 6 customization groups passed
+RESULT: 1 virtual soak group passed
+RESULT: 3 asynchronous mutation groups passed
+RESULT: 16 adapter tests passed
+RESULT: 1 concurrent HTTP group passed
+RESULT: 2 subprocess/filesystem groups passed
+RESULT: 25 Paper fixture integration groups passed
+RESULT: 4 Gateway wire tests passed
+RESULT: 5 history and mention groups passed
+RESULT: 5 CLI command groups passed
+PASS A1 YAML + auto-created webhook + link + guild nickname and avatar
+PASS A2 death alert count at 59999ms=1, at 60000ms=0, history retained
+PASS A3 same message after 61 virtual minutes, new message after human
+OBSERVE bad say syntax -> /playermeet tag <暱稱或 ID> <訊息>　按 Tab 選人
+OBSERVE bad help argument -> PlayerMeet  ·  跨服聊天
+PASS S01 24 virtual hours, 4320 input calls, 12 disconnect/reconnect cycles, 24 codec restarts; chat=1440, one history, one panel, zero alerts
+Official build blocked: missing Maven/Java 25. Remote verification blocked: GitHub DNS.

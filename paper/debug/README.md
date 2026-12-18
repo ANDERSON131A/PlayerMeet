@@ -95,3 +95,11 @@ python3 paper/debug/real-server-smoke.py \
 Read and accept the Minecraft EULA before passing the flag. The script starts an isolated temporary server bound to loopback, without Discord credentials, waits for startup, checks plugin enabling and `bridge status`, then stops it. This smoke tests actual loading and command registration, not authenticated Discord/Vault E2E. Official dependencies, real server JAR, and Java 25 were unavailable in the development VM; do not confuse fixture integration with real Minecraft server validation.
 
 P19: reconnect history + named tags; P20: persisted cursor, denied REST isolation and retry. A01—A03: asynchronous core FIFO and in-flight checkpoint; W01: real concurrent loopback HTTP. S01: 24 simulated hours, not 24 real hours. H01—H05: recovery pagination, scope, cap and ambiguity.
+
+### 0.6.1 requirements audit
+
+After the offline build, run this additional check from the repository root. It uses the loopback fixture and virtual time. A1–A3 are assertions. OBSERVE lines report UX issues for review.
+
+```bash
+env -u ANCRAFT_DISCORD_TOKEN java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs:paper/build/debug one.ancraft.bridge.paper.ExtraAudit
+```
