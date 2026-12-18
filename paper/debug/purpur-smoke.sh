@@ -15,4 +15,5 @@ curl --proto '=https' --proto-redir '=https' -fsSL --max-time 180 --retry 2 "$ba
 # Check the build fingerprint published by the Purpur API. Transport is HTTPS.
 echo "dcb329eabfabbf621c6eede675c1eae6  $tmp/purpur.jar" | md5sum --check -
 sha256sum "$tmp/purpur.jar" paper/target/PlayerMeet.jar
-python3 paper/debug/real-server-smoke.py --server-jar "$tmp/purpur.jar" --plugin-jar paper/target/PlayerMeet.jar --accept-eula --timeout 300
+if command -v python3 >/dev/null; then py=(python3); else py=(python); fi
+"${py[@]}" paper/debug/real-server-smoke.py --server-jar "$tmp/purpur.jar" --plugin-jar paper/target/PlayerMeet.jar --accept-eula --timeout 300

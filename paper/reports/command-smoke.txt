@@ -1,47 +1,47 @@
-PASS CLI01 packaged command metadata [bridge, playermeet, discord] â€¢ /<command> help
-bob > /bridge => PlayerMeet  Â·  è·¨æœèŠå¤© |   /bridge link  å–å¾— Discord ç¶å®šç¢¼ |   /bridge unlink  è§£é™¤å¸³è™Ÿç¶å®š |   /bridge tag  <æš±ç¨±> <è¨Šæ¯>ã€€æŒ‰ Tab é¸äºº |   /bridge say  <Discord ID> <è¨Šæ¯>
-bob > /bridge help => PlayerMeet  Â·  è·¨æœèŠå¤© |   /bridge link  å–å¾— Discord ç¶å®šç¢¼ |   /bridge unlink  è§£é™¤å¸³è™Ÿç¶å®š |   /bridge tag  <æš±ç¨±> <è¨Šæ¯>ã€€æŒ‰ Tab é¸äºº |   /bridge say  <Discord ID> <è¨Šæ¯>
-alice > /bridge help admin => PlayerMeet  Â·  ç®¡ç†å·¥å…· |   /bridge status  æŸ¥çœ‹é€£ç·šèˆ‡ Webhook |   /bridge panel  list / refresh / stopã€€ç®¡ç†é¢æ¿ |   /bridge diagnose  è¨ºæ–·è·¯ç”±èˆ‡è³‡æ–™ä¾†æº |   /bridge metrics  é¡¯ç¤ºåŸ·è¡Œçµ±è¨ˆ |   /bridge reload  é‡è¼‰è¨­å®šã€æ–‡æ¡ˆèˆ‡äº‹ä»¶è¦å‰‡ |   /bridge recover-history  è£œå›éºæ¼çš„èŠå¤©è¨Šæ¯ |   /bridge queue  æª¢æŸ¥å¾…é€ä½‡åˆ— |   /bridge retry  é‡æ–°æ ¸å°æœªç¢ºèªæ“ä½œ |   /bridge abandon  <æ“ä½œ ID> confirmã€€æ”¾æ£„æ“ä½œ |   /bridge help  â€º ç©å®¶æŒ‡ä»¤
-bob > /playermeet => PlayerMeet  Â·  è·¨æœèŠå¤© |   /playermeet link  å–å¾— Discord ç¶å®šç¢¼ |   /playermeet unlink  è§£é™¤å¸³è™Ÿç¶å®š |   /playermeet tag  <æš±ç¨±> <è¨Šæ¯>ã€€æŒ‰ Tab é¸äºº |   /playermeet say  <Discord ID> <è¨Šæ¯>
-bob > /playermeet help => PlayerMeet  Â·  è·¨æœèŠå¤© |   /playermeet link  å–å¾— Discord ç¶å®šç¢¼ |   /playermeet unlink  è§£é™¤å¸³è™Ÿç¶å®š |   /playermeet tag  <æš±ç¨±> <è¨Šæ¯>ã€€æŒ‰ Tab é¸äºº |   /playermeet say  <Discord ID> <è¨Šæ¯>
-alice > /playermeet help admin => PlayerMeet  Â·  ç®¡ç†å·¥å…· |   /playermeet status  æŸ¥çœ‹é€£ç·šèˆ‡ Webhook |   /playermeet panel  list / refresh / stopã€€ç®¡ç†é¢æ¿ |   /playermeet diagnose  è¨ºæ–·è·¯ç”±èˆ‡è³‡æ–™ä¾†æº |   /playermeet metrics  é¡¯ç¤ºåŸ·è¡Œçµ±è¨ˆ |   /playermeet reload  é‡è¼‰è¨­å®šã€æ–‡æ¡ˆèˆ‡äº‹ä»¶è¦å‰‡ |   /playermeet recover-history  è£œå›éºæ¼çš„èŠå¤©è¨Šæ¯ |   /playermeet queue  æª¢æŸ¥å¾…é€ä½‡åˆ— |   /playermeet retry  é‡æ–°æ ¸å°æœªç¢ºèªæ“ä½œ |   /playermeet abandon  <æ“ä½œ ID> confirmã€€æ”¾æ£„æ“ä½œ |   /playermeet help  â€º ç©å®¶æŒ‡ä»¤
-bob > /discord => PlayerMeet  Â·  è·¨æœèŠå¤© |   /discord link  å–å¾— Discord ç¶å®šç¢¼ |   /discord unlink  è§£é™¤å¸³è™Ÿç¶å®š |   /discord tag  <æš±ç¨±> <è¨Šæ¯>ã€€æŒ‰ Tab é¸äºº |   /discord say  <Discord ID> <è¨Šæ¯>
-bob > /discord help => PlayerMeet  Â·  è·¨æœèŠå¤© |   /discord link  å–å¾— Discord ç¶å®šç¢¼ |   /discord unlink  è§£é™¤å¸³è™Ÿç¶å®š |   /discord tag  <æš±ç¨±> <è¨Šæ¯>ã€€æŒ‰ Tab é¸äºº |   /discord say  <Discord ID> <è¨Šæ¯>
-alice > /discord help admin => PlayerMeet  Â·  ç®¡ç†å·¥å…· |   /discord status  æŸ¥çœ‹é€£ç·šèˆ‡ Webhook |   /discord panel  list / refresh / stopã€€ç®¡ç†é¢æ¿ |   /discord diagnose  è¨ºæ–·è·¯ç”±èˆ‡è³‡æ–™ä¾†æº |   /discord metrics  é¡¯ç¤ºåŸ·è¡Œçµ±è¨ˆ |   /discord reload  é‡è¼‰è¨­å®šã€æ–‡æ¡ˆèˆ‡äº‹ä»¶è¦å‰‡ |   /discord recover-history  è£œå›éºæ¼çš„èŠå¤©è¨Šæ¯ |   /discord queue  æª¢æŸ¥å¾…é€ä½‡åˆ— |   /discord retry  é‡æ–°æ ¸å°æœªç¢ºèªæ“ä½œ |   /discord abandon  <æ“ä½œ ID> confirmã€€æ”¾æ£„æ“ä½œ |   /discord help  â€º ç©å®¶æŒ‡ä»¤
-console > /playermeet => PlayerMeet  Â·  ç®¡ç†å·¥å…· |   /playermeet status  æŸ¥çœ‹é€£ç·šèˆ‡ Webhook |   /playermeet panel  list / refresh / stopã€€ç®¡ç†é¢æ¿ |   /playermeet diagnose  è¨ºæ–·è·¯ç”±èˆ‡è³‡æ–™ä¾†æº |   /playermeet metrics  é¡¯ç¤ºåŸ·è¡Œçµ±è¨ˆ |   /playermeet reload  é‡è¼‰è¨­å®šã€æ–‡æ¡ˆèˆ‡äº‹ä»¶è¦å‰‡ |   /playermeet recover-history  è£œå›éºæ¼çš„èŠå¤©è¨Šæ¯ |   /playermeet queue  æª¢æŸ¥å¾…é€ä½‡åˆ— |   /playermeet retry  é‡æ–°æ ¸å°æœªç¢ºèªæ“ä½œ |   /playermeet abandon  <æ“ä½œ ID> confirmã€€æ”¾æ£„æ“ä½œ
-bob > /discord ? => PlayerMeet  Â·  è·¨æœèŠå¤© |   /discord link  å–å¾— Discord ç¶å®šç¢¼ |   /discord unlink  è§£é™¤å¸³è™Ÿç¶å®š |   /discord tag  <æš±ç¨±> <è¨Šæ¯>ã€€æŒ‰ Tab é¸äºº |   /discord say  <Discord ID> <è¨Šæ¯>
-bob > /bridge missing => æœªçŸ¥æŒ‡ä»¤ã€‚è¼¸å…¥ /bridge help æŸ¥çœ‹å¯ç”¨æŒ‡ä»¤
-bob > /playermeet reload => ä½ æ²’æœ‰æ¬Šé™åŸ·è¡Œé€™å€‹æŒ‡ä»¤
-alice > /playermeet reload extra => ç”¨æ³• /playermeet reload
-console > /bridge reload => Bridge not configured Â· è«‹è¨­å®š config.yml çš„ discord.tokenï¼Œå†åŸ·è¡Œ /playermeet reload
+PASS CLI01 packaged command metadata [bridge, playermeet, discord] ? /<command> help
+bob > /bridge => PlayerMeet  ¡P  ¸óªA²á¤Ñ |   /bridge link  ¨ú±o Discord ¸j©w½X |   /bridge unlink  ¸Ñ°£±b¸¹¸j©w |   /bridge tag  <¼ÊºÙ> <°T®§>¡@«ö Tab ¿ï¤H |   /bridge say  <Discord ID> <°T®§>
+bob > /bridge help => PlayerMeet  ¡P  ¸óªA²á¤Ñ |   /bridge link  ¨ú±o Discord ¸j©w½X |   /bridge unlink  ¸Ñ°£±b¸¹¸j©w |   /bridge tag  <¼ÊºÙ> <°T®§>¡@«ö Tab ¿ï¤H |   /bridge say  <Discord ID> <°T®§>
+alice > /bridge help admin => PlayerMeet  ¡P  ºŞ²z¤u¨ã |   /bridge status  ¬d¬İ³s½u»P Webhook |   /bridge panel  list / refresh / stop¡@ºŞ²z­±ªO |   /bridge diagnose  ¶EÂ_¸ô¥Ñ»P¸ê®Æ¨Ó·½ |   /bridge metrics  Åã¥Ü°õ¦æ²Î­p |   /bridge reload  ­«¸ü³]©w¡B¤å®×»P¨Æ¥ó³W«h |   /bridge recover-history  ¸É¦^¿òº|ªº²á¤Ñ°T®§ |   /bridge queue  ÀË¬d«İ°e¦î¦C |   /bridge retry  ­«·s®Ö¹ï¥¼½T»{¾Ş§@ |   /bridge abandon  <¾Ş§@ ID> confirm¡@©ñ±ó¾Ş§@ |   /bridge help  ? ª±®a«ü¥O
+bob > /playermeet => PlayerMeet  ¡P  ¸óªA²á¤Ñ |   /playermeet link  ¨ú±o Discord ¸j©w½X |   /playermeet unlink  ¸Ñ°£±b¸¹¸j©w |   /playermeet tag  <¼ÊºÙ> <°T®§>¡@«ö Tab ¿ï¤H |   /playermeet say  <Discord ID> <°T®§>
+bob > /playermeet help => PlayerMeet  ¡P  ¸óªA²á¤Ñ |   /playermeet link  ¨ú±o Discord ¸j©w½X |   /playermeet unlink  ¸Ñ°£±b¸¹¸j©w |   /playermeet tag  <¼ÊºÙ> <°T®§>¡@«ö Tab ¿ï¤H |   /playermeet say  <Discord ID> <°T®§>
+alice > /playermeet help admin => PlayerMeet  ¡P  ºŞ²z¤u¨ã |   /playermeet status  ¬d¬İ³s½u»P Webhook |   /playermeet panel  list / refresh / stop¡@ºŞ²z­±ªO |   /playermeet diagnose  ¶EÂ_¸ô¥Ñ»P¸ê®Æ¨Ó·½ |   /playermeet metrics  Åã¥Ü°õ¦æ²Î­p |   /playermeet reload  ­«¸ü³]©w¡B¤å®×»P¨Æ¥ó³W«h |   /playermeet recover-history  ¸É¦^¿òº|ªº²á¤Ñ°T®§ |   /playermeet queue  ÀË¬d«İ°e¦î¦C |   /playermeet retry  ­«·s®Ö¹ï¥¼½T»{¾Ş§@ |   /playermeet abandon  <¾Ş§@ ID> confirm¡@©ñ±ó¾Ş§@ |   /playermeet help  ? ª±®a«ü¥O
+bob > /discord => PlayerMeet  ¡P  ¸óªA²á¤Ñ |   /discord link  ¨ú±o Discord ¸j©w½X |   /discord unlink  ¸Ñ°£±b¸¹¸j©w |   /discord tag  <¼ÊºÙ> <°T®§>¡@«ö Tab ¿ï¤H |   /discord say  <Discord ID> <°T®§>
+bob > /discord help => PlayerMeet  ¡P  ¸óªA²á¤Ñ |   /discord link  ¨ú±o Discord ¸j©w½X |   /discord unlink  ¸Ñ°£±b¸¹¸j©w |   /discord tag  <¼ÊºÙ> <°T®§>¡@«ö Tab ¿ï¤H |   /discord say  <Discord ID> <°T®§>
+alice > /discord help admin => PlayerMeet  ¡P  ºŞ²z¤u¨ã |   /discord status  ¬d¬İ³s½u»P Webhook |   /discord panel  list / refresh / stop¡@ºŞ²z­±ªO |   /discord diagnose  ¶EÂ_¸ô¥Ñ»P¸ê®Æ¨Ó·½ |   /discord metrics  Åã¥Ü°õ¦æ²Î­p |   /discord reload  ­«¸ü³]©w¡B¤å®×»P¨Æ¥ó³W«h |   /discord recover-history  ¸É¦^¿òº|ªº²á¤Ñ°T®§ |   /discord queue  ÀË¬d«İ°e¦î¦C |   /discord retry  ­«·s®Ö¹ï¥¼½T»{¾Ş§@ |   /discord abandon  <¾Ş§@ ID> confirm¡@©ñ±ó¾Ş§@ |   /discord help  ? ª±®a«ü¥O
+console > /playermeet => PlayerMeet  ¡P  ºŞ²z¤u¨ã |   /playermeet status  ¬d¬İ³s½u»P Webhook |   /playermeet panel  list / refresh / stop¡@ºŞ²z­±ªO |   /playermeet diagnose  ¶EÂ_¸ô¥Ñ»P¸ê®Æ¨Ó·½ |   /playermeet metrics  Åã¥Ü°õ¦æ²Î­p |   /playermeet reload  ­«¸ü³]©w¡B¤å®×»P¨Æ¥ó³W«h |   /playermeet recover-history  ¸É¦^¿òº|ªº²á¤Ñ°T®§ |   /playermeet queue  ÀË¬d«İ°e¦î¦C |   /playermeet retry  ­«·s®Ö¹ï¥¼½T»{¾Ş§@ |   /playermeet abandon  <¾Ş§@ ID> confirm¡@©ñ±ó¾Ş§@
+bob > /discord ? => PlayerMeet  ¡P  ¸óªA²á¤Ñ |   /discord link  ¨ú±o Discord ¸j©w½X |   /discord unlink  ¸Ñ°£±b¸¹¸j©w |   /discord tag  <¼ÊºÙ> <°T®§>¡@«ö Tab ¿ï¤H |   /discord say  <Discord ID> <°T®§>
+bob > /bridge missing => ¥¼ª¾«ü¥O¡C¿é¤J /bridge help ¬d¬İ¥i¥Î«ü¥O
+bob > /playermeet reload => §A¨S¦³Åv­­°õ¦æ³o­Ó«ü¥O
+alice > /playermeet reload extra => ¥Îªk /playermeet reload
+console > /bridge reload => Bridge not configured ¡P ½Ğ³]©w config.yml ªº discord.token¡A¦A°õ¦æ /playermeet reload
 PASS CLI02 fresh install, root, help, aliases, console, missing token, permissions and invalid input
 bob > /playermeet <TAB> => [help, link, unlink, tag, say]
 bob > /discord re<TAB> => []
 alice > /bridge rel<TAB> => [reload]
 alice > /bridge help <TAB> => [admin]
 PASS CLI03 Tab without Discord
-console > /bridge reload => è¨­å®šè¼‰å…¥å¤±æ•—ï¼Œè«‹æª¢æŸ¥ config.ymlã€messages.yml æˆ– policies æª”ï¼Œä¿®æ­£å¾Œå¯é‡æ–° reload
-alice > /playermeet reload => æ­£åœ¨ç¢ºèª Discord èŠå¤©é »é“â€¦
-alice > /playermeet reload => æ­£åœ¨ç¢ºèª Discord é »é“ï¼Œè«‹ç¨å¾Œä½¿ç”¨ /playermeet status
-console > /bridge reload => æ­£åœ¨ç¢ºèª Discord èŠå¤©é »é“â€¦
+console > /bridge reload => ³]©w¸ü¤J¥¢±Ñ¡A½ĞÀË¬d config.yml¡Bmessages.yml ©Î policies ÀÉ¡A­×¥¿«á¥i­«·s reload
+alice > /playermeet reload => ¥¿¦b½T»{ Discord ²á¤ÑÀW¹D¡K
+alice > /playermeet reload => ¥¿¦b½T»{ Discord ÀW¹D¡A½Ğµy«á¨Ï¥Î /playermeet status
+console > /bridge reload => ¥¿¦b½T»{ Discord ²á¤ÑÀW¹D¡K
 alice > /discord status => ready | webhook=managed | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready
 PASS CLI04 bad YAML, discovery failure, retry and activation without restart
-bob > /discord help invalid => ç”¨æ³• /discord help
-alice > /playermeet say invalid hello => ç”¨æ³• /playermeet say <Discord ID> <è¨Šæ¯>ã€€æŒ‰ Tab é¸äºº
-bob > /bridge tag => ç”¨æ³• /bridge tag <æš±ç¨±æˆ– ID> <è¨Šæ¯>ã€€æŒ‰ Tab é¸äºº
-alice > /playermeet unlink accidental => ç”¨æ³• /playermeet unlink
-alice > /playermeet status extra => ç”¨æ³• /playermeet status
-bob > /playermeet help admin => ä½ æ²’æœ‰æ¬Šé™åŸ·è¡Œé€™å€‹æŒ‡ä»¤
+bob > /discord help invalid => ¥Îªk /discord help
+alice > /playermeet say invalid hello => ¥Îªk /playermeet say <Discord ID> <°T®§>¡@«ö Tab ¿ï¤H
+bob > /bridge tag => ¥Îªk /bridge tag <¼ÊºÙ©Î ID> <°T®§>¡@«ö Tab ¿ï¤H
+alice > /playermeet unlink accidental => ¥Îªk /playermeet unlink
+alice > /playermeet status extra => ¥Îªk /playermeet status
+bob > /playermeet help admin => §A¨S¦³Åv­­°õ¦æ³o­Ó«ü¥O
 alice > /bridge panel stop => /bridge panel list | refresh <id> | stop <id>
 PASS CLI06 wrong syntax, aliases, permissions and destructive action guarded
-alice > /playermeet reload => å·²é‡è¼‰è¨­å®šã€æ–‡æ¡ˆèˆ‡è¦å‰‡ Â· 2 æ¢è·¯ç”± Â· 1 å€‹é¢æ¿ Â· webhook=managed
-bob > /bridge status => ç¦æ­¢æ“ä½œ
-console > /bridge reload => è¨­å®šè¼‰å…¥å¤±æ•—ï¼Œè«‹æª¢æŸ¥ config.ymlã€messages.yml æˆ– policies æª”ï¼Œä¿ç•™åŸè¨­å®š
-bob > /discord status => ç¦æ­¢æ“ä½œ
-alice > /bridge reload => é€£ç·šã€åŒæ­¥é–‹é—œæˆ–æƒæè¨­å®šæœ‰è®Šæ›´ï¼Œè«‹é‡å•Ÿã€‚ä¿ç•™åŸè¨­å®š
-bob > /bridge status => ç¦æ­¢æ“ä½œ
-console > /playermeet reload => å·²é‡è¼‰è¨­å®šã€æ–‡æ¡ˆèˆ‡è¦å‰‡ Â· 3 æ¢è·¯ç”± Â· 1 å€‹é¢æ¿ Â· webhook=managed
-bob > /discord status => ç¬¬äºŒç‰ˆ
+alice > /playermeet reload => ¤w­«¸ü³]©w¡B¤å®×»P³W«h ¡P 2 ±ø¸ô¥Ñ ¡P 1 ­Ó­±ªO ¡P webhook=managed
+bob > /bridge status => ¸T¤î¾Ş§@
+console > /bridge reload => ³]©w¸ü¤J¥¢±Ñ¡A½ĞÀË¬d config.yml¡Bmessages.yml ©Î policies ÀÉ¡A«O¯d­ì³]©w
+bob > /discord status => ¸T¤î¾Ş§@
+alice > /bridge reload => ³s½u¡B¦P¨B¶}Ãö©Î±½´y³]©w¦³ÅÜ§ó¡A½Ğ­«±Ò¡C«O¯d­ì³]©w
+bob > /bridge status => ¸T¤î¾Ş§@
+console > /playermeet reload => ¤w­«¸ü³]©w¡B¤å®×»P³W«h ¡P 3 ±ø¸ô¥Ñ ¡P 1 ­Ó­±ªO ¡P webhook=managed
+bob > /discord status => ²Ä¤Gª©
 alice > /playermeet panel refresh <TAB> => [wealth]
 PASS CLI05 live config, templates, rollback, restart notice, no duplicate listeners or timers
 RESULT: 6 CLI command groups passed

@@ -1,6 +1,6 @@
-PASS S1 MC ä¸¨ å°æ˜ ä¸¨â†£ hi | author #6283A0 clickable, text #FFFFFF
-PASS S2 Discord webhook username=[ä¸€èˆ¬ç©å®¶]POTOCO76 content=hi avatar=MC
-PASS S3 Discord webhook username=å°æ˜ content=hi avatar=Discord
+PASS S1 MC ? ¤p©ú ?? hi | author #6283A0 clickable, text #FFFFFF
+PASS S2 Discord webhook username=[¤@¯ëª±®a]POTOCO76 content=hi avatar=MC
+PASS S3 Discord webhook username=¤p©ú content=hi avatar=Discord
 PASS S4 previous defaults, literal user text, filename preserved
 PASS S5 legacy properties, application ownership, restart reuse
 PASS S6 precise list HTTP 403, reload repairs without waiting, confirmed webhook
