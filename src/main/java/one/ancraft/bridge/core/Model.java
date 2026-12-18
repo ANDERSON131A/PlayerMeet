@@ -38,7 +38,7 @@ public final class Model {
     }
     public record Content(String label,String avatar,String actor,List<Part> parts,Format format,List<String> entries,boolean stale) {
         public Content { parts=List.copyOf(parts); entries=List.copyOf(entries); Objects.requireNonNull(format); }
-        public String visible() { 
+        public String visible() {
             String text=String.join("",parts.stream().map(Part::label).toList());
             return format==Format.CODEBLOCK ? "```\n"+text.replace("```","ˋˋˋ")+"\n```" : text;
         }
