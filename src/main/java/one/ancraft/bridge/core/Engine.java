@@ -17,6 +17,9 @@ public final class Engine {
     private final Authorization auth;
     private final State state;
     private final int maxQueue;
+    private final Checkpoint checkpoint;
+    private boolean dirty=true;
+    private static final int DEDUP_LIMIT=32768, TRACE_LIMIT=4096, MAX_TTL=8192;
     private Configuration configuration;
     private Map<String,Panel> panels;
     private final Identity identity;
@@ -25,6 +28,10 @@ public final class Engine {
         this(clock,transport,provider,auth,configuration,new State(),4096);
     }
     public Engine(Clock clock,Transport transport,Provider provider,Authorization auth,Configuration configuration,State state,int maxQueue){
+        this(clock,transport,provider,auth,configuration,state,maxQueue,null);
+    }
+    public Engine(Clock clock,Transport transport,Provider provider,Authorization auth,Configuration configuration,State state,int maxQueue,Checkpoint checkpoint){
+        this.checkpoint=checkpoint;
         this.clock=Objects.requireNonNull(clock);this.transport=Objects.requireNonNull(transport);this.provider=Objects.requireNonNull(provider);this.auth=Objects.requireNonNull(auth);
         this.state=Objects.requireNonNull(state);if(maxQueue<1)throw new IllegalArgumentException("queue");this.maxQueue=maxQueue;
         identity=new Identity(state,auth,clock);reload(configuration);
@@ -34,7 +41,37 @@ public final class Engine {
     public Configuration configuration(){return configuration;}
     public int pending(){return state.pending();}
     public List<Trace> trace(){return state.trace();}
-    private void log(String code,String detail){state.trace.add(new Trace(clock.now(),code,detail));}
+    private void log(String code,String detail){state.trace.addLast(new Trace(clock.now(),code,detail));while(state.trace.size()>TRACE_LIMIT)state.trace.removeFirst();}
+    private void prune(){
+        while(state.seen.size()>DEDUP_LIMIT)state.seen.remove(state.seen.iterator().next());
+        Set<Ref> retained=new HashSet<>(state.fixed.values());retained.addAll(state.tails.values());
+        for(Job j:state.jobs.values())if(j.ref()!=null)retained.add(j.ref());
+        for(Intent i:state.queue)if(i.ref!=null)retained.add(i.ref);
+        state.managed.keySet().retainAll(retained);
+    }
+    private void persist(){
+        if(!dirty)return;
+        prune();
+        if(checkpoint!=null)checkpoint.save(state.snapshot());
+        dirty=false;
+    }
+    /** Mark a create as potentially sent in the durable image, before the external call. */
+    private void beforeSend(Intent i){
+        dirty=true;
+        if(checkpoint==null||!i.action.equals("create")||i.uncertain){persist();return;}
+        i.uncertain=true;
+        try{persist();}finally{i.uncertain=false;dirty=true;}
+    }
+    public record Uncertain(String operation,String endpoint,String action){}
+    public List<Uncertain> uncertain(){return state.queue.stream().filter(i->i.uncertain).map(i->new Uncertain(i.op,i.endpoint,i.action)).toList();}
+    /** Operator has inspected the remote channel; abandoning may lose an unsent message. Never resends. */
+    public boolean abandonUncertain(String operation){
+        var selected=state.queue.stream().filter(i->i.uncertain&&i.op.equals(operation)).findFirst();
+        if(selected.isEmpty())return false;
+        Intent i=selected.get();state.queue.remove(i);state.blocked.remove(i.endpoint);log("uncertain-abandoned",i.op);dirty=true;persist();return true;
+    }
+    public void checkpoint(){dirty=true;persist();}
+    public State.Counts counts(){return state.counts();}
     public void reload(Configuration c){
         Set<String> ruleIds=new HashSet<>(), commands=new HashSet<>();
         Map<String,Panel> next=new LinkedHashMap<>();
@@ -47,24 +84,26 @@ public final class Engine {
         for(Panel p:c.panels()){
             if(next.put(p.id(),p)!=null||!commands.add(p.command())||!transport.capabilities(p.destination()).edit())throw new IllegalArgumentException("Invalid panel configuration");
         }
-        configuration=c;panels=next;
-        state.jobs.entrySet().removeIf(e->e.getValue().kind().equals("panel")&&!panels.containsKey(e.getKey().substring(6)));
+        configuration=c;panels=next;dirty=true;
+        state.jobs.entrySet().removeIf(e->e.getValue().kind().equals("panel")&&(!panels.containsKey(e.getKey().substring(6))||!panels.get(e.getKey().substring(6)).destination().equals(e.getValue().endpoint())));
+        state.fixed.entrySet().removeIf(e->{String k=e.getKey();return k.startsWith("panel:")&&(!panels.containsKey(k.substring(6))||!panels.get(k.substring(6)).destination().equals(e.getValue().endpoint()))||k.startsWith("fixed:")&&c.rules().stream().noneMatch(r->k.equals("fixed:"+r.id()+":"+r.destination())||r.daily()&&k.startsWith("fixed:"+r.id()+":"+r.destination()+":"));});
+        state.stopped.removeIf(k->k.startsWith("panel:")&&!panels.containsKey(k.substring(6)));
     }
     public void disconnect(String endpoint){
-        state.offline.add(endpoint);state.tails.remove(endpoint);boundary(endpoint);
+        dirty=true;state.offline.add(endpoint);state.tails.remove(endpoint);boundary(endpoint);
         state.managed.values().stream().filter(m->m.ref.endpoint().equals(endpoint)&&m.key.startsWith("adaptive:")).forEach(m->m.active=false);
     }
-    public void reconnect(String endpoint){state.offline.remove(endpoint);sync(endpoint);}
+    public void reconnect(String endpoint){dirty=true;state.offline.remove(endpoint);sync(endpoint);}
     private void boundary(String endpoint){state.boundaries.merge(endpoint,1L,Long::sum);}
     /** Only new messages are observed here; edits never move a message to the tail. */
     public void observe(Message message){
-        String ep=message.ref().endpoint();Ref old=state.tails.put(ep,message.ref());
+        dirty=true;String ep=message.ref().endpoint();Ref old=state.tails.put(ep,message.ref());
         if(!Objects.equals(old,message.ref())){
             archive(old);
             if(!message.owner().equals("core"))boundary(ep);
         }
     }
-    public void deleted(Ref ref){archive(ref);state.tails.remove(ref.endpoint(),ref);sync(ref.endpoint());}
+    public void deleted(Ref ref){dirty=true;archive(ref);state.tails.remove(ref.endpoint(),ref);sync(ref.endpoint());}
     private void archive(Ref ref){
         Managed m=state.managed.get(ref);
         if(m!=null&&m.key.startsWith("adaptive:"))m.active=false;
@@ -87,14 +126,17 @@ public final class Engine {
         var fresh=new ArrayList<Rule>();
         for(Rule r:configuration.rules()){
             if(!r.enabled()||!r.source().equals(e.source())||!r.kinds().contains(e.kind())||e.trace().contains(r.destination()))continue;
-            if(!state.seen.contains(List.of(e.source(),e.id(),r.id(),r.destination()))&&auth.allow(e.actor(),"route",r.destination()))fresh.add(r);
+            if(!state.seen.contains(List.of(e.source(),e.id(),r.id(),r.destination()))&&state.queue.stream().noneMatch(i->i.event!=null&&i.rule!=null&&i.event.source().equals(e.source())&&i.event.id().equals(e.id())&&i.rule.id().equals(r.id())&&i.endpoint.equals(r.destination()))&&auth.allow(e.actor(),"route",r.destination()))fresh.add(r);
         }
+        long newTtl=fresh.stream().filter(r->r.ttl()>0).count();
+        if(newTtl>0&&newTtl+state.jobs.values().stream().filter(j->j.kind().equals("ttl")).count()+state.queue.stream().filter(i->i.ttl>0||i.rule!=null&&i.rule.ttl()>0).count()>MAX_TTL){log("ttl-capacity",e.id());return Intake.REJECTED;}
         if(state.queue.size()+fresh.size()>maxQueue){log("overflow",e.id());return Intake.REJECTED;}
         for(Rule r:fresh){
             state.seen.add(List.of(e.source(),e.id(),r.id(),r.destination()));
             Intent i=new Intent(state.next(),r.destination(),"plan",clock.now()+r.debounce());i.rule=r;i.event=e;
             i.boundary=state.boundaries.getOrDefault(r.destination(),0L);enqueue(i);
         }
+        if(!fresh.isEmpty()){dirty=true;persist();}
         return fresh.isEmpty()?Intake.DUPLICATE:Intake.ACCEPTED;
     }
     private Content content(Event e,Rule r){
@@ -135,7 +177,10 @@ public final class Engine {
     private boolean plan(Intent i){
         Rule r=i.rule;Content c=clip(i.endpoint,content(i.event,r));if(c==null){log("oversize",i.op);return false;}
         Managed target=null;String key="fixed:"+r.id()+":"+r.destination();
-        if(r.daily())key+=":"+Instant.ofEpochMilli(clock.now()).atZone(r.timezone()).toLocalDate();
+        if(r.daily()){
+            String prefix=key+":";key=prefix+Instant.ofEpochMilli(clock.now()).atZone(r.timezone()).toLocalDate();
+            String current=key;state.fixed.keySet().removeIf(k->k.startsWith(prefix)&&!k.equals(current));
+        }
         if(r.mode()==Mode.APPEND_ADAPTIVE){
             key="adaptive:"+r.group()+":"+r.destination()+":"+i.boundary;
             var tail=sync(i.endpoint);
@@ -166,10 +211,10 @@ public final class Engine {
         var selected=panels.values().stream().filter(p->p.command().equals(name)).findFirst();
         if(selected.isEmpty()||!auth.allow(actor,"panel",selected.get().id()))return false;
         Panel p=selected.get();String key="panel:"+p.id();
-        state.stopped.remove(key);
+        dirty=true;state.stopped.remove(key);
         if(!state.offline.contains(p.destination())&&state.queue.stream().noneMatch(i->i.key.equals(key)))refresh(p);
         else state.jobs.put(key,new Job(key,clock.now()+p.interval(),"panel",p.destination(),null,0));
-        return true;
+        persist();return true;
     }
     private void refresh(Panel p){
         String key="panel:"+p.id();Content c;Ref ref=state.fixed.get(key);Managed old=state.managed.get(ref);
@@ -202,6 +247,7 @@ public final class Engine {
         long now=clock.now();
         var due=state.jobs.values().stream().filter(j->j.due()<=now&&!state.offline.contains(j.endpoint())).sorted(Comparator.comparingLong(Job::due).thenComparing(Job::key)).toList();
         for(Job j:due){
+            dirty=true;
             state.jobs.remove(j.key());
             if(j.kind().equals("ttl")){
                 Managed m=state.managed.get(j.ref());
@@ -211,16 +257,12 @@ public final class Engine {
                 }
             }else if(!state.stopped.contains(j.key())){
                 Panel p=panels.get(j.key().substring(6));
-                if(p!=null){if(state.queue.stream().anyMatch(i->i.key.equals(j.key())))schedulePanel(p);else refresh(p);}
+                if(p!=null){if(state.queue.stream().anyMatch(i->i.key.equals(j.key())))schedulePanel(p);else try{refresh(p);}catch(RuntimeException ex){log("panel-deferred",j.key());schedulePanel(p);}}
             }
         }
     }
     private Result execute(Intent i){
         if(i.uncertain)return transport.reconcile(i.op).orElse(null);
-        if(i.adaptive&&i.action.equals("edit")){
-            var tail=sync(i.endpoint);Managed m=state.managed.get(i.ref);
-            if(tail.isEmpty()||!tail.get().ref().equals(i.ref)||m==null||!m.active){if(!plan(i))return Result.fail(Status.UNSUPPORTED);}
-        }
         return switch(i.action){
             case "create"->transport.create(i.endpoint,i.content,i.op);
             case "edit"->transport.edit(i.ref,i.content,i.op);
@@ -228,21 +270,22 @@ public final class Engine {
             default->throw new IllegalStateException(i.action);
         };
     }
+    private Optional<Message> syncAfterMutation(String ep){try{return sync(ep);}catch(RuntimeException ex){log("tail-refresh-deferred",ep);return Optional.empty();}}
     private void confirm(Intent i,Result r){
-        if(i.action.equals("delete")){Managed m=state.managed.get(i.ref);if(m!=null)m.active=false;sync(i.endpoint);return;}
+        if(i.action.equals("delete")){Managed m=state.managed.get(i.ref);if(m!=null)m.active=false;syncAfterMutation(i.endpoint);return;}
         Ref ref=r.ref()==null?i.ref:r.ref();
         if(i.action.equals("create")){
             state.managed.put(ref,new Managed(ref,i.key,i.content,clock.now(),i.generation));
             if(!i.key.isEmpty()&&!i.adaptive)state.fixed.put(i.key,ref);
             if(i.ttl>0){String key="ttl:"+i.op;state.jobs.put(key,new Job(key,clock.now()+i.ttl,"ttl",i.endpoint,ref,i.generation));}
-            sync(i.endpoint);
+            syncAfterMutation(i.endpoint);
         }else{
             Managed m=state.managed.get(ref);if(m!=null)m.content=i.content;
-            if(i.adaptive&&sync(i.endpoint).filter(t->t.ref().equals(ref)).isEmpty())log("edit-race",i.op);
+            if(i.adaptive&&syncAfterMutation(i.endpoint).filter(t->t.ref().equals(ref)).isEmpty())log("edit-race",i.op);
         }
     }
     public int pump(){
-        jobs();int steps=0;
+        persist();jobs();persist();int steps=0;
         while(steps<100000){
             Set<String> blocked=new HashSet<>(state.offline);blocked.addAll(state.blocked);Intent selected=null;
             for(Intent i:state.queue){
@@ -250,11 +293,22 @@ public final class Engine {
                 if(i.due>clock.now()){blocked.add(i.endpoint);continue;}
                 selected=i;break;
             }
-            if(selected==null)return steps;
+            if(selected==null){persist();return steps;}
             final Intent i=selected;steps++;
-            if(i.action.equals("plan")&&!plan(i)){state.queue.remove(i);continue;}
-            Result result=execute(i);
-            if(result==null||(i.uncertain&&result.status()==Status.UNKNOWN)){state.blocked.add(i.endpoint);log("uncertain",i.op);continue;}
+            dirty=true;
+            if(i.action.equals("plan")&&!plan(i)){state.queue.remove(i);persist();continue;}
+            // Adaptive edits can turn into creates during validation; persist that final operation first.
+            if(!i.uncertain&&i.adaptive&&i.action.equals("edit")){
+                var tail=sync(i.endpoint);Managed m=state.managed.get(i.ref);
+                if(tail.isEmpty()||!tail.get().ref().equals(i.ref)||m==null||!m.active){
+                    if(!plan(i)){state.queue.remove(i);persist();continue;}
+                }
+            }
+            beforeSend(i);
+            Result result;
+            try{result=execute(i);}catch(RuntimeException ex){if(i.action.equals("create")){i.uncertain=true;state.blocked.add(i.endpoint);}dirty=true;persist();throw ex;}
+            dirty=true;
+            if(result==null||(i.uncertain&&result.status()==Status.UNKNOWN)){state.blocked.add(i.endpoint);log("uncertain",i.op);persist();continue;}
             Status s=result.status();log(s.name(),i.op+":"+i.action);
             if(s==Status.CONFIRMED||(i.action.equals("delete")&&s==Status.NOT_FOUND)){confirm(i,result);state.queue.remove(i);}
             else if(s==Status.TRANSIENT||s==Status.RATE_LIMITED||s==Status.UNKNOWN){
@@ -264,8 +318,9 @@ public final class Engine {
             }else if(s==Status.NOT_FOUND&&i.action.equals("edit")&&i.rule!=null&&(i.adaptive||i.rule.missing()==Missing.RECREATE)){
                 deleted(i.ref);state.fixed.remove(i.key);i.action="plan";i.ref=null;i.content=null;i.due=clock.now();
             }else state.queue.remove(i);
+            persist();
         }
         throw new IllegalStateException("Pump work limit");
     }
-    public void retryUncertain(String endpoint){state.blocked.remove(endpoint);}
+    public void retryUncertain(String endpoint){state.blocked.remove(endpoint);dirty=true;persist();}
 }

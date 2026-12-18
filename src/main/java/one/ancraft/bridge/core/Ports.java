@@ -16,6 +16,8 @@ public final class Ports {
         Optional<Result> reconcile(String operation);
         default int renderedSize(Content content) { return content.visible().length(); }
     }
+    /** Atomic durable state replacement. Throw on failure; never partially publish. */
+    @FunctionalInterface public interface Checkpoint { void save(State state); }
     public interface Provider { Snapshot snapshot(String key) throws ProviderException; }
     public interface Authorization { boolean allow(String actor,String action,String target); }
     public static final class ProviderException extends Exception {

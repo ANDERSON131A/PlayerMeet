@@ -9,7 +9,7 @@ public final class Identity {
     private final Clock clock;
     Identity(State state,Authorization authorization,Clock clock){this.state=state;this.authorization=authorization;this.clock=clock;}
     public record Presentation(String label,String avatar){}
-    public synchronized void profile(Profile p){state.profiles.put(p.actor(),p);}
+    public synchronized void profile(Profile p){state.profiles.put(p.actor(),p);while(state.profiles.size()>16384)state.profiles.remove(state.profiles.keySet().iterator().next());}
     /** Caller must prove control of both accounts before passing verified=true. */
     public synchronized boolean link(String origin,String linked,boolean verified){
         if(!verified||origin.isBlank()||linked.isBlank()||origin.equals(linked)||!authorization.allow(origin,"link",linked))return false;
@@ -43,7 +43,7 @@ public final class Identity {
         if(clock.now()>=expiresAt||target.isBlank()||target.startsWith("broadcast:")||!authorization.allow(actor,"mention",target))return Optional.empty();
         if(quickPing){
             if(!authorization.allow(actor,"ping",target)||clock.now()-state.lastPing.getOrDefault(actor,Long.MIN_VALUE/2)<5000)return Optional.empty();
-            state.lastPing.put(actor,clock.now());
+            state.lastPing.put(actor,clock.now());while(state.lastPing.size()>16384)state.lastPing.remove(state.lastPing.keySet().iterator().next());
         }
         String name=state.profiles.getOrDefault(target,new Profile(target,target,"","","")).label();
         return Optional.of(new Part(Kind.MENTION,"@"+name,target));

@@ -10,3 +10,5 @@
 | [004](004-reference-runtime.md) | Accepted | Java 21、標準 JDK 工具、離線測試 |
 
 新增決策應列背景、方案、取捨、驗證方式。
+
+| [005](005-durable-checkpoints.md) | Implemented | Durable checkpoint, fail-closed recovery and bounded retention |

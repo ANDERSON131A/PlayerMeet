@@ -1,0 +1,10 @@
+PASS D01 byte checkpoint restart: expired TTL deleted, permanent history same ID
+PASS D02 queued event, linked profile, dedup and panel survive new engine
+PASS D03 checkpoint failure before send: no remote mutation
+PASS D04 post-remote save failure: no duplicate, operator abandonment resumes queue
+PASS D05 post-remote save failure: reconcilable operation confirms without resend
+PASS D06 delete replay after crash treats 404 as confirmed
+PASS D07 version/truncation/trailing data rejected
+PASS D08 real 35000 events: bounded core refs/dedup/trace; Counts[pending=0, jobs=0, managed=1, dedup=32768, profiles=0, trace=4096, blocked=0]
+PASS D09 TTL capacity and eventual deletion
+RESULT: 9 durability groups passed
