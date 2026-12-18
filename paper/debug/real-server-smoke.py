@@ -22,9 +22,21 @@ with tempfile.TemporaryDirectory(prefix="playermeet-paper-real-") as root:
     (path/"eula.txt").write_text("eula=true\n")
     (path/"server.properties").write_text("server-ip=127.0.0.1\nserver-port=25591\nonline-mode=true\nview-distance=3\nsimulation-distance=3\nmotd=PlayerMeet isolated smoke test\n")
     env=dict(os.environ);env.pop("ANCRAFT_DISCORD_TOKEN",None)
-    proc=subprocess.Popen([args.java,"-Xms512M","-Xmx2G","-jar","server.jar","--nogui"],cwd=path,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,bufsize=1,env=env)
+    import socket
+    guard=socket.socket()
+    try:
+        guard.bind(("127.0.0.1",25591))
+    except OSError:
+        guard.close()
+        parser.error("Port 127.0.0.1:25591 is already in use; free it or stop the other server first")
+    guard.close()
+    proc=subprocess.Popen([args.java,"-Xms512M","-Xmx2G","-Dfile.encoding=UTF-8","-Dstdout.encoding=UTF-8","-Dstderr.encoding=UTF-8","-jar","server.jar","--nogui"],cwd=path,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding="utf-8",errors="replace",bufsize=1,env=env)
     lines=queue.Queue()
-    threading.Thread(target=lambda:[lines.put(line) for line in proc.stdout],daemon=True).start()
+    def pump():
+        try:
+            for line in proc.stdout: lines.put(line)
+        except (ValueError,OSError): pass
+    pumper=threading.Thread(target=pump,daemon=True); pumper.start()
     deadline=time.monotonic()+args.timeout; ready=False; enabled=False; configured=False; failed=False
     checks=[
         ("help", ("/help", "/minecraft:", "/bukkit:", "Help:")),
@@ -43,7 +55,10 @@ with tempfile.TemporaryDirectory(prefix="playermeet-paper-real-") as root:
     try:
         while time.monotonic()<deadline and proc.poll() is None:
             try: line=lines.get(timeout=.2)
-            except queue.Empty: continue
+            except queue.Empty:
+                if not pumper.is_alive() and lines.empty():
+                    raise SystemExit(f"FAIL: console pump ended before server was ready; check {index}/{len(checks)}")
+                continue
             print(line,end="",flush=True)
             if "Enabling PlayerMeet" in line: enabled=True
             if "Error occurred while enabling PlayerMeet" in line or "Could not load" in line and "PlayerMeet" in line: failed=True

@@ -28,7 +28,7 @@
 - [ ] U15　部分達成。ANCRAFT 已保留 global、邀請連結、聊天分隔符、list、四組自動回覆及雙向聊天。P24 與私人包比對通過。舊版差異見下方。
 - [ ] U16　部分達成。根指令、別名、中文說明、權限、Tab、管理員與主控台、reload 初次連線與錯誤回退已通過。CLI01–06、P22。真實 /help 與客戶端顯示待驗。
 - [x] U17　VM 可從 CLI 呼叫插件、注入事件、檢查輸出。空白資料目錄的基本指令驗收已列入 build-offline.sh。Debug 類別不打進候選 JAR。
-- [ ] U18　部分達成。Paper 外殼與離線 JAR 已有。Java 25、官方 Paper 26.x 編譯、Purpur 載入、真實 Discord 和 Vault 經濟供應者尚未驗證。
+- [ ] U18　部分達成。Java 25 + 官方 Paper 26.1.2.build.74 API 編譯已通過（2026-12-19，Windows + Maven 3.9.16），Purpur 26.1.2 build 2591 實機載入與主控台六項檢查（help、bukkit:help bridge、playermeet、discord help admin、bridge reload、playermeet status）已通過並正常關服。真實玩家端、測試 Discord、Vault 經濟供應者尚未驗證。
 - [x] U19　完成。於服主本機（Windows 11 + Git Bash）以 SSH（git@github.com:ANDERSON131A/PlayerMeet.git）推送並核對遠端 SHA：main=a0b94b3、plan=0ec59ea、dev/core=b869ab8（+7）、paper=9370198（+20），四分支歷史保留、純快轉無強推。
 - [ ] U20　部分達成。長期運行已有狀態保存、去重、待送復原、限流、重連和歷史補回。虛擬 24 小時通過，尚缺實際長跑、資源量測及正式切換演練。
 
@@ -58,6 +58,7 @@
 
 ## 自檢紀錄
 
+- 2026-12-19（服主本機 Windows 11 + Git Bash，JDK 25.0.5.1 + Maven 3.9.16）：G0 重現基線 16 行 RESULT / 139 項全數通過，ExtraAudit A1–A3 通過；harness 修正為跨平台 classpath 分隔符。G1 正式建置成功（JAR SHA256 964d79b0999ec1f7c0990f16bd37eafab50240d01bb9556f84bed1f53abdd36e），AdventureSmoke 對真實官方 API 通過，Purpur 26.1.2 build 2591 載入並通過六項主控台檢查、正常關服。過程修正：.m2 遭 install:install-file 空殼 kyori POM 遮蔽（已清除重下）、WindowsApps python3 殼程式誤判（改實測解譯器）、伺服器主控台非 UTF-8 位元組（強制 UTF-8 啟動＋容錯解碼）、殘留測試服佔用 25591（加啟動前埠檢查與 pump 提前中止）。U09 新增 docs/CONFIG-OPTIONS.md 可調項矩陣。
 - ./paper/build-offline.sh 回傳 0，共 139 項測試與情境組。含 25 組 Paper 模擬及 6 組 CLI 和 4 組跨程序升級驗證。數量不等同功能數或覆蓋率。
 - 另跑 A1–A3，未併入 139 項。來源在 paper/debug/src/one/ancraft/bridge/paper/ExtraAudit.java。實測記錄在 paper/reports/requirements-audit.txt。
 - 0.6.1、0.6.2、0.6.3 分別建立資料，再由新版本接手。三輪均通過 U1–U4，詳見 paper/reports/upgrade-matrix.txt。僅使用合成資料和模擬服務。
@@ -82,7 +83,7 @@
 - [x] U16　根指令、玩家與管理說明、/bridge、/discord、/playermeet、?、help admin、reload、status、權限分流、可點選說明和 Tab 進入每輪 CLI 回歸。空設定也要可操作，無效設定保留原服務。
 - [ ] U09　完成可調項清單與逐項驗證。優先處理互動開關、提及行為、提示文字、樣式、事件類型與目的地、通知秒數、排行週期。標明哪些可 reload、哪些需重啟或遷移。避免把硬編碼當成已支援。
 - [ ] U15、U16　比對原服真實聊天前綴、原生斜線指令、顏色、剪貼簿、Tab、全域 /help、別名衝突，確認繁中 UI 可讀。舊 DiscordSRV 功能逐項記錄保留、替代、刻意不開或待決。不能自行把所有舊功能變成必做。
-- [ ] U18　JDK 25 + 官方 API 正式編譯、Purpur 26.1.2 build 2591、玩家端、測試 Discord、真實 Vault 經濟插件，完成 STAGING 的 G1–G5。不得以 2592 的其他專案紀錄代替。
+- [ ] U18　JDK 25 + 官方 API 正式編譯與 Purpur 26.1.2 build 2591 載入已於 2026-12-19 完成（G1）。玩家端、測試 Discord、真實 Vault 經濟插件仍待驗，完成 STAGING 的 G2–G5。不得以 2592 的其他專案紀錄代替。
 - [x] U19　已於服主本機以 SSH 完成比對與推送（2026-12-19）：交接包四分支 SHA 與 BRANCHES.txt 一致；dev/core、paper 純快轉推送後遠端 SHA 核對無誤；GitHub App 未使用。
 - [ ] U20　要長期使用。完成備份、升級、故障恢復、回滾、長跑和切換演練。服主不接受半成品，不能請他反覆停服測基本問題。只有所有阻塞項通過才提出正式切換。
 - [x] 交接　整理完整 repo、設計理由、歷次觀察、需求追蹤、重現方式、後續優先順序、測試證據及本地 agent 入口。此項只代表開發交接。

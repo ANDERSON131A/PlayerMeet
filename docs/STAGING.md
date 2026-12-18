@@ -9,6 +9,7 @@
 ```bash
 set -euo pipefail
 unset ANCRAFT_DISCORD_TOKEN
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) sep=';';; *) sep=':';; esac  # Windows Git Bash needs ';'
 git status -sb
 git log -1 --oneline
 java -version
@@ -17,7 +18,7 @@ java -version
 ./paper/debug.sh list
 ./paper/debug.sh call BridgePlugin.onCommand bob /playermeet
 ./paper/debug.sh script paper/debug/scenarios/sample.cli
-java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs:paper/build/debug one.ancraft.bridge.paper.ExtraAudit
+java -ea -cp "paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar${sep}paper/build/stubs${sep}paper/build/debug" one.ancraft.bridge.paper.ExtraAudit
 ```
 
 - 基線 `7577f71` 共 16 行 RESULT、139 項或情境組，CLI 6 組已包含在內。ExtraAudit A1–A3 另計。詳見 paper/reports/requirements-audit.txt、style-smoke.txt、link-smoke.txt、command-smoke.txt 及 upgrade-matrix.txt。測試數量不代表覆蓋率。迭代新增測試後應更新統計。
@@ -30,6 +31,7 @@ java -ea -cp paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar:paper/build/stubs:pape
 ```bash
 set -euo pipefail
 unset ANCRAFT_DISCORD_TOKEN
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) sep=';';; *) sep=':';; esac  # Windows Git Bash needs ';'
 java -version
 mvn -version
 ./paper/build.sh
@@ -39,16 +41,17 @@ grep -Fx one/ancraft/bridge/paper/BridgePlugin.class ../jar-entries.txt
 if grep -Eq '^(org/bukkit|net/kyori|io/papermc)/|DebugCli.class|Fixture.class|MockDiscord.class' ../jar-entries.txt; then exit 1; fi
 sha256sum paper/target/PlayerMeet.jar
 export RUNNER_TEMP="$(mktemp -d)"
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) RUNNER_TEMP="$(cygpath -m "$RUNNER_TEMP")";; esac
 mvn -B -f paper/pom.xml dependency:build-classpath -Dmdep.outputFile="$RUNNER_TEMP/api.txt"
-cp="paper/target/PlayerMeet.jar:$(cat "$RUNNER_TEMP/api.txt")"
+cp="paper/target/PlayerMeet.jar${sep}$(cat "$RUNNER_TEMP/api.txt")"
 javac -proc:none -encoding UTF-8 -cp "$cp" -d "$RUNNER_TEMP" paper/debug/official/AdventureSmoke.java
-java -ea -cp "$cp:$RUNNER_TEMP" one.ancraft.bridge.paper.AdventureSmoke
+java -ea -cp "$cp${sep}$RUNNER_TEMP" one.ancraft.bridge.paper.AdventureSmoke
 ./paper/debug/purpur-smoke.sh --accept-eula
 ```
 
-- Maven 3.9+ 必須實際使用 JDK 25，POM 目前固定 Paper API 26.1.2.build.74-stable，尚未驗證解析成功。若解析失敗，核對官方倉庫座標與該版本相容性，保留錯誤和修正理由。不可改用 stubs 冒充成功。build.sh 跳過 Maven 測試，須另跑 G0 與上方 Adventure 檢查。
-- 服主已明確同意 Minecraft EULA，僅授權 PlayerMeet 隔離測試設 eula=true。腳本下載 26.1.2/2591，核對已記錄的 MD5 並列印 SHA256。綁定 127.0.0.1:25591，確保該埠空閒。自動測試在暫存目錄，結束時清除，日誌另存。若已備好同版 server JAR，使用 paper/debug/real-server-smoke.py 的 --server-jar、--plugin-jar、--accept-eula、--timeout 300。
-- 確認插件啟用且 help、bukkit:help bridge、playermeet、discord help admin、bridge reload、playermeet status 逐項有正確回覆，無載入錯誤且能正常關服。無 Token 的 smoke 只驗證未設定時的路徑。若輸出語系不同，先人工查真實輸出再改比對器。
+- Maven 3.9+ 必須實際使用 JDK 25，POM 固定 Paper API 26.1.2.build.74-stable，已於 2026-12-19 在 Windows（JDK 25.0.5.1、Maven 3.9.16）解析成功。注意：本機 `.m2` 若有 `install:install-file` 裝入的空殼 kyori POM 會遮蔽 Central 並造成 `Namespaced/Examinable not found`，刪除對應版本目錄重下即可。build.sh 跳過 Maven 測試，須另跑 G0 與上方 Adventure 檢查。
+- 服主已明確同意 Minecraft EULA，僅授權 PlayerMeet 隔離測試設 eula=true。腳本下載 26.1.2/2591，核對已記錄的 MD5（dcb329eabfabbf621c6eede675c1eae6）並列印 SHA256（2026-12-19 實測 2e5dc42c32c138aabfda5387b3ca3960a34ec82f46b35a4c311eb199626831e1）。綁定 127.0.0.1:25591，腳本啟動前會自行檢查該埠。自動測試在暫存目錄，結束時清除，日誌另存。若已備好同版 server JAR，使用 paper/debug/real-server-smoke.py 的 --server-jar、--plugin-jar、--accept-eula、--timeout 300。
+- 已於 2026-12-19 通過：插件啟用且 help、bukkit:help bridge、playermeet、discord help admin、bridge reload、playermeet status 逐項正確回覆，無載入錯誤且正常關服。無 Token 的 smoke 只驗證未設定時的路徑。Windows 主控台輸出需以 UTF-8 啟動（腳本已加 -Dstdout.encoding=UTF-8），比對器對非 UTF-8 位元組採容錯解碼。
 - 本機可直接執行，不需 GitHub App。CI 對照 .github/workflows/paper.yml，Purpur 工作僅在手動派送且選擇接受 EULA 時執行。
 
 ## G2　另建可保留的隔離服
