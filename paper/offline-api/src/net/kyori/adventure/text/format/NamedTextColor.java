@@ -1,1 +1,1 @@
-package net.kyori.adventure.text.format; public final class NamedTextColor implements TextColor { public static final NamedTextColor LIGHT_PURPLE=null,AQUA=null,BLUE=null; }
+package net.kyori.adventure.text.format; public final class NamedTextColor implements TextColor { public static final NamedTextColor LIGHT_PURPLE=new NamedTextColor("light_purple"),AQUA=new NamedTextColor("aqua"),BLUE=new NamedTextColor("blue"); private final String name;private NamedTextColor(String n){name=n;} public String toString(){return name;} }

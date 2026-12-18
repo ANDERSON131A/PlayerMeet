@@ -1,1 +1,14 @@
-package org.bukkit; import org.bukkit.plugin.*; import org.bukkit.scheduler.*; import org.bukkit.entity.Player; import java.util.*; public final class Bukkit { public static PluginManager getPluginManager(){return null;} public static BukkitScheduler getScheduler(){return null;} public static ServicesManager getServicesManager(){return null;} public static Collection<? extends Player> getOnlinePlayers(){return null;} public static OfflinePlayer[] getOfflinePlayers(){return null;} public static Player getPlayer(UUID id){return null;} }
+package org.bukkit;
+import org.bukkit.plugin.*; import org.bukkit.scheduler.*; import org.bukkit.entity.Player; import java.util.*;
+public final class Bukkit {
+    private static PluginManager plugins; private static BukkitScheduler scheduler; private static ServicesManager services;
+    private static List<Player> players=List.of(); private static OfflinePlayer[] offline=new OfflinePlayer[0]; private static Thread main;
+    public static void fixtureInstall(PluginManager p,BukkitScheduler s,ServicesManager ss,List<Player> ps,OfflinePlayer[] os){plugins=p;scheduler=s;services=ss;players=List.copyOf(ps);offline=os.clone();main=Thread.currentThread();}
+    public static void fixtureAssertMain(){if(Thread.currentThread()!=main)throw new AssertionError("Bukkit API called off server thread");}
+    public static PluginManager getPluginManager(){return plugins;}
+    public static BukkitScheduler getScheduler(){return scheduler;}
+    public static ServicesManager getServicesManager(){fixtureAssertMain();return services;}
+    public static Collection<? extends Player> getOnlinePlayers(){fixtureAssertMain();return players;}
+    public static OfflinePlayer[] getOfflinePlayers(){fixtureAssertMain();return offline.clone();}
+    public static Player getPlayer(UUID id){fixtureAssertMain();return players.stream().filter(p->p.getUniqueId().equals(id)).findFirst().orElse(null);}
+}

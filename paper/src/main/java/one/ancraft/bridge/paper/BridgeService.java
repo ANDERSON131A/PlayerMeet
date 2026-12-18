@@ -12,7 +12,8 @@ import static one.ancraft.bridge.paper.Wire.*;
 
 final class BridgeService implements AutoCloseable {
     private final Settings config;private final Consumer<String> log;private final DiscordRest rest;private final DiscordTransport transport;
-    private final LinkRegistry links;private final Engine engine;private final Gateway gateway;
+    private final LinkRegistry links;private final Engine engine;private final GatewayLink gateway;
+    private final one.ancraft.bridge.core.Ports.Clock clock;
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"ancraft-core-worker");t.setDaemon(true);return t;});
     private final ExecutorService interactions=Executors.newFixedThreadPool(2,r->{Thread t=new Thread(r,"ancraft-interactions");t.setDaemon(true);return t;});
     private final AtomicInteger waiting=new AtomicInteger();
@@ -21,16 +22,26 @@ final class BridgeService implements AutoCloseable {
     private volatile String status="starting";private volatile boolean closed;
     private volatile Snapshot economy=new Snapshot(List.of(),false);
     BridgeService(Settings config,Path root,Consumer<Content> mc,Consumer<String> log)throws IOException{
-        this.config=config;this.log=log;rest=new DiscordRest(config.token());transport=new DiscordTransport(rest,config,mc);links=new LinkRegistry(root.resolve("account-links.properties"));
-        engine=new Engine(System::currentTimeMillis,transport,key->economy,(actor,action,target)->!target.startsWith("private:")&&!target.startsWith("broadcast:"),config.configuration());
+        this(config,root,mc,log,new DiscordRest(config.token()),Gateway::new,System::currentTimeMillis);
+    }
+    BridgeService(Settings config,Path root,Consumer<Content> mc,Consumer<String> log,DiscordRest rest,GatewayLink.Factory gatewayFactory,one.ancraft.bridge.core.Ports.Clock clock)throws IOException{
+        this.config=config;this.log=log;this.rest=rest;this.clock=clock;transport=new DiscordTransport(rest,config,mc);links=new LinkRegistry(root.resolve("account-links.properties"));
+        engine=new Engine(clock,transport,key->economy,(actor,action,target)->!target.startsWith("private:")&&!target.startsWith("broadcast:"),config.configuration());
         for(var e:links.links().entrySet())engine.identity().link(e.getKey(),e.getValue(),true);
         for(String ep:config.endpoints())engine.disconnect(ep);
-        gateway=new Gateway(config.token(),this::gatewayEvent,this::gatewayStatus);
+        gateway=gatewayFactory.open(config.token(),this::gatewayEvent,this::gatewayStatus);
     }
     void start(){
         worker.execute(()->{try{transport.initialize();registerCommands();gateway.start();}catch(Exception e){status="initialization failed";log.accept("Discord initialization failed: "+safe(e));}});
         worker.scheduleWithFixedDelay(this::pump,100,250,TimeUnit.MILLISECONDS);
     }
+    CompletableFuture<Void> flush(){
+        var done=new CompletableFuture<Void>();
+        if(closed){done.completeExceptionally(new IllegalStateException("closed"));return done;}
+        try{worker.execute(()->{pump();done.complete(null);});}catch(RejectedExecutionException e){done.completeExceptionally(e);}
+        return done;
+    }
+    one.ancraft.bridge.core.Ports.Clock clock(){return clock;}
     void economy(Snapshot snap){economy=snap;}
     String status(){return status+" | queued tasks="+waiting.get();}
     private static String safe(Exception e){return e.getClass().getSimpleName();} // never include HTTP credentials
@@ -40,7 +51,7 @@ final class BridgeService implements AutoCloseable {
         try{worker.execute(()->{try{r.run();pump();}catch(RuntimeException e){log.accept("Bridge task failed: "+safe(e));}finally{waiting.decrementAndGet();}});return true;}catch(RejectedExecutionException e){waiting.decrementAndGet();return false;}
     }
     private long lastError;
-    private void pump(){try{engine.pump();}catch(RuntimeException e){long now=System.currentTimeMillis();if(now-lastError>10000){log.accept("Core deferred: "+safe(e));lastError=now;}}}
+    private void pump(){try{engine.pump();}catch(RuntimeException e){long now=clock.now();if(now-lastError>10000){log.accept("Core deferred: "+safe(e));lastError=now;}}}
     private void gatewayStatus(String next){status=next;submit(()->{
         transport.invalidate();
         if(next.equals("ready")||next.equals("resumed")){for(String ep:config.endpoints())try{engine.reconnect(ep);}catch(RuntimeException e){log.accept("Channel resync failed: "+ep);}}
@@ -87,19 +98,19 @@ final class BridgeService implements AutoCloseable {
         engine.accept(new Event("discord:"+str(d,"id"),Settings.ep(ch),"chat.received",dc(id),"public",parts,Set.of(Settings.ep(ch)),false));
     }
     private void refreshProfile(String mc){
-        String linked=links.links().get(mc);if(linked==null)return;long now=System.currentTimeMillis();if(profileUntil.getOrDefault(linked,0L)>now)return;
+        String linked=links.links().get(mc);if(linked==null)return;long now=clock.now();if(profileUntil.getOrDefault(linked,0L)>now)return;
         try{var r=rest.get("guilds/"+config.guild()+"/members/"+linked.substring(3));if(r.code()==200){engine.identity().profile(profile(obj(r.object().get("user")),r.object()));profileUntil.put(linked,now+300000);}else profileUntil.put(linked,now+30000);}catch(Exception e){profileUntil.put(linked,now+30000);}
     }
     boolean chat(String uuid,String name,String text,String target){
         return submit(()->{
             String actor="mc:"+uuid;engine.identity().profile(new Profile(actor,name,"https://mc-heads.net/avatar/"+uuid+"/128","",""));
             refreshProfile(actor);List<Part> parts=new ArrayList<>();
-            if(target!=null&&id(target)){if(!knownDiscordUsers.contains(target)){log.accept("Mention target not observed in configured guild");return;}var mention=engine.identity().mention(actor,dc(target),System.currentTimeMillis()+30000,true);if(mention.isEmpty()){log.accept("Mention rate limited");return;}parts.add(mention.get());parts.add(Part.text(" "));}
+            if(target!=null&&id(target)){if(!knownDiscordUsers.contains(target)){log.accept("Mention target not observed in configured guild");return;}var mention=engine.identity().mention(actor,dc(target),clock.now()+30000,true);if(mention.isEmpty()){log.accept("Mention rate limited");return;}parts.add(mention.get());parts.add(Part.text(" "));}
             parts.add(Part.text(text));engine.accept(new Event(UUID.randomUUID().toString(),Settings.MC,"chat.received",actor,"public",parts,Set.of(Settings.MC),false));
         });
     }
     void event(String kind,String text){submit(()->engine.accept(Event.text(UUID.randomUUID().toString(),Settings.MC,kind,"",text)));}
-    void linkCode(String uuid,Consumer<String> response){if(!submit(()->response.accept("Discord /link code:"+links.issue("mc:"+uuid,System.currentTimeMillis(),config.linkTtl())+"（請勿分享給其他人）")))response.accept("Bridge busy");}
+    void linkCode(String uuid,Consumer<String> response){if(!submit(()->response.accept("Discord /link code:"+links.issue("mc:"+uuid,clock.now(),config.linkTtl())+"（請勿分享給其他人）")))response.accept("Bridge busy");}
     void unlink(String uuid,Consumer<String> response){if(!submit(()->{try{String mc="mc:"+uuid;boolean done=links.unlink(mc);if(done)engine.identity().unlink(mc);response.accept(done?"已解除綁定":"尚未綁定");}catch(IOException e){response.accept("儲存失敗，未解除");}}))response.accept("Bridge busy");}
     private void interaction(Map<String,Object> d){
         if(!str(d,"guild_id").equals(config.guild()))return;
@@ -124,7 +135,7 @@ final class BridgeService implements AutoCloseable {
     private String handleCommand(String command,Map<String,Object> d)throws IOException{
         var member=obj(d.get("member"));var user=obj(member.get("user"));String id=str(user,"id");if(!id(id))return "Invalid user";
         if(command.equals("topmoney")){if(!config.panelAdmins().contains(id))return "You are not authorized to create a public panel.";return engine.command("topmoney",dc(id))?"Panel requested.":"Panel disabled.";}
-        long now=System.currentTimeMillis();if(now-linkAttempts.getOrDefault(id,0L)<3000)return "Wait before retrying.";linkAttempts.put(id,now);
+        long now=clock.now();if(now-linkAttempts.getOrDefault(id,0L)<3000)return "Wait before retrying.";linkAttempts.put(id,now);
         var options=arr(obj(d.get("data")).get("options"));String code=options.isEmpty()?"":str(obj(options.getFirst()),"value");
         if(!code.matches("[0-9]{8}"))return "Invalid or expired code.";
         var candidate=links.consume(code,now);if(candidate.isEmpty())return "Invalid or expired code.";

@@ -1,1 +1,1 @@
-package org.bukkit.event.player; import net.kyori.adventure.text.Component; public class PlayerAdvancementDoneEvent { public Component message(){return null;} }
+package org.bukkit.event.player; import net.kyori.adventure.text.Component; public class PlayerAdvancementDoneEvent { private final Component message; public PlayerAdvancementDoneEvent(Component c){message=c;} public Component message(){return message;} }

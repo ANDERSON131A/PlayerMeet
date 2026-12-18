@@ -1,2 +1,2 @@
-PASS: 49 core+adapter Java 21 bytecode class files, plugin.yml + bridge.properties, no compile fixtures/test classes.
-NOT VERIFIED: real Paper 26.x / Java 25 runtime, official dependency compilation or live Discord.
+PASS: 52 production core+adapter Java 21 bytecode classes; plugin.yml and bridge.properties exist; no fixture, test, CLI or platform SDK classes packaged.
+NOT VERIFIED: official Paper 26.x API compile or actual Java 25/Paper server startup/live Discord.

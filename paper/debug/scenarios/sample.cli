@@ -1,0 +1,19 @@
+# Local isolated CLI. Actual production Plugin handlers + mock Paper API + HTTP.
+BridgePlugin.onEnable
+BridgePlugin.onCommand alice status
+BridgePlugin.chat alice hello from game
+BridgePlugin.death Steve was blown up by a Creeper
+Clock.advance 5000
+BridgePlugin.death Alex fell from a high place
+BridgePlugin.advancement Kuro earned a diamond
+Gateway.ATTACHMENT 看我蓋的房子
+BridgePlugin.death Luna fell into lava
+snapshot
+VaultSnapshot.tick 30
+Gateway.INTERACTION_TOPMONEY
+Clock.advance 55000
+snapshot
+Clock.advance 5000
+snapshot
+trace
+BridgePlugin.onDisable

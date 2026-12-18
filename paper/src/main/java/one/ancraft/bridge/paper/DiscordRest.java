@@ -12,12 +12,14 @@ final class DiscordRest {
     private final HttpClient client;
     private final String token;
     private final URI base;
+    private final java.util.function.UnaryOperator<URI> route;
     DiscordRest(String token){this(token,URI.create("https://discord.com/api/v10/"));}
-    DiscordRest(String token,URI base){this.token=token;this.base=base;client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();}
+    DiscordRest(String token,URI base){this(token,base,java.util.function.UnaryOperator.identity());}
+    DiscordRest(String token,URI base,java.util.function.UnaryOperator<URI> route){this.token=token;this.base=base;this.route=route;client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();}
     Reply request(String method,String path,Object body,boolean authenticated)throws IOException,InterruptedException{
         URI uri=path.startsWith("https://")?URI.create(path):base.resolve(path);
         if(authenticated&&!uri.getHost().equals(base.getHost()))throw new IllegalArgumentException("Refusing external credential destination");
-        var builder=HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10)).header("User-Agent","DiscordBot (https://ancraft.one, 0.2.0)");
+        var builder=HttpRequest.newBuilder(route.apply(uri)).timeout(Duration.ofSeconds(10)).header("User-Agent","DiscordBot (https://ancraft.one, 0.2.0)");
         if(authenticated)builder.header("Authorization","Bot "+token);
         if(body!=null)builder.header("Content-Type","application/json");
         var resp=client.send(builder.method(method,body==null?HttpRequest.BodyPublishers.noBody():HttpRequest.BodyPublishers.ofString(json(body))).build(),HttpResponse.BodyHandlers.ofString());

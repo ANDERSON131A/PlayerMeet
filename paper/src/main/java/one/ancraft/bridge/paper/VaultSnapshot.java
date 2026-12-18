@@ -10,11 +10,11 @@ import static one.ancraft.bridge.core.Model.*;
 
 /** Main-thread batched snapshot. Vault has no general account enumeration API: mark partial. */
 final class VaultSnapshot {
-    private final int batch;private final Consumer<Snapshot> result;
+    private final int batch;private final Consumer<Snapshot> result;private final one.ancraft.bridge.core.Ports.Clock clock;
     private OfflinePlayer[] players=new OfflinePlayer[0];private int cursor;private Object provider;
     private Method balance,hasAccount;private long nextScan;
     private final List<Rank> rows=new ArrayList<>();private boolean failures;
-    VaultSnapshot(int batch,Consumer<Snapshot> result){this.batch=batch;this.result=result;}
+    VaultSnapshot(int batch,Consumer<Snapshot> result,one.ancraft.bridge.core.Ports.Clock clock){this.batch=batch;this.result=result;this.clock=clock;}
     private boolean begin(){
         try{
             Plugin vault=Bukkit.getPluginManager().getPlugin("Vault");
@@ -29,7 +29,7 @@ final class VaultSnapshot {
         }catch(ReflectiveOperationException|RuntimeException e){return false;}
     }
     void tick(){
-        long now=System.currentTimeMillis();
+        long now=clock.now();
         if(provider==null){if(now<nextScan)return;if(!begin()){result.accept(new Snapshot(List.of(),false));nextScan=now+30000;return;}}
         int end=Math.min(players.length,cursor+batch);
         while(cursor<end){

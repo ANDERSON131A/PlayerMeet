@@ -9,19 +9,30 @@ import one.ancraft.bridge.core.Json;
 import static one.ancraft.bridge.paper.Wire.*;
 
 /** Single shard, uncompressed Discord Gateway v10. No platform calls on socket threads. */
-final class Gateway implements AutoCloseable {
+final class Gateway implements GatewayLink {
+    private final URI initialGateway;private final LongUnaryOperator retryDelayMs;
     private final String token;private final BiConsumer<String,Map<String,Object>> events;private final Consumer<String> status;
     private final ScheduledExecutorService loop=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"ancraft-gateway");t.setDaemon(true);return t;});
     private final HttpClient client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private WebSocket socket;private ScheduledFuture<?> heartbeat;private boolean closed,ack=true,connecting;private int attempt;private long generation;
     private String session="",resumeUrl="";private Long sequence;
-    Gateway(String token,BiConsumer<String,Map<String,Object>> events,Consumer<String> status){this.token=token;this.events=events;this.status=status;}
-    void start(){loop.execute(this::connect);}
+    Gateway(String token,BiConsumer<String,Map<String,Object>> events,Consumer<String> status){
+        this(token,events,status,URI.create("wss://gateway.discord.gg/"),seconds->seconds*1000);
+    }
+    Gateway(String token,BiConsumer<String,Map<String,Object>> events,Consumer<String> status,URI gateway,LongUnaryOperator retryDelayMs){
+        this.token=token;this.events=events;this.status=status;initialGateway=gateway;this.retryDelayMs=retryDelayMs;
+    }
+    public void start(){loop.execute(this::connect);}
     private void connect(){
         if(closed||connecting)return;
         connecting=true;long g=++generation;
-        String base="wss://gateway.discord.gg/";
-        if(!resumeUrl.isBlank())try{URI candidate=URI.create(resumeUrl);if("wss".equals(candidate.getScheme())&&"gateway.discord.gg".equals(candidate.getHost()))base=resumeUrl;}catch(IllegalArgumentException ignored){}
+        String base=initialGateway.toString();
+        if(!resumeUrl.isBlank())try{
+            URI candidate=URI.create(resumeUrl);String host=candidate.getHost();
+            boolean discordHost="wss".equals(candidate.getScheme())&&host!=null&&(host.equals("gateway.discord.gg")||host.endsWith(".discord.gg"));
+            boolean sameFixtureHost=initialGateway.getScheme().equals("ws")&&candidate.getScheme().equals("ws")&&Objects.equals(initialGateway.getHost(),host)&&initialGateway.getPort()==candidate.getPort();
+            if((discordHost||sameFixtureHost)&&candidate.getUserInfo()==null)base=resumeUrl;
+        }catch(IllegalArgumentException ignored){}
         String url=base+(base.contains("?")?"&":"?")+"v=10&encoding=json";
         client.newWebSocketBuilder().connectTimeout(Duration.ofSeconds(10)).buildAsync(URI.create(url),new Socket(g)).whenComplete((ws,error)->{
             if(error!=null)submit(()->{if(g==generation){connecting=false;reconnect("connect failed",true);}});
@@ -42,7 +53,7 @@ final class Gateway implements AutoCloseable {
         public void onError(WebSocket ws,Throwable error){submit(()->{if(g==generation&&!closed)reconnect("gateway error",true);});}
     }
     private void send(int op,Object data){
-        if(socket!=null)socket.sendText(json(map("op",op,"d",data)),true).exceptionally(e->{submit(()->reconnect("gateway send failed",true));return null;});
+        if(socket!=null){long g=generation;socket.sendText(json(map("op",op,"d",data)),true).exceptionally(e->{submit(()->{if(g==generation)reconnect("gateway send failed",true);});return null;});}
     }
     private void receive(Map<String,Object> p){
         int op=(int)lng(p,"op");var d=obj(p.get("d"));
@@ -71,7 +82,7 @@ final class Gateway implements AutoCloseable {
     private void stopSocket(){if(heartbeat!=null)heartbeat.cancel(false);heartbeat=null;if(socket!=null){socket.abort();socket=null;}connecting=false;}
     private void reconnect(String reason,boolean resume){
         if(closed)return;generation++;stopSocket();if(!resume){session="";resumeUrl="";sequence=null;}
-        status.accept("offline: "+reason);long delay=Math.min(60,5L<<Math.min(attempt++,3));loop.schedule(this::connect,delay,TimeUnit.SECONDS);
+        status.accept("offline: "+reason);long delay=Math.min(60,5L<<Math.min(attempt++,3));loop.schedule(this::connect,retryDelayMs.applyAsLong(delay),TimeUnit.MILLISECONDS);
     }
     @Override public void close(){submit(()->{closed=true;generation++;stopSocket();});loop.shutdown();}
 }

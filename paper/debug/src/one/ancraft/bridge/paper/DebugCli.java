@@ -1,0 +1,114 @@
+package one.ancraft.bridge.paper;
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+import static one.ancraft.bridge.paper.MockDiscord.*;
+import static one.ancraft.bridge.paper.Wire.*;
+
+public final class DebugCli {
+    static void require(boolean b,String detail){if(!b)throw new AssertionError(detail);}
+    static void equal(Object a,Object b,String detail){require(Objects.equals(a,b),detail+": expected "+b+", got "+a);}
+    private static void pass(String text){System.out.println("PASS "+text);}
+    private static String lastContent(DebugWorld w,String channel){return str(w.messages(channel).getLast(),"content");}
+    static void all()throws Exception{
+        try(var w=new DebugWorld()){
+            w.writeConfig(false);w.enable();require(w.status().contains("not configured"),"missing settings safe");equal(w.scheduled(),0,"no tasks");w.command("alice","status");require(w.paper.alice.last().contains("not configured"),"status");
+            w.disable();w.writeConfig(true);w.enable();require(w.status().startsWith("ready"),"ready");equal(w.paper.plugins.listeners.size(),1,"listener");pass("P01 onEnable missing settings / configured startup and listener registration");
+            w.command("bob","status");equal(w.paper.bob.last(),"Permission denied","operator only");w.command("alice","status");require(w.paper.alice.last().contains("ready"),"status ready");pass("P02 command permissions and status");
+            int before=w.messages("chat").size();
+            w.chat("alice","hello from Minecraft",false);equal(w.messages("chat").size(),before+1,"chat relay");require(lastContent(w,"chat").contains("hello from Minecraft"),"relay text");
+            w.chat("alice","CANCELLED",true);w.chat("hidden","NO_PERMISSION",false);equal(w.messages("chat").size(),before+1,"cancelled and denied not forwarded");pass("P03 AsyncChatEvent, cancellation, permission gating");
+            w.event("death","Steve died");String aggregate=str(w.messages("chat").getLast(),"id");
+            w.event("death","Alex fell");equal(str(w.messages("chat").getLast(),"id"),aggregate,"adaptive same id");require(lastContent(w,"chat").contains("Steve died\nAlex fell"),"aggregated");
+            equal(w.messages("events").size(),1,"event fixed block");equal(w.messages("alerts").size(),2,"individual alerts");
+            w.event("achievement","Kuro advancement");require(lastContent(w,"events").contains("Kuro advancement"),"achievement appended");
+            w.event("join","NULL");w.event("quit","");pass("P04 death and achievement fanout plus same-message aggregation");
+            int aliceBefore=w.paper.alice.messages.size(),hiddenBefore=w.paper.hidden.messages.size();
+            w.incoming("看這張圖",true);
+            require(w.paper.alice.messages.size()>aliceBefore,"Discord chat delivered to Paper");equal(w.paper.hidden.messages.size(),hiddenBefore,"unauthorized recipient");
+            var c=w.paper.alice.messages.getLast();require(w.visible(c).contains("house.png")&&!w.visible(c).contains("https://"),"filename only");
+            require(c.fixtureSegments().stream().anyMatch(s->s.click()!=null&&s.click().fixtureAction().equals("open_url")&&s.click().fixtureValue().contains("house.png")),"attachment click target");
+            require(c.fixtureSegments().stream().anyMatch(s->s.click()!=null&&s.click().fixtureAction().equals("suggest_command")&&s.click().fixtureValue().contains(USER)),"mention click target");pass("P05 Discord message -> scheduled main-thread Adventure components + click/hover");
+            w.event("death","Luna lava");require(!str(w.messages("chat").getLast(),"id").equals(aggregate),"human boundary");
+            w.snapshot();pass("P06 human message cuts adaptive aggregation");
+            w.command("alice","say "+USER+" hi from MC");require(lastContent(w,"chat").contains("<@"+USER+">"),"actual mention");
+            equal(arr(obj(w.messages("chat").getLast().get("allowed_mentions")).get("users")),List.of(USER),"explicit mention allowlist");
+            int mentionCount=w.messages("chat").size();w.command("alice","say "+USER+" second ping");equal(w.messages("chat").size(),mentionCount,"ping cooldown");
+            w.command("alice","say "+OTHER+" unknown target");equal(w.messages("chat").size(),mentionCount,"unobserved ID rejected");pass("P07 click-suggested command, exact mention, cooldown, unknown target rejected");
+            w.ownEcho();equal(w.messages("chat").size(),mentionCount,"own output no loop");pass("P08 own Gateway echo ignored");
+            w.command("alice","link");String code=w.linkCode("alice");
+            equal(w.interaction("link",USER,code),"Account linked.","verified pair");
+            w.advance(4000);equal(w.interaction("link",USER,code),"Invalid or expired code.","single-use");
+            w.chat("alice","linked message",false);require(lastContent(w,"chat").contains("[小明]"),"linked profile rendered");
+            w.command("bob","link");String expired=w.linkCode("bob");w.advance(31000);equal(w.interaction("link",OTHER,expired),"Invalid or expired code.","expiry");pass("P09 two-sided link, replay rejection, expiry and linked profile");
+            w.ticks(30);equal(w.interaction("topmoney",OTHER,null),"You are not authorized to create a public panel.","unauthorized command");equal(w.interaction("topmoney",USER,null),"Panel requested.","authorized command");
+            require(lastContent(w,"rank").contains("Alice: 1200.0")&&lastContent(w,"rank").contains("Partial data"),"Vault snapshot");String panel=str(w.messages("rank").getLast(),"id");
+            w.paper.bob.balance=3500;w.advance(60000);w.ticks(30);w.advance(60000);require(lastContent(w,"rank").contains("1. Bob: 3500.0"),"Vault re-scan rank refresh");equal(str(w.messages("rank").getLast(),"id"),panel,"same panel id");pass("P10 Vault reflection, main-thread scan, authorized slash command and refresh");
+            equal(w.messages("alerts").size(),0,"TTL expired");require(w.messages("events").size()==1,"permanent record intact");pass("P11 virtual time expires alerts but preserves history");w.snapshot();
+            w.disconnect();int count=w.messages("chat").size();w.chat("alice","queued offline",false);equal(w.messages("chat").size(),count,"offline held");w.reconnect();require(lastContent(w,"chat").contains("queued offline"),"reconnect delivery");pass("P12 gateway offline / reconnect drains queue");
+            w.discord.rateLimit();count=w.messages("chat").size();w.chat("alice","retry 429",false);equal(w.messages("chat").size(),count,"429 held");w.advance(5000);require(lastContent(w,"chat").contains("retry 429"),"retry succeeded");pass("P13 actual HTTP 429 retry through plugin");
+            w.discord.denyNext();count=w.messages("chat").size();w.chat("alice","denied HTTP",false);equal(w.messages("chat").size(),count,"403 no send");w.chat("alice","next OK",false);require(lastContent(w,"chat").contains("next OK"),"403 does not stall later work");pass("P14 HTTP 403 rejection and continued service");
+            w.disable();equal(w.scheduled(),0,"tasks cancelled");w.enable();w.chat("alice","after restart",false);require(lastContent(w,"chat").contains("[小明]"),"linked pair survives restart");
+            w.command("alice","unlink");w.chat("alice","unlinked",false);require(lastContent(w,"chat").contains("[Alice]"),"unlink profile fallback");pass("P15 disable cleanup, restart persisted link, unlink");
+            w.disable();equal(w.scheduled(),0,"tasks stopped");w.snapshot();
+
+        }
+        try(var w=new DebugWorld()){
+            w.writeConfig(true,true);w.enable();
+            w.command("alice","link");equal(w.interaction("link",USER,w.linkCode("alice")),"Account linked.","webhook account linked");
+            w.chat("alice","webhook first",false);var m=w.messages("chat").getLast();
+            equal(str(m,"webhook_id"),WEBHOOK,"sent via webhook");equal(str(obj(m.get("author")),"username"),"小明","linked webhook nickname");
+            require(str(obj(m.get("author")),"avatar_url").contains("guildAvatar"),"linked webhook guild avatar");
+            w.chat("alice","webhook second",false);equal(w.messages("chat").size(),1,"webhook edit instead of new message");equal(str(w.messages("chat").getFirst(),"id"),str(m,"id"),"webhook same id");
+            require(lastContent(w,"chat").contains("webhook first\nwebhook second"),"webhook aggregated content");
+            w.snapshot();pass("P16 actual HTTP webhook auth/linked nickname+avatar/create/edit");
+        }
+        System.out.println("RESULT: 16 Paper fixture integration groups passed");
+    }
+    private static final List<String> COMMANDS=List.of(
+        "BridgePlugin.onEnable","BridgePlugin.onDisable","BridgePlugin.chat <player> <text>","BridgePlugin.chatCancelled <player> <text>",
+        "BridgePlugin.join <text>","BridgePlugin.quit <text>","BridgePlugin.death <text>","BridgePlugin.advancement <text>",
+        "BridgePlugin.onCommand <player> <subcommand>","Gateway.MESSAGE_CREATE <text>","Gateway.ATTACHMENT <text>",
+        "Gateway.INTERACTION_LINK <player>","Gateway.INTERACTION_TOPMONEY","Gateway.disconnect","Gateway.reconnect",
+        "VaultSnapshot.tick <ticks>","Clock.advance <milliseconds>","MockDiscord.rateLimit","MockDiscord.forbid","snapshot","trace");
+    private static void list(){COMMANDS.forEach(System.out::println);}
+    private static void call(DebugWorld w,String line)throws Exception{
+        String[] split=line.strip().split(" ",3);String method=split[0],first=split.length>1?split[1]:"",rest=split.length>2?split[2]:"";
+        String tail=line.strip().length()>method.length()?line.strip().substring(method.length()+1):"";
+        switch(method){
+            case "BridgePlugin.onEnable"->w.enable();case "BridgePlugin.onDisable"->w.disable();
+            case "BridgePlugin.chat"->w.chat(first,rest,false);case "BridgePlugin.chatCancelled"->w.chat(first,rest,true);
+            case "BridgePlugin.join"->w.event("join",tail);case "BridgePlugin.quit"->w.event("quit",tail);case "BridgePlugin.death"->w.event("death",tail);case "BridgePlugin.advancement"->w.event("achievement",tail);
+            case "BridgePlugin.onCommand"->w.command(first,rest);
+            case "Gateway.MESSAGE_CREATE"->w.incoming(tail,false);case "Gateway.ATTACHMENT"->w.incoming(tail,true);
+            case "Gateway.INTERACTION_LINK"->System.out.println(w.interaction("link",USER,w.linkCode(first)));
+            case "Gateway.INTERACTION_TOPMONEY"->System.out.println(w.interaction("topmoney",USER,null));
+            case "Gateway.disconnect"->w.disconnect();case "Gateway.reconnect"->w.reconnect();
+            case "VaultSnapshot.tick"->w.ticks(Integer.parseInt(first));case "Clock.advance"->w.advance(Long.parseLong(first));
+            case "MockDiscord.rateLimit"->w.discord.rateLimit();case "MockDiscord.forbid"->w.discord.denyNext();
+            case "snapshot"->w.snapshot();case "trace"->w.discord.trace().forEach(System.out::println);
+            default->throw new IllegalArgumentException("Unknown allowlisted command: "+method);
+        }
+        System.out.println("OK "+method);
+    }
+    public static void main(String[] args)throws Exception{
+        if(args.length==0||args[0].equals("list")){list();return;}
+        if(args[0].equals("selftest")){all();return;}
+        if(args[0].equals("call")){
+            if(args.length<2)throw new IllegalArgumentException("call requires a listed method");
+            try(var w=new DebugWorld()){
+                if(!args[1].equals("BridgePlugin.onEnable"))w.enable();
+                call(w,String.join(" ",Arrays.copyOfRange(args,1,args.length)));w.snapshot();
+            }return;
+        }
+        if(args[0].equals("shell")||args[0].equals("script")){
+            try(var w=new DebugWorld();var reader=args[0].equals("script")?Files.newBufferedReader(Path.of(args[1])):new BufferedReader(new InputStreamReader(System.in))){
+                String line;while((line=reader.readLine())!=null){
+                    if(line.isBlank()||line.startsWith("#"))continue;if(line.equals("quit"))break;
+                    try{call(w,line);}catch(Exception e){System.err.println("ERROR "+e.getClass().getSimpleName()+": "+e.getMessage());if(args[0].equals("script"))throw e;}
+                }
+            }return;
+        }
+        throw new IllegalArgumentException("Use list, selftest, call <method> [args], script <file>, shell");
+    }
+}

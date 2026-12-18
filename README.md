@@ -86,6 +86,18 @@ Vault 排行榜以伺服器已知的玩家帳號為資料來源，未保證包�
 
 > 「已實作」代表已有相應程式碼，並不代表所有功能已通過真實 Minecraft、Discord 或 Vault 環境的 E2E 驗證。正式 Paper API 編譯及伺服器載入仍待驗證；核心 managed message / TTL 狀態目前不具備跨程序持久化。詳細限制見 [Paper 使用手冊](paper/README.md)。
 
+## 開發 Debug CLI
+
+```bash
+./paper/build-offline.sh
+./paper/debug.sh list
+./paper/debug.sh selftest
+./paper/debug.sh shell
+./paper/debug.sh script paper/debug/scenarios/sample.cli
+```
+
+開發 CLI 以測試專用的 Paper 行為模擬器執行正式 Plugin handlers、核心、Mock Discord HTTP，另有真實 JDK WebSocket loopback 測試。支援指定 Class/function 的白名單調用，並能擷取頻道內容、互動元件及 HTTP trace。詳見 [Debug CLI](paper/debug/README.md)。不會將 Debug CLI、模擬器或任意方法調用功能打包至插件。
+
 ## 閱讀順序
 
 1. [PLAN.md](PLAN.md) — 里程碑、交付範圍、完成條件

@@ -1,0 +1,8 @@
+Development VM probe (2026-12-18):
+Java: OpenJDK 21.0.13.1
+Maven: not installed
+Java 25 JDK: not installed
+Real Paper/Purpur server JAR: not found in workspace/opt/home.
+Official Paper API repository, Paper download service and Adoptium API: curl connection timeout (3 seconds) on each endpoint.
+Real server startup: NOT RUN (missing prerequisites).
+Offline tests: actual plugin handlers + functional Paper fixtures; local HTTP and WebSocket.

@@ -1,1 +1,1 @@
-package net.kyori.adventure.text.event; import net.kyori.adventure.text.Component; public final class HoverEvent<V> implements HoverEventSource<V> { public static HoverEvent<Component> showText(Component c){return null;} }
+package net.kyori.adventure.text.event; import net.kyori.adventure.text.Component; public final class HoverEvent<V> implements HoverEventSource<V> { private final V value; private HoverEvent(V v){value=v;} public static HoverEvent<Component> showText(Component c){return new HoverEvent<>(c);} public V fixtureValue(){return value;} }

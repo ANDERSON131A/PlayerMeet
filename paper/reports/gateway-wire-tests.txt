@@ -1,0 +1,5 @@
+PASS G01 actual WebSocket handshake + HELLO + IDENTIFY
+PASS G02 heartbeat and ACK over WebSocket
+PASS G03 reconnect + RESUME
+PASS G04 ordered dispatch, resumed state and fatal close
+RESULT: 4 Gateway wire tests passed

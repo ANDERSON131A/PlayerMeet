@@ -22,6 +22,10 @@ To rerun offline tests with Java 21+ (uses local signature fixtures for the Pape
 ```
 Output: paper/build/AncraftBridge-OFFLINE-CANDIDATE.jar. This artifact is explicitly not certified against Paper 26.x. The fixture classes are only compile-time inputs, never included in JAR. The tests execute core + adapter against actual loopback HTTP mock requests and use no Discord credentials.
 
+## Development Debug CLI
+
+Use [debug/README.md](debug/README.md) to invoke actual plugin handlers against a functional Paper fixture, loopback Mock Discord HTTP and WebSocket tests. `./paper/debug.sh list`, `selftest`, `shell`, `script`, `unit`, and `gateway-wire` are available. These classes are not included in the production plugin.
+
 ## Setup (staging server)
 
 1. Create a Discord application and Bot via Discord Developer Portal. Enable Message Content Intent and install to your guild with bot and applications.commands scopes. Grant View Channel, Send Messages, Read Message History for configured channels. Do not grant Administrator. Create a webhook in the chat channel for per-player names/avatars and copy its URL.
@@ -45,7 +49,7 @@ Output: paper/build/AncraftBridge-OFFLINE-CANDIDATE.jar. This artifact is explic
 
 ## Important limits
 
-- No real authenticated Discord session, WebSocket live test, live Vault provider, or Paper load test was performed here. Loopback tests verify request shapes, responses, and independent code only. Offline signature fixtures may differ from exact Paper/Adventure binary descriptors; official Maven compilation is mandatory for a release.
+- No real authenticated Discord session, WebSocket live test, live Vault provider, or Paper load test was performed here. Loopback fixture integration tests execute actual Plugin handlers, scheduler handoffs, command permissions, Vault reflection, HTTP and Gateway WebSocket wire paths; the fixture is not the real Paper runtime. Offline signature fixtures may differ from exact Paper/Adventure binary descriptors; official Maven compilation is mandatory for a release.
 - Core is cooperative and session-scoped. Its state/ref/TTL/job dedup is not durable yet: server restart can orphan old managed panels/alerts; account binding alone persists. Do not claim production-safe persistence. This is a staging candidate.
 - Endpoint REST calls run on one worker, not the server thread; delayed requests may delay unrelated outputs. Unknown creates pause an endpoint rather than blindly repeat; administrative recovery tooling is not yet supplied. Discord rate-limits handled at operation level, not full global route-bucket coordination.
 - Gateway is a minimal single-shard implementation, not a full production Discord library. No privileged guild-member intent requested; fetch linked profile using REST.

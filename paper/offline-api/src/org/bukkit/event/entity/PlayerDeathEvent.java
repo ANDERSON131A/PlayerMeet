@@ -1,1 +1,1 @@
-package org.bukkit.event.entity; import net.kyori.adventure.text.Component; public class PlayerDeathEvent { public Component deathMessage(){return null;} }
+package org.bukkit.event.entity; import net.kyori.adventure.text.Component; public class PlayerDeathEvent { private final Component message; public PlayerDeathEvent(Component c){message=c;} public Component deathMessage(){return message;} }

@@ -19,19 +19,23 @@ import static one.ancraft.bridge.core.Model.*;
 
 public final class BridgePlugin extends JavaPlugin implements Listener {
     private volatile BridgeService service;
+    @FunctionalInterface interface RuntimeFactory { BridgeService create(Settings config,java.nio.file.Path root,Consumer<Content> mc,Consumer<String> logger)throws java.io.IOException; }
+    private final RuntimeFactory runtimeFactory;
+    public BridgePlugin(){this(BridgeService::new);}
+    BridgePlugin(RuntimeFactory runtimeFactory){this.runtimeFactory=Objects.requireNonNull(runtimeFactory);}
     @Override public void onEnable(){
         try{
             Settings config=Settings.load(getDataFolder().toPath().resolve("bridge.properties"),Objects.requireNonNull(getResource("bridge.properties")));
             if(!config.ready()){getLogger().warning("Configure bridge.properties: Discord token, guild and chat channel; restart server.");return;}
-            BridgeService runtime=new BridgeService(config,getDataFolder().toPath(),this::display,getLogger()::warning);
+            BridgeService runtime=runtimeFactory.create(config,getDataFolder().toPath(),this::display,getLogger()::warning);
             service=runtime;
             Bukkit.getPluginManager().registerEvents(this,this);
             if(config.rank()){
-                VaultSnapshot vault=new VaultSnapshot(config.scan(),runtime::economy);
+                VaultSnapshot vault=new VaultSnapshot(config.scan(),runtime::economy,runtime.clock());
                 Bukkit.getScheduler().runTaskTimer(this,vault::tick,20L,1L);
             }
             runtime.start();getLogger().info("AncraftBridge core initialized; Discord connects asynchronously.");
-        }catch(Exception e){getLogger().severe("Bridge configuration/startup error: "+e.getClass().getSimpleName()+". Verify configuration; token not logged.");}
+        }catch(Exception e){BridgeService failed=service;service=null;if(failed!=null)failed.close();Bukkit.getScheduler().cancelTasks(this);getLogger().severe("Bridge configuration/startup error: "+e.getClass().getSimpleName()+". Verify configuration; token not logged.");}
     }
     @Override public void onDisable(){BridgeService s=service;service=null;if(s!=null)s.close();Bukkit.getScheduler().cancelTasks(this);}
     private static String text(Component c){return c==null?"":PlainTextComponentSerializer.plainText().serialize(c);}
