@@ -1,0 +1,11 @@
+# Architecture Decision Records
+
+狀態：Accepted = 使用者已明確決定的方向；Proposed = 本次規劃建議，實作前可修正。
+
+| ADR | 狀態 | 內容 |
+|---|---|---|
+| [001](001-core-first.md) | Accepted | 平台無關核心 + SITL 優先 |
+| [002](002-message-model.md) | Proposed | 語意訊息與生命週期、尾端聚合 |
+| [003](003-runtime.md) | Proposed | Port、序列化與不確定結果、工具鏈 |
+
+新增決策應列背景、方案、取捨、驗證方式。

@@ -1,0 +1,62 @@
+# PLAN — 開發計畫
+
+目標：將 ANCRAFT Bridge Core 交付為平台無關、可離線、可確定性回歸的核心程式庫。此 plan commit 是規格交接，不是程式完成版。
+
+## P0 — 建立工程與決策
+- [ ] 確定語言、工具鏈、CI、module names；以 ADR 記錄。
+- [ ] core-api/domain/runtime/config/sitl/tests 的依賴檢查、建置、單一測試入口。
+- [ ] 定稿 ID、event envelope、時間及 Error/Result 型別。
+- [ ] 確認 U/S/F 優先級和 unresolved decisions。
+
+退出條件：clean CI 能建置；無 platform SDK；Port contract 可編譯。
+
+## P1 — SITL 基礎
+- [ ] 虛擬端點、虛擬時鐘/排程、ID、記憶體交易 store、trace。
+- [ ] Scenario runner、fault controller、snapshot/restart、第一批 regression fixtures。
+- [ ] 空系統的 deterministic replay、不同 namespace、跨端事件。
+
+退出條件：T01/T02/T31；runner 可在 CI 離線執行。
+
+## P2 — Identity + Semantic Chat
+- [ ] 身分映射、原子 link/unlink、profile 優先級及 fallback。
+- [ ] semantic parts、router、轉發回聲防循環。
+- [ ] Mention action、filename attachment、capability fallback、安全檢查。
+- [ ] User text 不成為命令或任意 mention。
+
+退出條件：T03/T04/T07–T09/T26/T27/T33/T35。
+
+## P3 — ManagedMessage + Adaptive Aggregate
+- [ ] create、append-fixed、append-adaptive、replace-fixed 共同契約。
+- [ ] Channel tail state、boundary、same-author/group、position、size cap、debounce、rollover。
+- [ ] 每 destination serialized execution；自有回聲與外部 observation。
+- [ ] 多路由、固定紀錄與臨時通知同時輸出。
+- [ ] TTL scheduling/generation 清理、刪除/重建規則。
+
+退出條件：T05/T06/T12/T13/T15–T23/T28/T36；無已知跨人類邊界污染。
+
+## P4 — Live Panels 與配置
+- [ ] DataProvider contract、snapshot、projection、top ranking、tie-break/stale。
+- [ ] command -> fixed panel、interval、no-op、duplicate command。
+- [ ] typed configuration, schema validation, atomic reload、revision、能力檢查。
+- [ ] 所有 U09 所述策略可調。
+
+退出條件：T10/T11/T14/T29/T33；示例面板不洗版。
+
+## P5 — 故障、復原、完整版核心驗收
+- [ ] outbox、dedup、timeout/429/403/404、unknown outcome reconciliation、backpressure。
+- [ ] 重啟/恢復、斷線 resync、有限重試、telemetry。
+- [ ] T01–T36 完整回歸，property test seeds、壓力測試、報告。
+- [ ] 公開 core API documentation、SITL CLI/demo、開發與執行手冊。
+- [ ] 檢查驗收矩陣及所有技術債，tag 核心版本。
+
+退出條件：ACCEPTANCE Definition of Done。尚未通過不能進入真實部署。
+
+## P6 — 後續獨立工作（不是核心計畫的完成要求）
+- Paper Adapter、Discord Adapter、單一 JAR bootstrap。
+- 經濟/LuckPerms 等可選 integrations；真實測試服/測試 guild。
+- E2E、實機 thread/permission/rate-limit 測試及部署手冊。
+- 再評估多服、Web 管理介面及工作流；不先增加重量。
+
+## 交付物清單
+
+core library build artifact、使用者 API、configuration schema/examples、SITL runner、unit/contract/scenario/property tests、CI recipe、真實執行報告與失敗重播、README 與 ADR。測試不得要求真實平台憑證或伺服器啟動。

@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "note": "Illustrative fixtures; runner and exact schema are not implemented yet.",
+  "scenarios": [
+    {
+      "id": "T15-T16-adaptive-boundary",
+      "seed": 101,
+      "setup": {"activeRoutes": ["adaptive-activity"], "debounce": "PT0S"},
+      "steps": [
+        {"observe": {"endpoint": "beta/chat", "actor": "human-1", "kind": "human", "id": "H1", "text": "hello"}},
+        {"emit": {"eventId": "E1", "type": "actor.joined", "text": "joined"}},
+        {"emit": {"eventId": "E2", "type": "actor.death", "text": "died"}},
+        {"assert": {"endpoint": "beta/chat", "messageCount": 2, "rows": [["H1"], ["E1", "E2"]], "systemCreates": 1}},
+        {"observe": {"endpoint": "beta/chat", "actor": "human-2", "kind": "human", "id": "H2", "text": "hi"}},
+        {"emit": {"eventId": "E3", "type": "actor.left", "text": "left"}},
+        {"emit": {"eventId": "E4", "type": "actor.joined", "text": "joined"}},
+        {"assert": {"endpoint": "beta/chat", "messageCount": 4, "rows": [["H1"], ["E1", "E2"], ["H2"], ["E3", "E4"]], "systemCreates": 2}}
+      ]
+    },
+    {
+      "id": "T12-T13-T23-ttl-and-restart",
+      "seed": 102,
+      "setup": {"activeRoutes": ["ephemeral-death", "event-history"]},
+      "steps": [
+        {"emit": {"eventId": "D1", "type": "actor.death", "text": "died"}},
+        {"advance": "PT59S"},
+        {"assert": {"endpoint": "beta/chat", "messageCount": 1}},
+        {"restart": {"offlineDuration": "PT2S"}},
+        {"assert": {"endpoint": "beta/chat", "messageCount": 0}},
+        {"assert": {"endpoint": "beta/events", "messageCount": 1, "rows": [["D1"]]}}
+      ]
+    },
+    {
+      "id": "T10-T11-fixed-panel",
+      "seed": 103,
+      "setup": {"activePanels": ["wealth"]},
+      "steps": [
+        {"setProvider": {"key": "economy.leaderboard", "complete": true, "records": [{"actor": "A", "balance": 100}, {"actor": "B", "balance": 200}]}},
+        {"command": {"name": "topmoney", "requester": "admin", "authorized": true}},
+        {"assert": {"endpoint": "beta/rankings", "messageCount": 1, "rankOrder": ["B", "A"], "captureRef": "panel"}},
+        {"setProvider": {"key": "economy.leaderboard", "complete": true, "records": [{"actor": "A", "balance": 300}, {"actor": "B", "balance": 200}]}},
+        {"advance": "PT60S"},
+        {"assert": {"endpoint": "beta/rankings", "messageCount": 1, "rankOrder": ["A", "B"], "sameRef": "panel"}},
+        {"advance": "PT60S"},
+        {"assert": {"endpoint": "beta/rankings", "messageCount": 1, "sameRef": "panel", "noAdditionalEdit": true}}
+      ]
+    },
+    {
+      "id": "T25-unknown-after-remote-commit",
+      "seed": 104,
+      "setup": {"activeRoutes": ["ephemeral-death"]},
+      "steps": [
+        {"injectFault": {"operation": "create", "endpoint": "beta/chat", "outcome": "UnknownOutcome", "remoteCommit": true, "canReconcile": true}},
+        {"emit": {"eventId": "D2", "type": "actor.death", "text": "died"}},
+        {"restart": {"offlineDuration": "PT1S"}},
+        {"assert": {"endpoint": "beta/chat", "messageCount": 1, "noDuplicate": true}}
+      ]
+    }
+  ]
+}

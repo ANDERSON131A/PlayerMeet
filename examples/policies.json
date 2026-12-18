@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "identity": {
+    "namePriority": ["linked.realmLabel", "linked.globalLabel", "origin.label"],
+    "avatarPriority": ["linked.realmAvatar", "linked.globalAvatar", "origin.avatar", "default"],
+    "linkUniqueness": "one-per-realm"
+  },
+  "routes": [
+    {
+      "id": "chat-alpha-beta",
+      "enabled": true,
+      "source": "alpha/community",
+      "destination": "beta/chat",
+      "kind": "chat.received",
+      "format": "rich",
+      "lifecycle": "create",
+      "attachments": "filename-link",
+      "mentions": "draft",
+      "scope": "public"
+    },
+    {
+      "id": "event-history",
+      "enabled": true,
+      "source": "alpha/community",
+      "destination": "beta/events",
+      "kind": "domain.notification",
+      "types": ["actor.death", "actor.achievement"],
+      "format": "codeblock",
+      "lifecycle": "append-fixed",
+      "logicalKey": "event-history",
+      "maxEntries": 15,
+      "overflow": "rolling-window",
+      "rollover": {"period": "daily", "timezone": "Asia/Taipei"},
+      "scope": "public"
+    },
+    {
+      "id": "ephemeral-death",
+      "enabled": true,
+      "source": "alpha/community",
+      "destination": "beta/chat",
+      "kind": "domain.notification",
+      "types": ["actor.death"],
+      "format": "plain",
+      "lifecycle": "create",
+      "ttl": "PT60S",
+      "scope": "public"
+    },
+    {
+      "id": "adaptive-activity",
+      "enabled": false,
+      "source": "alpha/community",
+      "destination": "beta/chat",
+      "kind": "domain.notification",
+      "types": ["actor.joined", "actor.left", "actor.death"],
+      "format": "plain",
+      "lifecycle": "append-adaptive",
+      "aggregation": {
+        "groupKey": "activity",
+        "boundaries": ["human", "foreign-system", "incompatible"],
+        "maxEntries": 15,
+        "debounce": "PT1S",
+        "unknownTailPolicy": "defer"
+      },
+      "scope": "public"
+    }
+  ],
+  "panels": [
+    {
+      "id": "wealth",
+      "enabled": true,
+      "command": "topmoney",
+      "provider": "economy.leaderboard",
+      "destination": "beta/rankings",
+      "lifecycle": "replace-fixed",
+      "logicalKey": "wealth",
+      "format": "table",
+      "limit": 10,
+      "refreshInterval": "PT60S",
+      "missingPolicy": "stop-and-warn",
+      "stalePolicy": "retain-mark-stale"
+    }
+  ]
+}
