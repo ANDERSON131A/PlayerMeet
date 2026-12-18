@@ -12,6 +12,7 @@ public final class Model {
     public enum Format { PLAIN, CODEBLOCK, TABLE, RICH }
     public enum Overflow { ROLLOVER, ROLLING_WINDOW }
     public enum Missing { STOP, RECREATE }
+    public enum PanelStyle { RANK, METRICS }
     public record Part(Kind kind, String label, String target) {
         public Part {
             Objects.requireNonNull(kind); Objects.requireNonNull(label); Objects.requireNonNull(target);
@@ -53,22 +54,28 @@ public final class Model {
         public static Result ok(Ref ref) { return new Result(Status.CONFIRMED,ref,0); }
         public static Result fail(Status status) { return new Result(status,null,0); }
     }
-    public record Rule(String id,String source,String destination,Set<String> kinds,Mode mode,Format format,boolean enabled,String group,long ttl,int maxEntries,long maxAge,long debounce,Overflow overflow,Missing missing,boolean daily,ZoneId timezone,List<String> namePriority,List<String> avatarPriority) {
+    public record Rule(String id,String source,String destination,Set<String> kinds,Mode mode,Format format,boolean enabled,String group,long ttl,int maxEntries,long maxAge,long debounce,Overflow overflow,Missing missing,boolean daily,ZoneId timezone,List<String> namePriority,List<String> avatarPriority,String template) {
         public Rule {
             kinds=Set.copyOf(kinds); namePriority=List.copyOf(namePriority); avatarPriority=List.copyOf(avatarPriority);
+            Template.validate(template);
             Objects.requireNonNull(mode); Objects.requireNonNull(format); Objects.requireNonNull(overflow); Objects.requireNonNull(missing); Objects.requireNonNull(timezone);
             if(id.isBlank()||source.isBlank()||destination.isBlank()||source.equals(destination)||kinds.isEmpty()||ttl<0||maxEntries<1||maxAge<0||debounce<0||(ttl>0&&mode!=Mode.CREATE)||mode==Mode.REPLACE_FIXED) throw new IllegalArgumentException("Invalid rule");
         }
+        public Rule(String id,String source,String destination,Set<String> kinds,Mode mode,Format format,boolean enabled,String group,long ttl,int maxEntries,long maxAge,long debounce,Overflow overflow,Missing missing,boolean daily,ZoneId timezone,List<String> namePriority,List<String> avatarPriority){
+            this(id,source,destination,kinds,mode,format,enabled,group,ttl,maxEntries,maxAge,debounce,overflow,missing,daily,timezone,namePriority,avatarPriority,"{message}");
+        }
+        public Rule withTemplate(String value){return new Rule(id,source,destination,kinds,mode,format,enabled,group,ttl,maxEntries,maxAge,debounce,overflow,missing,daily,timezone,namePriority,avatarPriority,value);}
         public static Rule of(String id,String source,String dest,Set<String> kinds,Mode mode) {
             return new Rule(id,source,dest,kinds,mode,Format.PLAIN,true,id,0,15,0,0,Overflow.ROLLOVER,Missing.STOP,false,ZoneId.of("UTC"),List.of("linked.realmLabel","linked.label","origin.label"),List.of("linked.realmAvatar","linked.avatar","origin.avatar"));
         }
         public Rule options(Format f,long ttl,int max,long age,long debounce,Overflow overflow,Missing missing,boolean daily,ZoneId tz) {
-            return new Rule(id,source,destination,kinds,mode,f,enabled,group,ttl,max,age,debounce,overflow,missing,daily,tz,namePriority,avatarPriority);
+            return new Rule(id,source,destination,kinds,mode,f,enabled,group,ttl,max,age,debounce,overflow,missing,daily,tz,namePriority,avatarPriority,template);
         }
-        public Rule enabled(boolean value) { return new Rule(id,source,destination,kinds,mode,format,value,group,ttl,maxEntries,maxAge,debounce,overflow,missing,daily,timezone,namePriority,avatarPriority); }
+        public Rule enabled(boolean value) { return new Rule(id,source,destination,kinds,mode,format,value,group,ttl,maxEntries,maxAge,debounce,overflow,missing,daily,timezone,namePriority,avatarPriority,template); }
     }
-    public record Panel(String id,String command,String provider,String destination,long interval,int limit,Format format,Missing missing) {
-        public Panel { if(id.isBlank()||command.isBlank()||provider.isBlank()||destination.isBlank()||interval<1||limit<1) throw new IllegalArgumentException("Invalid panel"); Objects.requireNonNull(format); Objects.requireNonNull(missing); }
+    public record Panel(String id,String command,String provider,String destination,long interval,int limit,Format format,Missing missing,PanelStyle style,String title) {
+        public Panel { if(id.isBlank()||command.isBlank()||provider.isBlank()||destination.isBlank()||interval<1||limit<1) throw new IllegalArgumentException("Invalid panel"); Objects.requireNonNull(format); Objects.requireNonNull(missing);Objects.requireNonNull(style);Objects.requireNonNull(title);if(title.length()>256)throw new IllegalArgumentException("panel title too long"); }
+        public Panel(String id,String command,String provider,String destination,long interval,int limit,Format format,Missing missing){this(id,command,provider,destination,interval,limit,format,missing,PanelStyle.RANK,"");}
     }
     public record Rank(String actor,double value) {}
     public record Snapshot(List<Rank> records,boolean complete) { public Snapshot { records=List.copyOf(records); } }

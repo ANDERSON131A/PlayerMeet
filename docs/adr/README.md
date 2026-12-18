@@ -9,5 +9,6 @@
 | [003](003-runtime.md) | Proposed | Port、序列化與不確定結果、工具鏈 |
 | [004](004-reference-runtime.md) | Accepted | Java 21、標準 JDK 工具、離線測試 |
 | [005](005-durable-checkpoints.md) | Implemented | Durable checkpoint, fail-closed recovery and bounded retention |
+| [006](006-customization.md) | Implemented | Safe templates, policy reload, provider snapshots and route limits |
 
 新增決策應列背景、方案、取捨、驗證方式。
