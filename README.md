@@ -1,5 +1,7 @@
 # PlayerMeet
 
+**本地開發交接**　從 [HANDOFF.md](HANDOFF.md) 開始，逐項核對 [完整 TODO](TODO.md) 與 [實機驗收手冊](docs/STAGING.md)。本分支尚未通過正式服驗收。
+
 **PlayerMeet**（原 ANCRAFT Bridge）是一個跨平台、事件驅動的社群訊息與互動核心。第一個預定交付是 Minecraft Paper × Discord 整合插件，但核心不知道這兩個平台的存在。以可自動回歸測試的 Software-in-the-Loop (SITL) 實現作為第一階段交付門檻，而非依靠人工開服測試。
 
 > 此分支（paper）在原本 Java 21 核心上新增 Paper／Purpur 26.x 與 Discord 外殼。原 plan、dev/core 分支完整保留；目前為 v0.6.4-SNAPSHOT 開發中，未發行，尚未經真實伺服器載入驗證。

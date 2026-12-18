@@ -1,0 +1,125 @@
+Dec 19, 2026 12:40:16 AM one.ancraft.bridge.paper.BridgePlugin activate
+INFO: PlayerMeet core initialized; Discord connects asynchronously.
+Dec 19, 2026 12:40:16 AM one.ancraft.bridge.paper.BridgePlugin loadSettings
+INFO: 已載入設定，正在連線
+Dec 19, 2026 12:40:16 AM one.ancraft.bridge.paper.DiscordTransport hookStatus
+WARNING: PlayerMeet Webhook · off (discord.webhook.enabled=false)
+OK BridgePlugin.onEnable
+OK BridgePlugin.onCommand
+OK BridgePlugin.chat
+OK BridgePlugin.death
+OK Clock.advance
+OK BridgePlugin.death
+OK BridgePlugin.advancement
+OK Gateway.ATTACHMENT
+OK BridgePlugin.death
+=== SAMPLE t=5000ms status=ready | webhook=off (discord.webhook.enabled=false) | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready scheduler=2 ===
+DISCORD chat count=4
+  100000000000000003 PlayerMeet: [Alice] hello from game
+  100000000000000004 PlayerMeet: Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond
+  100000000000000008 小明: 看我蓋的房子
+  100000000000000009 PlayerMeet: Luna fell into lava
+DISCORD events count=1
+  100000000000000005 PlayerMeet: ``` | Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond | Luna fell into lava | ```
+DISCORD alerts count=3
+  100000000000000006 PlayerMeet: Steve was blown up by a Creeper
+  100000000000000007 PlayerMeet: Alex fell from a high place
+  100000000000000010 PlayerMeet: Luna fell into lava
+DISCORD rank count=0
+PAPER Alice inbox=2
+  丨 小明 丨↣ 看我蓋的房子 [house.png]
+  CLICK 小明 => suggest_command "/playermeet say 444444444444444444 "
+  CLICK  [house.png] => open_url "https://cdn.discordapp.com/attachments/123/456/house.png?sig=fixture"
+PAPER Bob inbox=1
+  丨 小明 丨↣ 看我蓋的房子 [house.png]
+  CLICK 小明 => suggest_command "/playermeet say 444444444444444444 "
+  CLICK  [house.png] => open_url "https://cdn.discordapp.com/attachments/123/456/house.png?sig=fixture"
+PAPER Hidden inbox=0
+OK snapshot
+OK VaultSnapshot.tick
+Panel requested.
+OK Gateway.INTERACTION_TOPMONEY
+OK Clock.advance
+=== SAMPLE t=60000ms status=ready | webhook=off (discord.webhook.enabled=false) | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready scheduler=2 ===
+DISCORD chat count=4
+  100000000000000003 PlayerMeet: [Alice] hello from game
+  100000000000000004 PlayerMeet: Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond
+  100000000000000008 小明: 看我蓋的房子
+  100000000000000009 PlayerMeet: Luna fell into lava
+DISCORD events count=1
+  100000000000000005 PlayerMeet: ``` | Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond | Luna fell into lava | ```
+DISCORD alerts count=2
+  100000000000000007 PlayerMeet: Alex fell from a high place
+  100000000000000010 PlayerMeet: Luna fell into lava
+DISCORD rank count=1
+  100000000000000014 PlayerMeet: ``` | 1. Alice: 1200.0 | 2. Bob: 850.0 | 3. Hidden: 10.0 | [Partial data] | ```
+PAPER Alice inbox=2
+  丨 小明 丨↣ 看我蓋的房子 [house.png]
+  CLICK 小明 => suggest_command "/playermeet say 444444444444444444 "
+  CLICK  [house.png] => open_url "https://cdn.discordapp.com/attachments/123/456/house.png?sig=fixture"
+PAPER Bob inbox=1
+  丨 小明 丨↣ 看我蓋的房子 [house.png]
+  CLICK 小明 => suggest_command "/playermeet say 444444444444444444 "
+  CLICK  [house.png] => open_url "https://cdn.discordapp.com/attachments/123/456/house.png?sig=fixture"
+PAPER Hidden inbox=0
+OK snapshot
+OK Clock.advance
+=== SAMPLE t=65000ms status=ready | webhook=off (discord.webhook.enabled=false) | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=cursor=100000000000000009 recovered=0 failures=0 scheduler=2 ===
+DISCORD chat count=4
+  100000000000000003 PlayerMeet: [Alice] hello from game
+  100000000000000004 PlayerMeet: Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond
+  100000000000000008 小明: 看我蓋的房子
+  100000000000000009 PlayerMeet: Luna fell into lava
+DISCORD events count=1
+  100000000000000005 PlayerMeet: ``` | Steve was blown up by a Creeper | Alex fell from a high place | Kuro earned a diamond | Luna fell into lava | ```
+DISCORD alerts count=0
+DISCORD rank count=1
+  100000000000000014 PlayerMeet: ``` | 1. Alice: 1200.0 | 2. Bob: 850.0 | 3. Hidden: 10.0 | [Partial data] | ```
+PAPER Alice inbox=2
+  丨 小明 丨↣ 看我蓋的房子 [house.png]
+  CLICK 小明 => suggest_command "/playermeet say 444444444444444444 "
+  CLICK  [house.png] => open_url "https://cdn.discordapp.com/attachments/123/456/house.png?sig=fixture"
+PAPER Bob inbox=1
+  丨 小明 丨↣ 看我蓋的房子 [house.png]
+  CLICK 小明 => suggest_command "/playermeet say 444444444444444444 "
+  CLICK  [house.png] => open_url "https://cdn.discordapp.com/attachments/123/456/house.png?sig=fixture"
+PAPER Hidden inbox=0
+OK snapshot
+GET users/@me
+GET applications/111111111111111111/guilds/222222222222222222/commands
+POST applications/111111111111111111/guilds/222222222222222222/commands
+POST applications/111111111111111111/guilds/222222222222222222/commands
+GET channels/333333333333333333
+GET channels/333333333333333333/messages
+GET channels/777777777777777777/messages
+GET channels/666666666666666666/messages
+GET channels/888888888888888888/messages
+GET channels/333333333333333333/messages
+POST channels/333333333333333333/messages
+POST channels/333333333333333333/messages
+POST channels/666666666666666666/messages
+POST channels/777777777777777777/messages
+PATCH channels/333333333333333333/messages/100000000000000004
+GET channels/666666666666666666/messages/100000000000000005
+PATCH channels/666666666666666666/messages/100000000000000005
+POST channels/777777777777777777/messages
+GET channels/666666666666666666/messages/100000000000000005
+PATCH channels/333333333333333333/messages/100000000000000004
+PATCH channels/666666666666666666/messages/100000000000000005
+POST channels/333333333333333333/messages
+GET channels/666666666666666666/messages/100000000000000005
+PATCH channels/666666666666666666/messages/100000000000000005
+POST channels/777777777777777777/messages
+POST interactions/[id]/[token]/callback
+PATCH webhooks/[id]/[token]/messages/@original
+POST channels/888888888888888888/messages
+GET channels/333333333333333333
+DELETE channels/777777777777777777/messages/100000000000000006
+GET channels/333333333333333333/messages
+GET channels/888888888888888888/messages/100000000000000014
+DELETE channels/777777777777777777/messages/100000000000000010
+GET channels/777777777777777777/messages
+DELETE channels/777777777777777777/messages/100000000000000007
+GET channels/777777777777777777/messages
+OK trace
+OK BridgePlugin.onDisable
