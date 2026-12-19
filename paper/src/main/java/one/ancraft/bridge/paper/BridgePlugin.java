@@ -104,7 +104,8 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
                 VaultSnapshot vault=new VaultSnapshot(config.scan(),runtime::economy,runtime.clock());
                 Bukkit.getScheduler().runTaskTimer(this,vault::tick,20L,1L);
             }
-            Bukkit.getScheduler().runTaskTimer(this,()->runtime.players(roster(null,false)),1L,20L);
+            runtime.players(roster(null,false),Bukkit.getMaxPlayers());
+            Bukkit.getScheduler().runTaskTimer(this,()->runtime.players(roster(null,false),Bukkit.getMaxPlayers()),1L,20L);
             runtime.start();getLogger().info("PlayerMeet core initialized; Discord connects asynchronously.");
         }catch(Exception e){setup="啟動失敗，請檢查資料檔、頻道範圍和寫入權限";BridgeService failed=service;service=null;if(failed!=null)failed.close();Bukkit.getScheduler().cancelTasks(this);getLogger().severe("Bridge configuration/startup error: "+e.getClass().getSimpleName()+". Verify configuration and runtime-state.bin checksum/scope/permissions; do not delete existing state. Token not logged.");}
     }
@@ -149,7 +150,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
     private void presence(Player player,Component announcement,boolean joined){
         BridgeService s=service;
         if(s==null||text(announcement).isBlank()||!publiclyListed(player))return;
-        s.players(roster(player,joined));
+        s.players(roster(player,joined),Bukkit.getMaxPlayers());
         s.event(joined?"actor.joined":"actor.left",text(announcement),player.getUniqueId());
     }
     private static List<BridgeService.Listed> roster(Player changed,boolean joined){

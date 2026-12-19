@@ -54,7 +54,7 @@
 | list.linked / window.linked | true | 各自控制名單與新上下線紀錄的同列 Discord 帳號。禁止通知，歷史列保留事件當時的綁定。 | P36 | 待實服 |
 | window.diamond | true | 公開玩家打破一般或深層鑽石礦且掉落鑽石時記錄顆數，不計絲綢之觸的礦石。 | P37 | 待實服 |
 | window.codeblock | false | 內嵌卡片中使用程式碼區塊；含帳號時改用逐行行內程式碼，標註留在外側。 | P37 | 待實服 |
-| list.format / list.empty | ANCRAFT 公開人數與無人提示 | `{count}`、`{players}`；舊版預設自動套用新版，保留自訂模板 | P24 | 待實服 |
+| list.format / list.empty | ANCRAFT 公開人數／伺服器上限、程式碼名單與無人提示 | `{count}`、`{max}`、`{players}`；735 預設自動套用新版，保留自訂模板。程式碼內已綁定帳號顯示純文字 @暱稱，無快取時用 ID。 | P24、P41 | 待實服 |
 | list.player / list.separator | 丨✅丨《{displayname}》丨、`+丨 \r\n` | 遊戲顯示名稱與行間分隔，保留請求和回覆 | P24 | 待實服 |
 | replies.r1–r32.trigger/text | 空 | 精確比對自動回覆；只回一次、補歷史不觸發 | P24、P12 | 待實服 |
 

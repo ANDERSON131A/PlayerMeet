@@ -19,7 +19,7 @@ list:
   trigger: "list"
   # true: Discord 內嵌卡片（Bot 需「嵌入連結」權限）；false: 純文字
   embed: false
-  format: "**正在公開顯示的線上玩家有 〖`✔`〗⫸{count} 》**\n{players}"
+  format: "**正在公開顯示的線上玩家有 〖`✔`〗⫸{count}/{max} 》**\n```\n{players}\n```"
   empty: "**`〖⚠〗⫸`沒有可顯示的線上玩家**"
   player: "丨✅丨《{displayname}》丨"
   separator: "+丨 \r\n"

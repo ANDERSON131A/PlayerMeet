@@ -41,7 +41,7 @@ final class BridgeService implements AutoCloseable {
     }
     BridgeService(Settings config,Path root,Consumer<Content> mc,Consumer<String> log,DiscordRest rest,GatewayLink.Factory gatewayFactory,one.ancraft.bridge.core.Ports.Clock clock)throws IOException{
         this.config=config;this.log=log;this.rest=rest;this.clock=clock;providers=new SnapshotRegistry(clock,180000);configureProviders(config.configuration());transport=new DiscordTransport(rest,config,mc,clock);transport.warnings(log);links=new LinkRegistry(root.resolve("account-links.properties"));mutations=new AsyncMutations(transport);
-        transport.presence=new PresenceCard(root,rest,()->onlineNames.stream().map(Listed::name).toList(),log,config.hooks());
+        transport.presence=new PresenceCard(root,rest,()->roster.names().stream().map(Listed::name).toList(),log,config.hooks());
         checkpoint=new FileCheckpoint(root.resolve("runtime-state.bin"),FileCheckpoint.scope(config));
         try{
             State recovered=checkpoint.load().withoutLinks();
@@ -86,7 +86,9 @@ final class BridgeService implements AutoCloseable {
     }
     private final AtomicInteger pendingReplies=new AtomicInteger();
     record Listed(UUID uuid,String name){}
-    private volatile List<Listed> onlineNames=List.of();
+    private record Roster(List<Listed> names,int capacity){}
+    private volatile Roster roster=new Roster(List.of(),0);
+    private static final String LIST_FORMAT="**正在公開顯示的線上玩家有 〖`✔`〗⫸{count}/{max} 》**\n```\n{players}\n```";
     private boolean listLinked,windowLinked;
     private String listTrigger="", listFormat="",listEmpty="",listPlayer="",listSeparator="";
     private boolean listEmbed;
@@ -100,8 +102,9 @@ final class BridgeService implements AutoCloseable {
         transport.presence.codeblock=Boolean.parseBoolean(messages.getProperty("window.codeblock","false"));
         transport.presence.plan=config.hooks();
         String legacy=messages.getProperty("list.format","線上 {count} 人　{players}");
-        boolean classic=legacy.equals("線上 {count} 人　{players}");
-        listFormat=classic?"**正在公開顯示的線上玩家有 〖`✔`〗⫸{count} 》**\n{players}":legacy;
+        boolean classic=legacy.equals("線上 {count} 人　{players}")||legacy.equals(LIST_FORMAT)
+            ||legacy.equals("**正在公開顯示的線上玩家有 〖`✔`〗⫸{count} 》**\n{players}");
+        listFormat=classic?LIST_FORMAT:legacy;
         listEmpty=messages.getProperty("list.empty",classic?"**`〖⚠〗⫸`沒有可顯示的線上玩家**":listFormat);
         listPlayer=messages.getProperty("list.player",classic?"丨✅丨《{displayname}》丨":"{displayname}");
         listSeparator=messages.getProperty("list.separator",classic?"+丨 \r\n":"、");
@@ -110,7 +113,40 @@ final class BridgeService implements AutoCloseable {
             if(!trigger.isBlank()&&!text.isBlank())replies.put(trigger,text);
         }
     }
-    void players(List<Listed> names){onlineNames=List.copyOf(names);online(names.size());}
+    void players(List<Listed> names,int capacity){roster=new Roster(List.copyOf(names),capacity);online(names.size());}
+    private static String literalName(String name){
+        return name.replaceAll("\\R"," ").replace("@","＠").replace("`","｀");
+    }
+    private String renderList(){
+        var snapshot=roster;
+        var names=snapshot.names();
+        String template=(names.isEmpty()?listEmpty:listFormat)
+            .replace("{count}",Integer.toString(names.size())).replace("{max}",Integer.toString(snapshot.capacity()));
+        boolean fenced=template.contains("```");
+        var accounts=listLinked?links.links():Map.<String,String>of();
+        var rows=new StringBuilder();
+        int budget=(listEmbed?4096:1901)-template.replace("{players}","").length();
+        String separator="";
+        for(int n=0;n<names.size();n++){
+            var player=names.get(n);
+            String row=listPlayer.replace("{displayname}",literalName(player.name()));
+            String account=accounts.get("mc:"+player.uuid());
+            if(account!=null){
+                String id=account.substring(3);
+                // Discord does not resolve <@id> inside a fenced code block.
+                String label=fenced?engine.identity().knownProfile(account)
+                    .map(p->p.realmLabel().isBlank()?p.label():p.realmLabel()).filter(s->!s.isBlank()).orElse(id):id;
+                row+="+丨"+(fenced?"@"+literalName(label):"<@"+id+">");
+            }
+            if(fenced&&rows.length()+separator.length()+row.length()+(n+1<names.size()?16:0)>budget){
+                rows.append(n==0?"":"\n").append("…另 ").append(names.size()-n).append(" 人");
+                break;
+            }
+            rows.append(separator).append(row);
+            separator=account!=null&&listSeparator.equals("+丨 \r\n")?"\r\n":listSeparator;
+        }
+        return template.replace("{players}",rows.toString());
+    }
     private static final Pattern PASTE=Pattern.compile("(?i)^/link[ \t]+([a-z0-9]{5})$");
     static boolean linkText(String input){return input.strip().matches("(?is)^/link(?:\\s.*)?$");}
     private boolean chatCommand(Map<String,Object> d,boolean live){
@@ -118,19 +154,7 @@ final class BridgeService implements AutoCloseable {
         boolean link=linkText(input);
         String answer=link?"":replies.get(input);
         boolean listing=!link&&!listTrigger.isBlank()&&listTrigger.equalsIgnoreCase(input);
-        if(listing){
-            var names=onlineNames;
-            var accounts=listLinked?links.links():Map.<String,String>of();
-            var rows=new StringBuilder();
-            for(int n=0;n<names.size();n++){
-                var player=names.get(n);
-                rows.append(listPlayer.replace("{displayname}",player.name().replaceAll("\\R"," ").replace("@","＠")));
-                String account=accounts.get("mc:"+player.uuid());
-                if(account!=null)rows.append("+丨<@").append(account.substring(3)).append(">");
-                if(n+1<names.size())rows.append(account!=null&&listSeparator.equals("+丨 \r\n")?"\r\n":listSeparator);
-            }
-            answer=(names.isEmpty()?listEmpty:listFormat).replace("{count}",Integer.toString(names.size())).replace("{players}",rows.toString());
-        }
+        if(listing)answer=renderList();
         if(answer==null)return false;
         if(!live||!responded.add(mid))return true;
         while(responded.size()>4096)responded.remove(responded.iterator().next());

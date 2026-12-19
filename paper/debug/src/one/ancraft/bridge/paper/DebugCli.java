@@ -205,7 +205,7 @@ public final class DebugCli {
             w.paper.alice.display="§a[一般玩家]Alice";
             w.paper.alice.vanished=false;w.paper.bob.visible=true;w.ticks(21);
             w.incoming("list",false);
-            equal(lastContent(w,"chat"),"**正在公開顯示的線上玩家有 〖`✔`〗⫸2 》**\n丨✅丨《[一般玩家]Alice》丨+丨 \r\n丨✅丨《Bob》丨",
+            equal(lastContent(w,"chat"),"**正在公開顯示的線上玩家有 〖`✔`〗⫸2/91 》**\n```\n丨✅丨《[一般玩家]Alice》丨+丨 \r\n丨✅丨《Bob》丨\n```",
                 "list must restore unvanished display names and original separator");
             w.incoming("!ip",false);w.await(()->lastContent(w,"chat").equals("範例回覆"));
             pass("P24 online list permissions, visibility, vanish/unvanish counts and exact-match replies");
@@ -319,7 +319,7 @@ public final class DebugCli {
         try(var w=new DebugWorld()){
             w.paper.bob.display="Alice";
             w.enable();w.ticks(25);w.incoming("list",false);
-            String expected="**正在公開顯示的線上玩家有 〖`✔`〗⫸2 》**\n丨✅丨《Alice》丨+丨 \r\n丨✅丨《Alice》丨";
+            String expected="**正在公開顯示的線上玩家有 〖`✔`〗⫸2/91 》**\n```\n丨✅丨《Alice》丨+丨 \r\n丨✅丨《Alice》丨\n```";
             equal(lastContent(w,"chat"),expected,"packaged template and shared nickname");
             w.advance(120000);
             equal(w.messages("chat").stream().map(m->str(m,"content")).toList(),List.of("list",expected),"request and response retained");
@@ -362,7 +362,7 @@ public final class DebugCli {
             var allowed=obj(card.get("allowed_mentions"));
             require(allowed.containsKey("parse")&&arr(allowed.get("parse")).isEmpty()&&arr(allowed.get("users")).isEmpty(),"silent presence");
             w.incoming("list",false);
-            require(lastContent(w,"chat").endsWith("《Bob》丨+丨<@"+USER+">"),"linked list");
+            require(lastContent(w,"chat").endsWith("《Bob》丨+丨@小明\n```"),"linked list literal nickname");
             equal(obj(w.messages("chat").getLast().get("allowed_mentions")).get("parse"),List.of(),"silent list");
             w.command("bob","unlink");w.event("quit","丨離線丨↣丨Bob丨↣");
             require(str(obj(arr(w.messages("chat").getLast().get("embeds")).getFirst()),"description").endsWith("Bob丨↣"),"unlinked departure");
@@ -477,6 +477,18 @@ public final class DebugCli {
             equal(str(obj(arr(w.messages("chat").getLast().get("embeds")).getFirst()),"description"),rows,"no second flush");
             pass("P40 time-bounded mining totals, vanish before flush, quit order and no replay");
         }
+        try(var w=new DebugWorld()){
+            w.templates("list:\n  format: \"**正在公開顯示的線上玩家有 〖`✔`〗⫸{count} 》**\\n{players}\"\n");
+            w.paper.alice.display="[一般玩家]POTOCO76";w.paper.bob.vanished=true;
+            w.enable();w.incoming("list",false);
+            String expected="**正在公開顯示的線上玩家有 〖`✔`〗⫸1/91 》**\n```\n丨✅丨《[一般玩家]POTOCO76》丨\n```";
+            equal(lastContent(w,"chat"),expected,"735 template upgrade");
+            org.bukkit.Bukkit.fixtureMaxPlayers=120;w.ticks(21);w.incoming("list",false);
+            equal(lastContent(w,"chat"),expected.replace("1/91","1/120"),"live capacity");
+            w.paper.alice.display="```"+"x".repeat(2000);w.ticks(21);w.incoming("list",false);
+            require(lastContent(w,"chat").endsWith("…另 1 人\n```"),"keep closing fence on overflow");
+            pass("P41 735 list template, live server capacity, complete fenced rows");
+        }finally{org.bukkit.Bukkit.fixtureMaxPlayers=91;}
         System.out.println("RESULT: "+passed+" Paper fixture integration groups passed");
 
     }

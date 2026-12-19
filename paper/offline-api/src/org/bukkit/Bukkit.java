@@ -10,6 +10,8 @@ public final class Bukkit {
     public static BukkitScheduler getScheduler(){return scheduler;}
     public static ServicesManager getServicesManager(){fixtureAssertMain();return services;}
     public static Collection<? extends Player> getOnlinePlayers(){fixtureAssertMain();return players;}
+    public static int fixtureMaxPlayers=91;
+    public static int getMaxPlayers(){fixtureAssertMain();return fixtureMaxPlayers;}
     public static OfflinePlayer[] getOfflinePlayers(){fixtureAssertMain();return offline.clone();}
     public static Player getPlayer(UUID id){fixtureAssertMain();return players.stream().filter(p->p.getUniqueId().equals(id)).findFirst().orElse(null);}
 }
