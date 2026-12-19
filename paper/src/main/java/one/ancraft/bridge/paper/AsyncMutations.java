@@ -17,6 +17,7 @@ final class AsyncMutations implements AsyncTransport,AutoCloseable{
     public Result delete(Ref ref,String op){return delegate.delete(ref,op);}
     public Optional<Result> reconcile(String op){return delegate.reconcile(op);}
     public int renderedSize(Content c){return delegate.renderedSize(c);}
+    public boolean bringForward(Rule rule,Event event){return delegate.bringForward(rule,event);}
     public CompletableFuture<Result> mutate(String action,String endpoint,Ref ref,Content content,String operation){
         if(endpoint.equals(Settings.MC))return CompletableFuture.completedFuture(create(endpoint,content,operation));
         try{return CompletableFuture.supplyAsync(()->switch(action){

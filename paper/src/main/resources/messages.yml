@@ -9,7 +9,13 @@ command:
   invite: "加入我們的 Discord：{invite}"
   permission-denied: "你沒有權限執行這個指令"
 
+window:
+  diamond: true
+  linked: true
+  codeblock: false
+
 list:
+  linked: true
   trigger: "list"
   # true: Discord 內嵌卡片（Bot 需「嵌入連結」權限）；false: 純文字
   embed: false

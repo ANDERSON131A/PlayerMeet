@@ -41,7 +41,7 @@ final class BridgeService implements AutoCloseable {
     }
     BridgeService(Settings config,Path root,Consumer<Content> mc,Consumer<String> log,DiscordRest rest,GatewayLink.Factory gatewayFactory,one.ancraft.bridge.core.Ports.Clock clock)throws IOException{
         this.config=config;this.log=log;this.rest=rest;this.clock=clock;providers=new SnapshotRegistry(clock,180000);configureProviders(config.configuration());transport=new DiscordTransport(rest,config,mc,clock);transport.warnings(log);links=new LinkRegistry(root.resolve("account-links.properties"));mutations=new AsyncMutations(transport);
-        transport.presence=new PresenceCard(root,rest,()->onlineNames,log);
+        transport.presence=new PresenceCard(root,rest,()->onlineNames.stream().map(Listed::name).toList(),log);
         checkpoint=new FileCheckpoint(root.resolve("runtime-state.bin"),FileCheckpoint.scope(config));
         try{
             State recovered=checkpoint.load().withoutLinks();
@@ -85,7 +85,9 @@ final class BridgeService implements AutoCloseable {
         if(snap.isEmpty()||!providers.publish("economy",snap.get()))providers.withdraw("economy");
     }
     private final AtomicInteger pendingReplies=new AtomicInteger();
-    private volatile List<String> onlineNames=List.of();
+    record Listed(UUID uuid,String name){}
+    private volatile List<Listed> onlineNames=List.of();
+    private boolean listLinked,windowLinked;
     private String listTrigger="", listFormat="",listEmpty="",listPlayer="",listSeparator="";
     private boolean listEmbed;
     private final Map<String,String> replies=new LinkedHashMap<>();
@@ -93,6 +95,9 @@ final class BridgeService implements AutoCloseable {
     void configureChat(Properties messages){
         replies.clear();listTrigger=messages.getProperty("list.trigger","list");
         listEmbed=Boolean.parseBoolean(messages.getProperty("list.embed","false"));
+        listLinked=Boolean.parseBoolean(messages.getProperty("list.linked","true"));
+        windowLinked=Boolean.parseBoolean(messages.getProperty("window.linked","true"));
+        transport.presence.codeblock=Boolean.parseBoolean(messages.getProperty("window.codeblock","false"));
         String legacy=messages.getProperty("list.format","線上 {count} 人　{players}");
         boolean classic=legacy.equals("線上 {count} 人　{players}");
         listFormat=classic?"**正在公開顯示的線上玩家有 〖`✔`〗⫸{count} 》**\n{players}":legacy;
@@ -104,7 +109,7 @@ final class BridgeService implements AutoCloseable {
             if(!trigger.isBlank()&&!text.isBlank())replies.put(trigger,text);
         }
     }
-    void players(List<String> names){onlineNames=List.copyOf(names);online(names.size());}
+    void players(List<Listed> names){onlineNames=List.copyOf(names);online(names.size());}
     private static final Pattern PASTE=Pattern.compile("(?i)^/link[ \t]+([a-z0-9]{5})$");
     static boolean linkText(String input){return input.strip().matches("(?is)^/link(?:\\s.*)?$");}
     private boolean chatCommand(Map<String,Object> d,boolean live){
@@ -114,9 +119,16 @@ final class BridgeService implements AutoCloseable {
         boolean listing=!link&&!listTrigger.isBlank()&&listTrigger.equalsIgnoreCase(input);
         if(listing){
             var names=onlineNames;
-            String rows=names.stream().map(name->listPlayer.replace("{displayname}",name.replaceAll("\\R"," ")))
-                .collect(java.util.stream.Collectors.joining(listSeparator));
-            answer=(names.isEmpty()?listEmpty:listFormat).replace("{count}",Integer.toString(names.size())).replace("{players}",rows);
+            var accounts=listLinked?links.links():Map.<String,String>of();
+            var rows=new StringBuilder();
+            for(int n=0;n<names.size();n++){
+                var player=names.get(n);
+                rows.append(listPlayer.replace("{displayname}",player.name().replaceAll("\\R"," ").replace("@","＠")));
+                String account=accounts.get("mc:"+player.uuid());
+                if(account!=null)rows.append("+丨<@").append(account.substring(3)).append(">");
+                if(n+1<names.size())rows.append(account!=null&&listSeparator.equals("+丨 \r\n")?"\r\n":listSeparator);
+            }
+            answer=(names.isEmpty()?listEmpty:listFormat).replace("{count}",Integer.toString(names.size())).replace("{players}",rows.toString());
         }
         if(answer==null)return false;
         if(!live||!responded.add(mid))return true;
@@ -302,9 +314,15 @@ final class BridgeService implements AutoCloseable {
             else if(feedback!=null)feedback.accept(result==Engine.Intake.ACCEPTED?"已加入跨平台訊息佇列":"沒有啟用的轉送規則");
         });
     }
-    void event(String kind,String text){
-        String prefix=switch(kind){case "actor.joined"->"join:";case "actor.left"->"quit:";default->"";};
-        submit(()->{if(engine.accept(Event.text(prefix+UUID.randomUUID(),Settings.MC,kind,"",text))==Engine.Intake.REJECTED)dropped.incrementAndGet();});
+    void event(String kind,String text){event(kind,text,null);}
+    void event(String kind,String text,UUID player){
+        String prefix=switch(kind){case "actor.joined"->"join:";case "actor.left"->"quit:";case "actor.diamond"->"ore:";default->"";};
+        submit(()->{
+            String account=player!=null&&windowLinked?links.links().get("mc:"+player):null;
+            String id=prefix+UUID.randomUUID()+(account==null?"":":"+account.substring(3));
+            String line=prefix.isEmpty()?text:text.replaceAll("\\R"," ");
+            if(engine.accept(Event.text(id,Settings.MC,kind,"",line))==Engine.Intake.REJECTED)dropped.incrementAndGet();
+        });
     }
     void linkCode(String uuid,BiConsumer<String,Long> success,Consumer<String> error){
         if(!submit(()->{

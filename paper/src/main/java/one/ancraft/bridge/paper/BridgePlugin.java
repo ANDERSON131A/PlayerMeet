@@ -121,17 +121,29 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         BridgeService s=service;
         if(s==null||text(announcement).isBlank()||!publiclyListed(player))return;
         s.players(roster(player,joined));
-        s.event(joined?"actor.joined":"actor.left",text(announcement));
+        s.event(joined?"actor.joined":"actor.left",text(announcement),player.getUniqueId());
     }
-    private static List<String> roster(Player changed,boolean joined){
+    private static List<BridgeService.Listed> roster(Player changed,boolean joined){
         // Key by account, not nickname: two players can share a display name.
-        var names=new TreeMap<String,String>();
-        for(Player p:Bukkit.getOnlinePlayers())if(publiclyListed(p))names.put(p.getName(),displayName(p));
+        var names=new TreeMap<String,BridgeService.Listed>();
+        for(Player p:Bukkit.getOnlinePlayers())if(publiclyListed(p))names.put(p.getName(),new BridgeService.Listed(p.getUniqueId(),displayName(p)));
         if(changed!=null){
-            if(joined)names.put(changed.getName(),displayName(changed));
+            if(joined)names.put(changed.getName(),new BridgeService.Listed(changed.getUniqueId(),displayName(changed)));
             else names.remove(changed.getName());
         }
         return List.copyOf(names.values());
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void diamond(org.bukkit.event.block.BlockDropItemEvent e){
+        BridgeService s=service;
+        if(s==null||!Boolean.parseBoolean(messages.getProperty("window.diamond","true")))return;
+        var type=e.getBlockState().getType();
+        if(type!=org.bukkit.Material.DIAMOND_ORE&&type!=org.bukkit.Material.DEEPSLATE_DIAMOND_ORE)return;
+        Player p=e.getPlayer();
+        if(!publiclyListed(p))return;
+        int count=e.getItems().stream().map(item->item.getItemStack())
+            .filter(stack->stack.getType()==org.bukkit.Material.DIAMOND).mapToInt(stack->stack.getAmount()).sum();
+        if(count>0)s.event("actor.diamond","丨鑽石丨↣丨"+displayName(p)+"丨↣ "+count+" 顆");
     }
     @EventHandler(priority=EventPriority.MONITOR)
     public void quit(PlayerQuitEvent e){presence(e.getPlayer(),e.quitMessage(),false);}

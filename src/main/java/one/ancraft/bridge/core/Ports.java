@@ -7,6 +7,8 @@ public final class Ports {
     /** Time in epoch milliseconds. All external I/O is injected. */
     public interface Clock { long now(); }
     public interface Transport {
+        /** Selected events may move a rolling window when another message is newer. */
+        default boolean bringForward(Rule rule,Event event){return false;}
         Capabilities capabilities(String endpoint);
         Optional<Message> tail(String endpoint);
         Optional<Message> lookup(Ref ref);

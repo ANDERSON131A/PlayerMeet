@@ -9,6 +9,10 @@ import static one.ancraft.bridge.paper.Wire.*;
 
 final class DiscordTransport implements Transport {
     PresenceCard presence;
+    @Override public boolean bringForward(Rule rule,Event event){
+        return rule.format()==Format.RICH&&rule.id().equals("presence")
+            &&(event.kind().equals("actor.joined")||event.kind().equals("actor.left"));
+    }
     private final DiscordRest rest;
     private final Settings config;
     private final Consumer<Content> minecraft;

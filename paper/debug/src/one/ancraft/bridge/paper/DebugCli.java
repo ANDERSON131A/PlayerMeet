@@ -2,6 +2,8 @@ package one.ancraft.bridge.paper;
 import java.io.*;
 import java.nio.file.*;
 import java.util.*;
+import org.bukkit.Material;
+import org.bukkit.event.block.BlockDropItemEvent;
 import static one.ancraft.bridge.paper.MockDiscord.*;
 import static one.ancraft.bridge.paper.Wire.*;
 
@@ -349,6 +351,53 @@ public final class DebugCli {
             equal(lastContent(w,"chat"),str(empty,"description"),"restore plain on reload");
             equal(w.messages("chat").size(),10,"one reply per request");
             pass("P35 optional list embed, reload both ways, empty roster and unrelated replies");
+        }
+        try(var w=new DebugWorld()){
+            w.enable();w.command("bob","link");
+            equal(w.interaction("link",USER,w.linkCode("bob")),"Account linked.","linked player");
+            w.event("join","丨上線丨↢丨[一般玩家]Bob丨↢");
+            var card=w.messages("chat").getLast();
+            String line="丨上線丨↢丨[一般玩家]Bob丨+丨<@"+USER+">";
+            equal(str(obj(arr(card.get("embeds")).getFirst()),"description"),line,"one-line linked join");
+            var allowed=obj(card.get("allowed_mentions"));
+            require(allowed.containsKey("parse")&&arr(allowed.get("parse")).isEmpty()&&arr(allowed.get("users")).isEmpty(),"silent presence");
+            w.incoming("list",false);
+            require(lastContent(w,"chat").endsWith("《Bob》丨+丨<@"+USER+">"),"linked list");
+            equal(obj(w.messages("chat").getLast().get("allowed_mentions")).get("parse"),List.of(),"silent list");
+            w.command("bob","unlink");w.event("quit","丨離線丨↣丨Bob丨↣");
+            require(str(obj(arr(w.messages("chat").getLast().get("embeds")).getFirst()),"description").endsWith("Bob丨↣"),"unlinked departure");
+            pass("P36 linked presence and list, no notification permissions, unlink");
+        }
+        try(var w=new DebugWorld()){
+            w.enable();
+            var ore=new org.bukkit.block.BlockState(Material.DEEPSLATE_DIAMOND_ORE);
+            var drops=List.of(new org.bukkit.entity.Item(new org.bukkit.inventory.ItemStack(Material.DIAMOND,3)));
+            w.paper.plugins.fire(new BlockDropItemEvent(w.paper.bob,ore,drops,true));
+            w.paper.plugins.fire(new BlockDropItemEvent(w.paper.hidden,ore,drops,false));
+            w.paper.plugins.fire(new BlockDropItemEvent(w.paper.bob,ore,List.of(),false));
+            w.flush();equal(w.messages("chat").size(),0,"cancelled, hidden or no diamonds");
+            var mine=new BlockDropItemEvent(w.paper.bob,ore,drops,false);
+            w.paper.plugins.fire(mine);w.flush();
+            String original=str(w.messages("chat").getFirst(),"id");
+            w.incoming("hello",false);
+            w.paper.plugins.fire(mine);w.flush();
+            equal(w.messages("chat").size(),2,"mining must stay above chat");
+            var first=w.messages("chat").getFirst();
+            equal(str(first,"id"),original,"same window");
+            String mined=str(obj(arr(first.get("embeds")).getFirst()),"description");
+            equal(mined,"丨鑽石丨↣丨Bob丨↣ 3 顆\n丨鑽石丨↣丨Bob丨↣ 3 顆","actual drops");
+            w.event("join","Bob 上線");
+            equal(w.messages("chat").size(),3,"join brings window forward");
+            String moved=str(w.messages("chat").getLast(),"id");
+            equal(str(obj(arr(w.messages("chat").getLast().get("embeds")).getFirst()),"description"),mined+"\nBob 上線","carry recent rows");
+            w.event("quit","Bob 離線");w.paper.plugins.fire(mine);w.flush();
+            equal(str(w.messages("chat").getLast(),"id"),moved,"tail stays put");
+            w.templates("window:\n  diamond: false\n  codeblock: true\n");w.command("alice","reload");
+            String before=json(w.messages("chat"));w.paper.plugins.fire(mine);w.flush();
+            equal(json(w.messages("chat")),before,"disabled hook");
+            w.event("join","Bob 上線");
+            require(str(obj(arr(w.messages("chat").getLast().get("embeds")).getFirst()),"description").startsWith("```"),"code block");
+            pass("P37 diamond window edits above chat, presence moves it, hook toggle and code block");
         }
         System.out.println("RESULT: "+passed+" Paper fixture integration groups passed");
 

@@ -221,6 +221,10 @@ public final class Engine {
             if(r.mode()==Mode.APPEND_FIXED&&r.overflow()==Overflow.ROLLING_WINDOW)
                 while(merged.entries().size()>1&&(merged.entries().size()>r.maxEntries()||!fits(i.endpoint,merged)))merged=dropFirst(merged);
             if(merged.entries().size()<=r.maxEntries()&&fits(i.endpoint,merged)){
+                if(r.mode()==Mode.APPEND_FIXED&&r.overflow()==Overflow.ROLLING_WINDOW
+                    &&transport.bringForward(r,i.event)&&!target.ref.equals(sync(i.endpoint).map(Message::ref).orElse(null))){
+                    i.action="create";i.content=merged;i.ref=null;i.key=key;i.generation=state.sequence;i.ttl=r.ttl();return true;
+                }
                 i.action="edit";i.content=merged;i.ref=target.ref;i.key=key;i.generation=target.generation;i.adaptive=r.mode()==Mode.APPEND_ADAPTIVE;return true;
             }
             target.active=false;
