@@ -25,6 +25,7 @@ hooks:
     event: block-drop
     blocks: ["DIAMOND_ORE", "DEEPSLATE_DIAMOND_ORE"]
     materials: ["DIAMOND"]
+    batch-ticks: 0  # 0 即時；改為 100 可合計約 5 秒
     format: "丨鑽石丨↣丨{player}丨↣ {amount} 顆"
     window: activity
   mining:
@@ -32,6 +33,7 @@ hooks:
     event: block-drop
     blocks: ["EMERALD_ORE", "DEEPSLATE_EMERALD_ORE", "ANCIENT_DEBRIS"]
     materials: ["EMERALD", "ANCIENT_DEBRIS"]
+    batch-ticks: 0
     format: "丨採集丨↣丨{player}丨↣ {item} × {amount}"
     window: activity
   boss:

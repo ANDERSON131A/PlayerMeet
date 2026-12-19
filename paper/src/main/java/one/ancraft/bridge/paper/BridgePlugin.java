@@ -32,6 +32,9 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
     private boolean discovering;
     private ChatStyle style=new ChatStyle(new Properties());
     private HookPlan hooks;
+    private record BatchKey(UUID player,HookPlan.Hook hook,String material){}
+    private static final class Batch {long amount;}
+    private final Map<BatchKey,Batch> batches=new LinkedHashMap<>();
     private record Fileset(Settings config,Properties messages,boolean legacy,ChatStyle style){}
     private Fileset readFiles()throws java.io.IOException{
         var folder=getDataFolder().toPath();
@@ -50,7 +53,10 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         Properties loaded=YamlConfig.properties(YamlConfig.read(file));
         return new Fileset(config,loaded,old,new ChatStyle(loaded));
     }
-    private void applyMessages(Fileset files){messages=files.messages();style=files.style();invite=files.config().invite();hooks=files.config().hooks();}
+    private void applyMessages(Fileset files){
+        messages=files.messages();style=files.style();invite=files.config().invite();hooks=files.config().hooks();
+        batches.keySet().removeIf(k->!hooks.hooks().contains(k.hook())||!hookEnabled(k.hook()));
+    }
     @Override public void onEnable(){active=true;loadSettings(getLogger()::info);}
     private void loadSettings(Consumer<String> reply){
         if(discovering){reply.accept("正在確認 Discord 頻道，請稍後使用 /playermeet status");return;}
@@ -102,7 +108,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
             runtime.start();getLogger().info("PlayerMeet core initialized; Discord connects asynchronously.");
         }catch(Exception e){setup="啟動失敗，請檢查資料檔、頻道範圍和寫入權限";BridgeService failed=service;service=null;if(failed!=null)failed.close();Bukkit.getScheduler().cancelTasks(this);getLogger().severe("Bridge configuration/startup error: "+e.getClass().getSimpleName()+". Verify configuration and runtime-state.bin checksum/scope/permissions; do not delete existing state. Token not logged.");}
     }
-    @Override public void onDisable(){active=false;if(discovery!=null)discovery.cancel(true);BridgeService s=service;service=null;if(s!=null)s.close();Bukkit.getScheduler().cancelTasks(this);}
+    @Override public void onDisable(){active=false;batches.clear();if(discovery!=null)discovery.cancel(true);BridgeService s=service;service=null;if(s!=null)s.close();Bukkit.getScheduler().cancelTasks(this);}
     @Override public boolean publishSnapshot(String provider,Snapshot snapshot){BridgeService s=service;return s!=null&&s.publishCustom(provider,snapshot);}
     @Override public boolean withdrawSnapshot(String provider){BridgeService s=service;return s!=null&&s.withdrawCustom(provider);}
     private static String text(Component c){return c==null?"":PlainTextComponentSerializer.plainText().serialize(c);}
@@ -192,13 +198,37 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         boolean queued=false;
         for(var hook:hooks.hooks()){
             if(!hook.matches(event,target,block))continue;
-            if(hook.id().equals("diamond")&&!Boolean.parseBoolean(messages.getProperty("window.diamond","true")))continue;
-            queued|=s.hook(hook,hooks.render(hook,displayName(player),target,amount));
+            if(!hookEnabled(hook))continue;
+            if(hook.batchTicks()==0)queued|=s.hook(hook,hooks.render(hook,displayName(player),target,amount));
+            else{
+                var key=new BatchKey(player.getUniqueId(),hook,target);
+                Batch batch=batches.get(key);
+                if(batch==null){
+                    if(batches.size()>=512)continue;
+                    Batch fresh=new Batch();
+                    batches.put(key,fresh);
+                    Bukkit.getScheduler().runTaskLater(this,()->finish(key,fresh,Bukkit.getPlayer(key.player())),hook.batchTicks());
+                    batch=fresh;
+                }
+                batch.amount+=amount;
+                queued=true;
+            }
         }
         return queued;
     }
+    private boolean hookEnabled(HookPlan.Hook hook){
+        return !hook.id().equals("diamond")||Boolean.parseBoolean(messages.getProperty("window.diamond","true"));
+    }
+    private void finish(BatchKey key,Batch batch,Player player){
+        if(!batches.remove(key,batch)||service==null||player==null||!publiclyListed(player))return;
+        service.hook(key.hook(),hooks.render(key.hook(),displayName(player),key.material(),batch.amount));
+    }
     @EventHandler(priority=EventPriority.MONITOR)
-    public void quit(PlayerQuitEvent e){presence(e.getPlayer(),e.quitMessage(),false);}
+    public void quit(PlayerQuitEvent e){
+        Player p=e.getPlayer();
+        for(var key:List.copyOf(batches.keySet()))if(key.player().equals(p.getUniqueId()))finish(key,batches.get(key),p);
+        presence(p,e.quitMessage(),false);
+    }
     @EventHandler(priority=EventPriority.MONITOR)
     public void death(PlayerDeathEvent e){BridgeService s=service;String msg=EventText.render(e.deathMessage());if(s!=null&&!msg.isBlank())s.event("actor.death",msg);}
     @EventHandler(priority=EventPriority.MONITOR)

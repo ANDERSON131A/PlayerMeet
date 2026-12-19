@@ -43,6 +43,7 @@ final class PaperFixture {
         record Task(Plugin plugin,Runnable runnable,long repeat,long due) implements BukkitTask {}
         private final List<Task> tasks=new ArrayList<>();long tick;
         public synchronized BukkitTask runTask(Plugin p,Runnable r){Task t=new Task(p,r,0,tick+1);tasks.add(t);return t;}
+        public synchronized BukkitTask runTaskLater(Plugin p,Runnable r,long delay){Task t=new Task(p,r,0,tick+delay);tasks.add(t);return t;}
         public synchronized BukkitTask runTaskTimer(Plugin p,Runnable r,long delay,long period){Task t=new Task(p,r,period,tick+delay);tasks.add(t);return t;}
         public synchronized void cancelTasks(Plugin p){tasks.removeIf(t->t.plugin()==p);}
         int pending(){synchronized(this){return tasks.size();}}

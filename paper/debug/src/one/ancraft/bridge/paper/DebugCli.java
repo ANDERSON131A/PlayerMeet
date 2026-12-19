@@ -456,6 +456,27 @@ public final class DebugCli {
             equal(lastContent(w,"chat"),"again","chat still latest");
             pass("P39 reject bad hooks atomically and hot-reload window movement");
         }
+        try(var w=new DebugWorld()){
+            w.enable();
+            Path file=w.data().resolve("hooks.yml");
+            Files.writeString(file,Files.readString(file).replace("batch-ticks: 0","batch-ticks: 40"));
+            w.command("alice","reload");
+            var ore=new org.bukkit.block.BlockState(Material.DIAMOND_ORE);
+            var drops=List.of(new org.bukkit.entity.Item(new org.bukkit.inventory.ItemStack(Material.DIAMOND,2)));
+            var bob=new BlockDropItemEvent(w.paper.bob,ore,drops,false);
+            var alice=new BlockDropItemEvent(w.paper.alice,ore,drops,false);
+            w.paper.plugins.fire(bob);w.paper.plugins.fire(alice);w.paper.plugins.fire(bob);
+            w.ticks(38);equal(w.messages("chat").size(),0,"no early batch");
+            w.paper.alice.vanished=true;w.ticks(2);
+            equal(str(obj(arr(w.messages("chat").getFirst().get("embeds")).getFirst()),"description"),
+                "丨鑽石丨↣丨Bob丨↣ 4 顆","sum per player, recheck vanish");
+            w.paper.plugins.fire(bob);w.event("quit","Bob 離線");
+            String rows=str(obj(arr(w.messages("chat").getLast().get("embeds")).getFirst()),"description");
+            require(rows.endsWith("丨鑽石丨↣丨Bob丨↣ 2 顆\nBob 離線"),"flush before quit");
+            w.ticks(45);
+            equal(str(obj(arr(w.messages("chat").getLast().get("embeds")).getFirst()),"description"),rows,"no second flush");
+            pass("P40 time-bounded mining totals, vanish before flush, quit order and no replay");
+        }
         System.out.println("RESULT: "+passed+" Paper fixture integration groups passed");
 
     }

@@ -10,7 +10,7 @@ import static one.ancraft.bridge.core.Model.*;
 /** Immutable, validated on load; no Bukkit objects escape the event thread. */
 record HookPlan(Map<String,Window> windows,List<Hook> hooks,Map<String,String> labels){
     record Window(String style,int limit,Set<String> forward){}
-    record Hook(String id,String event,Set<String> targets,Set<String> blocks,String format,String window){
+    record Hook(String id,String event,Set<String> targets,Set<String> blocks,String format,String window,int batchTicks){
         String kind(){return id.equals("diamond")?"actor.diamond":"hook."+id;}
         boolean matches(String source,String target,String block){
             return event.equals(source)&&(targets.isEmpty()||targets.contains(target))&&(blocks.isEmpty()||blocks.contains(block));
@@ -59,7 +59,7 @@ record HookPlan(Map<String,Window> windows,List<Hook> hooks,Map<String,String> l
             require(!id.equals("diamond")||drop,id);
             var keys=new HashSet<>(Set.of("event","format","window","enabled"));
             if(!custom)keys.add(kill?"entities":"materials");
-            if(drop)keys.add("blocks");
+            if(drop)keys.addAll(List.of("blocks","batch-ticks"));
             require(keys.containsAll(m.keySet()),id);
             var targets=custom?Set.<String>of():strings(m.get(kill?"entities":"materials"));
             require(custom||!targets.isEmpty(),id);
@@ -70,7 +70,9 @@ record HookPlan(Map<String,Window> windows,List<Hook> hooks,Map<String,String> l
             while(matcher.find())require(slots.contains(matcher.group(1)),id);
             require(!SLOT.matcher(format).replaceAll("").matches("(?s).*[{}].*"),id);
             sources.add(event);
-            if(!Boolean.FALSE.equals(m.get("enabled")))hooks.add(new Hook(id,event,targets,blocks,format,window));
+            int batch=m.containsKey("batch-ticks")?Integer.parseInt(Wire.str(m,"batch-ticks")):0;
+            require(batch>=0&&batch<=1200&&(batch==0||format.contains("{amount}")),id);
+            if(!Boolean.FALSE.equals(m.get("enabled")))hooks.add(new Hook(id,event,targets,blocks,format,window,batch));
         });
         section(root.get("windows")).forEach((id,value)->{
             var m=section(value);
@@ -88,10 +90,10 @@ record HookPlan(Map<String,Window> windows,List<Hook> hooks,Map<String,String> l
         definitions.forEach((id,value)->require(windows.containsKey(Wire.str(section(value),"window")),id));
         return new HookPlan(Collections.unmodifiableMap(windows),List.copyOf(hooks),Map.copyOf(labels));
     }
-    String render(Hook hook,String player,String target,int amount){
+    String render(Hook hook,String player,String target,long amount){
         return SLOT.matcher(hook.format()).replaceAll(m->Matcher.quoteReplacement(switch(m.group(1)){
             case "player"->player;
-            case "amount"->Integer.toString(amount);
+            case "amount"->Long.toString(amount);
             case "value"->target;
             default->labels.getOrDefault(target,target);
         }));
