@@ -10,6 +10,7 @@ trap 'rm -rf "$scratch"' EXIT
 report=paper/reports/offline-gate.txt
 mkdir -p paper/reports
 echo "Offline regression $(git rev-parse HEAD)" | tee "$report"
+trap 'echo "FAIL offline gate at line $LINENO (exit $?)" | tee -a "$report" >&2' ERR
 java -version 2>&1 | tee -a "$report"
 ./paper/build-offline.sh 2>&1 | tee "$scratch/suite.log"
 grep '^RESULT:' "$scratch/suite.log" | tee -a "$report"

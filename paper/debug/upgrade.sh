@@ -6,7 +6,13 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 current=paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar
 previous=${1:-$current}
-case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) sep=';';; *) sep=':';; esac
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+        # MSYS does not convert a POSIX path embedded in a semicolon-separated classpath.
+        previous=$(cygpath -am "$previous")
+        sep=';';;
+    *) sep=':';;
+esac
 steps=(seed verify)
 if [[ "${2:-}" == --rollback ]]; then steps+=(rollback); fi
 for step in "${steps[@]}"; do
