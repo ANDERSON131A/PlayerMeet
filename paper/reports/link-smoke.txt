@@ -3,4 +3,7 @@ PASS L2 single native copy action, exact /link XXXXX, previous code invalidated
 PASS L3 clipboard paste through MESSAGE_CREATE, identity verified, no MC echo or cross-path replay
 PASS L4 native slash option accepts lowercase
 PASS L5 history ignored, configured TTL, full pasted slash option
-RESULT: 5 clipboard and link groups passed
+PASS L6 pending cap 1000, same-actor re-issue replaces, generic error text, 3s per-user bind throttle
+PASS L7 bot, webhook, foreign guild and foreign channel authors cannot consume codes or trigger replies
+PASS L8 documented exposure: redeemed by any authenticated member, bounded by one-time use and TTL; unlink restores
+RESULT: 8 clipboard and link groups passed

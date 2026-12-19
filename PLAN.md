@@ -57,6 +57,12 @@
 - E2E、實機 thread/permission/rate-limit 測試及部署手冊。
 - 再評估多服、Web 管理介面及工作流；不先增加重量。
 
+## Task Breakdown — G2（2026-12-19）
+
+- 🟡 U09：修正 CommandSmoke CLI07 的驗收方式。以 MockDiscord 中可見的通知 ID、到期時間及固定歷史判斷重載效果，確認既有通知未提前失效。
+- 🔴 U11：可平行驗證 BridgePlugin 聊天收件範圍。用 Paper fixture 重現限區訊息外流，阻擋非全服收件的聊天，回歸公開、取消及權限案例。注意 Paper 非同步事件與主執行緒邊界。
+- 🟡 合併後跑 G0、G1，更新 TODO 與驗收證據。維持核心及資料格式相容；實際客戶端、Discord、Vault 和長跑另驗。
+
 ## 交付物清單
 
 core library build artifact、使用者 API、configuration schema/examples、SITL runner、unit/contract/scenario/property tests、CI recipe、真實執行報告與失敗重播、README 與 ADR。測試不得要求真實平台憑證或伺服器啟動。

@@ -52,7 +52,7 @@ Each CLI process uses a temporary data folder, local loopback HTTP, fixture toke
 |---|---|
 | P01 | missing configuration, successful onEnable, listener registration |
 | P02 | operator status and command permission |
-| P03 | actual AsyncChatEvent handler, cancellation and denied chat |
+| P03 | ChatEvent: public relay, restricted viewers, cancellation at either stage and denied chat |
 | P04 | death/achievement fanout and aggregation |
 | P05 | Discord inbound -> Bukkit scheduler -> Adventure clickable mention and attachment; permission |
 | P06 | human-message aggregation boundary |

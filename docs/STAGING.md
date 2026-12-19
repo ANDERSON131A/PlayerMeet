@@ -1,6 +1,6 @@
 # PlayerMeet 接手驗收手冊
 
-在獨立目錄操作。每個 G 都要留環境、commit、命令、結果和脫敏證據。先排除能本地測的問題。原服目前不需停機。下列 G1–G6 沒有實服通過紀錄。
+在獨立目錄操作。每個 G 都要留環境、commit、命令、結果和脫敏證據。先排除能本地測的問題。原服目前不需停機。G1 已有隔離服紀錄，G2–G6 仍有未驗項目。
 
 ## G0　重現已知基線
 
@@ -56,10 +56,12 @@ java -ea -cp "$cp${sep}$RUNNER_TEMP" one.ancraft.bridge.paper.AdventureSmoke
 
 ## G2　另建可保留的隔離服
 
+2026-12-19：[84c4dae 本機驗收](../paper/reports/g2-local.md) 已完成 16 項無 Token 主控台檢查，含命名空間、錯誤語法及故意破壞 YAML 後恢復。下列真實玩家和外部服務流程仍待驗。
+
 1. 用 G1 的同一個 JAR、同一 SHA。另建空白世界、獨立資料目錄、測試 Bot 及測試 guild，禁止使用私人參考的正式頻道。先只載 PlayerMeet，再逐批加入 Vault、真實經濟 provider、LuckPerms、EssentialsChat 及原服相關插件。記錄實際版本。避免 DiscordSRV 同路徑雙重發送。
 2. 以 console、一般玩家、無權限玩家、OP 各測根指令與支援的別名。查看全域 /help、/bukkit:help bridge、/playermeet help、/playermeet ?、help admin、/playermeet:bridge。檢查真實 Tab 是否洩漏管理指令。故意加入別名衝突並驗證替代入口。主控台不能操作玩家專屬指令。
 3. 先以空設定驗證說明及 status。填妥測試設定後 reload 能啟動。再測錯 YAML、錯 Token、錯頻道、權限不足、連續 reload、排隊時 reload、未知指令、say invalid hello、help invalid、unlink typo。檢查保留舊服務、不重複監聽或註冊計時器。環境變數優先於檔案，重啟程序才能換掉既有環境變數。
-4. 檢查 ancraftbridge.chat、ancraftbridge.link、ancraftbridge.admin。測被取消的聊天、限區和隱身玩家。如 list 會洩露人員，先把 list.trigger 清空，保留缺陷紀錄。
+4. 檢查 ancraftbridge.chat、ancraftbridge.link、ancraftbridge.admin。至少兩位玩家分區：全服發言只轉一次，限區發言和同步取消的發言均不得抵達 Discord。再讓兩人同區測私頻，確認插件是否另有頻道語意未反映在 `viewers`（[ADR 008](adr/008-chat-viewers.md)）。測隱身玩家，如 list 會洩露人員，先把 list.trigger 清空，保留缺陷紀錄。
 
 ## G3　Discord 與玩家真實流程
 

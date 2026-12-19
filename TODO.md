@@ -4,7 +4,9 @@
 
 **結論：可進入隔離測試服驗證，尚未達到正式服替換 DiscordSRV 的條件。**
 
-20 項需求中，14 項通過本地驗收，5 項部分達成，1 項尚未完成。每項權重不同，不換算成上線百分比。勾選只涵蓋該行寫明的行為。U01–U10 沿用 docs/REQUIREMENTS.md，U11–U20 整理後續要求。你的需求優先於 DiscordSRV 預設及開發建議。
+20 項需求中，15 項已勾選，5 項部分達成。每項權重不同，不換算成上線百分比。勾選只涵蓋該行寫明的行為。U01–U10 沿用 docs/REQUIREMENTS.md，U11–U20 整理後續要求。你的需求優先於 DiscordSRV 預設及開發建議。
+
+**2026-12-19 續測**：[G2 階段紀錄](paper/reports/g2-local.md)。P03 已修正限區聊天外流；CLI07 驗證新舊通知到期、設定拒絕及保留服務；L6–L8 驗證綁定碼限制與公開暴露風險。隔離服主控台已擴充至 16 項。
 
 ## 原始需求
 
@@ -26,7 +28,7 @@
 - [x] U13　新安裝使用 config.yml、messages.yml，可選 policies.yml。支援舊版 properties 回退。限兩格縮排等 YAML 子集，無法直接套用整份 DiscordSRV YAML。
 - [x] U14　Bot Token 是唯一必填密鑰。Bot 查詢伺服器、自建及重用自己管理的 Webhook、同步斜線指令、處理權限降級。多伺服器須明確指定目的地。P18、P21、P23、P25。另見 paper/reports/style-smoke.txt 的 S1–S7，涵蓋舊設定升級、實際色碼、Webhook 自動重建及權限恢復。
 - [ ] U15　部分達成。ANCRAFT 已保留 global、邀請連結、聊天分隔符、list、四組自動回覆及雙向聊天。P24 與私人包比對通過。舊版差異見下方。
-- [ ] U16　部分達成。根指令、別名、中文說明、權限、Tab、管理員與主控台、reload 初次連線與錯誤回退已通過。CLI01–06、P22。真實 /help 與客戶端顯示待驗。
+- [ ] U16　部分達成。CLI01–07、P22 通過。隔離服主控台的 /help、別名、命名空間、錯誤提示、設定修復後 reload 已驗。玩家端顯示、Tab、權限與其他插件別名衝突待驗。
 - [x] U17　VM 可從 CLI 呼叫插件、注入事件、檢查輸出。空白資料目錄的基本指令驗收已列入 build-offline.sh。Debug 類別不打進候選 JAR。
 - [ ] U18　部分達成。Java 25 + 官方 Paper 26.1.2.build.74 API 編譯已通過（2026-12-19，Windows + Maven 3.9.16），Purpur 26.1.2 build 2591 實機載入與主控台六項檢查（help、bukkit:help bridge、playermeet、discord help admin、bridge reload、playermeet status）已通過並正常關服。真實玩家端、測試 Discord、Vault 經濟供應者尚未驗證。
 - [x] U19　完成。於服主本機（Windows 11 + Git Bash）以 SSH（git@github.com:ANDERSON131A/PlayerMeet.git）推送並核對遠端 SHA：main=a0b94b3、plan=0ec59ea、dev/core=b869ab8（+7）、paper=9370198（+20），四分支歷史保留、純快轉無強推。
@@ -47,7 +49,7 @@
 
 ## 下一輪按優先級驗收
 
-1. **上線前**　用 Java 25、Maven 3.9+ 和官方 API 建置。隔離服驗證 /help、/bukkit:help bridge、/playermeet、/discord、權限、點擊與 Tab。測試其他插件佔用別名時的行為。
+1. **上線前**　在隔離服用真實玩家驗證 /help、/bukkit:help bridge、/playermeet、/discord、權限、點擊與 Tab。測試其他插件佔用別名時的行為，以及分區聊天和隱身玩家。
 2. **上線前**　以測試 Discord 頻道及實際 Vault 供應者驗證頭像、通知刪除、提及、附件、管理員建立排行與更新。驗證重新連線、備份還原和變更頻道後的安全遷移。
 3. **已修正並離線驗收**　say 和 help 的錯誤語法會提示正確用法。unlink 帶多餘參數時不會解除綁定。
 4. **長期運行**　真實連續 24 小時測量主執行緒耗時、記憶體、佇列及斷線復原。檢查同步讀取對工作執行緒的影響。完成 GitHub 推送及遠端 commit 比對。

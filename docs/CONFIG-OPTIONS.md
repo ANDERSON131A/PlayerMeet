@@ -1,6 +1,6 @@
 # PlayerMeet 可調項矩陣｜U09
 
-2026-12-19 · paper 分支 · 對應 [TODO](TODO.md) U09、[驗收手冊](STAGING.md) G2.3/G2.4。
+2026-12-19 · paper 分支 · 對應 [TODO](../TODO.md) U09、[驗收手冊](STAGING.md) G2.3/G2.4。
 
 「可調」以程式實際讀取為準（[Settings](../paper/src/main/java/one/ancraft/bridge/paper/Settings.java)、[ChatStyle](../paper/src/main/java/one/ancraft/bridge/paper/ChatStyle.java)、[BridgeService.configureChat](../paper/src/main/java/one/ancraft/bridge/paper/BridgeService.java)）。「變更語意」以 `BridgeService.reload` 實作為準：佇列未清空時 reload 暫緩；頻道/手動 Webhook（FileCheckpoint scope）變更一律拒絕並要求遷移；token、手動 webhook、webhook.enabled、rank.enabled、rank.scan-per-tick、chat.mc-to-discord、chat.discord-to-mc、chat.recover-history 變更拒絕並要求重啟；其餘選項熱重載生效。標注「待實服」者尚未在 G2/G3 真實環境驗證，不得宣稱完成。
 
@@ -18,7 +18,7 @@
 | discord.invite | 空 | https://discord.gg/… | 根選單邀請連結 | 熱重載 | P24 | 待實服 |
 | discord.chat-webhook | 空 | webhook URL 格式檢查 | 手動指定 Webhook | 需遷移（scope）＋需重啟 | S5（StyleSmoke）、Settings 校驗 | 待實服 |
 | discord.webhook.enabled | true | true/false | 自管 Webhook；明確 false 改用 Bot 發話 | 需重啟 | S1–S7、P16、P21 | 待實服 |
-| chat.mc-to-discord | true | true/false | MC→DC 轉發 | 需重啟 | P03、P08 | 待實服 |
+| chat.mc-to-discord | true | true/false | MC→DC 轉發，須符合[全服收件條件](adr/008-chat-viewers.md) | 需重啟 | P03、P08、CLI07 | 待實服 |
 | chat.discord-to-mc | true | true/false | DC→MC 轉發 | 需重啟 | P05、P14 | 待實服 |
 | chat.recover-history | true | true/false | 啟動時補 Discord 歷史 | 需重啟 | P12、P20 | 待實服 |
 | chat.aggregate-same-author | false | true/false | 同玩家聊天連發合併 | 熱重載 | P04、P06、核心聚合情境 | 待實服 |
@@ -28,7 +28,7 @@
 | events.codeblock | true | true/false | 事件彙整用程式碼區塊 | 熱重載 | P21、A1 | 待實服 |
 | events.history | true | true/false | 固定歷史面板 | 熱重載 | P11、P17 | 待實服 |
 | events.temporary-death | true | true/false | 臨時死亡通知 | 熱重載 | P11、A2 | 待實服 |
-| events.ttl-seconds | 60 | 1–86400 | 臨時通知刪除秒數 | 熱重載 | P11、A2（59999/60000 邊界） | 待實服 |
+| events.ttl-seconds | 60 | 1–86400 | 新通知刪除秒數，舊通知保留原到期時間 | 熱重載 | P11、A2、CLI07（60→5 秒） | 待實服 |
 | events.max-entries | 15 | 1–100 | 彙整行數上限 | 熱重載 | P04、T15–T16 情境 | 待實服 |
 | events.rollover-daily | false | true/false | 固定歷史按日輪替封存 | 熱重載 | T10–T11 情境、Engine 清理邏輯 | 待實服 |
 | events.timezone | Asia/Taipei | ZoneId | 輪替與日期邊界時區 | 熱重載 | T10–T11 情境 | 待實服 |
@@ -36,7 +36,7 @@
 | rank.refresh-seconds | 60 | 10–86400 | 面板更新週期 | 熱重載 | C05、P17（同 ID 更新） | 待實服 |
 | rank.limit | 10 | 1–100 | 面板筆數 | 熱重載 | P10、C05 | 待實服 |
 | rank.scan-per-tick | 50 | 1–200 | 每批掃描帳號數 | 需重啟 | P10（分批掃描） | 待實服 |
-| identity.link-seconds | 300 | 30–900 | 綁定碼時效 | 熱重載 | P09、LinkSmoke 過期 | 待實服 |
+| identity.link-seconds | 300 | 30–900 | 綁定碼時效 | 熱重載 | P09、LinkSmoke 過期、CLI07 新提示 | 待實服 |
 
 ## messages.yml（全部熱重載）
 
