@@ -2,7 +2,7 @@
 
 This branch packages the independent Java core into a Paper plugin. The real Maven build targets Java 25 and Paper API 26.1.2.build.74-stable (the baseline; override with -Dpaper.version=... for a specific 26.x build). No external Discord SDK is required: JDK HTTP and WebSocket implement the transport/Gateway. The core remains platform-neutral; v0.5 adds bounded asynchronous mutations, reconnect history recovery, name Tag completion and a virtual 24h soak on top of v0.4 policy customization. See [v0.5 operations](OPERATIONS-v05.md).
 
-**Verification status:** the official Paper API repository and Maven Central were unreachable in the development environment; only Java 21 was available. The official Java 25 Maven build and real Paper server load have NOT been performed. The offline candidate JAR was compiled against local minimal API signatures, not the real Paper API. It is a candidate, not a verified release. Use the official build below and test on a staging server before production.
+**Verification status:** Java 25 Maven packaging and isolated Purpur 26.1.2 build 2591 startup have passed. See the [protocol client checks](debug/client/RESULT.md) and [Vault + EssentialsX probe](reports/g4-economy.md). Live Discord, GUI and long-running integration checks are still pending. The offline candidate uses minimal API stubs and must never be deployed.
 
 ## Official build
 

@@ -49,7 +49,7 @@
 | command.link-hint | 點擊複製 · {ttl}內有效 | 綁定碼尾註；{ttl} 代入時效 | P09、LinkSmoke | 待實服 |
 | command.invite | 加入我們的 Discord：{invite} | 根選單邀請行（連結格式正確才顯示） | P24 | 待實服 |
 | command.permission-denied | 你沒有權限執行這個指令 | 權限拒絕文案 | P02、CommandSmoke | 待實服 |
-| list.trigger | list | 清單觸發詞；清空可停用（隱身外洩緩解） | P24 | 待實服（隱身插件整合未做） |
+| list.trigger | list | 清單觸發詞；清空可停用。排除無聊天權限、預設不可見及 `vanished=true` 的玩家 | P24 | 待實服核對隱身插件 |
 | list.format | 線上 {count} 人　{players} | 清單版面 | P24 | 待實服 |
 | replies.r1–r32.trigger/text | 空 | 精確比對自動回覆；只回一次、補歷史不觸發 | P24、P12 | 待實服 |
 

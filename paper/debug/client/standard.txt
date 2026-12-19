@@ -1,0 +1,51 @@
+plugins/PlayerMeet.jar b7b6169061e6b931f7bcd82da49efb012afea3fe4b3f281f45c583d9eb98f48d
+server.jar 2e5dc42c32c138aabfda5387b3ca3960a34ec82f46b35a4c311eb199626831e1
+minecraft-protocol 1.68.0 minecraft-data 3.120.0
+PLAY G2Guest 775
+TAB "/playermeet " 1 help,link,say,tag,unlink
+TAB "/bridge " 2 help,link,say,tag,unlink
+TAB "/discord " 3 help,link,say,tag,unlink
+TAB "/playermeet:bridge " 4 help,link,say,tag,unlink
+TAB request "/bridge help " 5
+TAB request "/discord panel " 6
+TAB request "/playermeet re" 7
+TAB "/playermeet l" 8 link
+/playermeet "PlayerMeet  ·  跨服聊天\n  /playermeet link  取得 Discord 綁定碼\n  /playermeet unlink  解除帳號綁定\n  /playermeet tag  <暱稱> <訊息>　按 Tab 選人\n  /playermeet say  <Discord ID> <訊息>"
+/playermeet help "PlayerMeet  ·  跨服聊天\n  /playermeet link  取得 Discord 綁定碼\n  /playermeet unlink  解除帳號綁定\n  /playermeet tag  <暱稱> <訊息>　按 Tab 選人\n  /playermeet say  <Discord ID> <訊息>"
+/playermeet ? "PlayerMeet  ·  跨服聊天\n  /playermeet link  取得 Discord 綁定碼\n  /playermeet unlink  解除帳號綁定\n  /playermeet tag  <暱稱> <訊息>　按 Tab 選人\n  /playermeet say  <Discord ID> <訊息>"
+/bridge "PlayerMeet  ·  跨服聊天\n  /bridge link  取得 Discord 綁定碼\n  /bridge unlink  解除帳號綁定\n  /bridge tag  <暱稱> <訊息>　按 Tab 選人\n  /bridge say  <Discord ID> <訊息>"
+/discord "PlayerMeet  ·  跨服聊天\n  /discord link  取得 Discord 綁定碼\n  /discord unlink  解除帳號綁定\n  /discord tag  <暱稱> <訊息>　按 Tab 選人\n  /discord say  <Discord ID> <訊息>"
+/playermeet:bridge "PlayerMeet  ·  跨服聊天\n  /playermeet:bridge link  取得 Discord 綁定碼\n  /playermeet:bridge unlink  解除帳號綁定\n  /playermeet:bridge tag  <暱稱> <訊息>　按 Tab 選人\n  /playermeet:bridge say  <Discord ID> <訊息>"
+/discord help admin "你沒有權限執行這個指令"
+/bridge status "你沒有權限執行這個指令"
+/playermeet reload "你沒有權限執行這個指令"
+/playermeet link "跨服聊天尚未就緒，請稍後再試"
+/bukkit:help bridge ["--------- Help: /bridge -------------------------------","Description: 開啟 PlayerMeet 跨服聊天、帳號綁定與管理說明。","Usage: /bridge help","Aliases: playermeet, discord"]
+/help ["--------- Help: Index (1/4) ---------------------------","Use /help [n] to get page n of help.","Aliases: Lists command aliases","Bukkit: All commands for Bukkit","Minecraft: All commands for Minecraft","Paper: All commands for Paper","PlayerMeet: All commands for PlayerMeet","/about: Gets the version of this server includin...","/bridge: 開啟 PlayerMeet 跨服聊天、帳號綁定與管理說明。","/bukkit:about: Gets the version of this server i..."]
+NO REPLY (inconclusive) "/bridge help "
+NO REPLY (inconclusive) "/discord panel "
+NO REPLY (inconclusive) "/playermeet re"
+PASS G2Guest unconfirmed: 3
+PLAY G2Admin 775
+TAB "/playermeet " 1 abandon,diagnose,help,link,metrics,panel,queue,recover-history,reload,retry,say,status,tag,unlink
+TAB "/bridge " 2 abandon,diagnose,help,link,metrics,panel,queue,recover-history,reload,retry,say,status,tag,unlink
+TAB "/discord " 3 abandon,diagnose,help,link,metrics,panel,queue,recover-history,reload,retry,say,status,tag,unlink
+TAB "/playermeet:bridge " 4 abandon,diagnose,help,link,metrics,panel,queue,recover-history,reload,retry,say,status,tag,unlink
+TAB "/bridge help " 5 admin
+TAB "/discord panel " 6 list,refresh,stop
+TAB "/playermeet re" 7 recover-history,reload,retry
+/playermeet "PlayerMeet  ·  跨服聊天\n  /playermeet link  取得 Discord 綁定碼\n  /playermeet unlink  解除帳號綁定\n  /playermeet tag  <暱稱> <訊息>　按 Tab 選人\n  /playermeet say  <Discord ID> <訊息>\n  /playermeet help admin  › 管理工具"
+/playermeet help "PlayerMeet  ·  跨服聊天\n  /playermeet link  取得 Discord 綁定碼\n  /playermeet unlink  解除帳號綁定\n  /playermeet tag  <暱稱> <訊息>　按 Tab 選人\n  /playermeet say  <Discord ID> <訊息>\n  /playermeet help admin  › 管理工具"
+/playermeet ? "PlayerMeet  ·  跨服聊天\n  /playermeet link  取得 Discord 綁定碼\n  /playermeet unlink  解除帳號綁定\n  /playermeet tag  <暱稱> <訊息>　按 Tab 選人\n  /playermeet say  <Discord ID> <訊息>\n  /playermeet help admin  › 管理工具"
+/bridge "PlayerMeet  ·  跨服聊天\n  /bridge link  取得 Discord 綁定碼\n  /bridge unlink  解除帳號綁定\n  /bridge tag  <暱稱> <訊息>　按 Tab 選人\n  /bridge say  <Discord ID> <訊息>\n  /bridge help admin  › 管理工具"
+/discord "PlayerMeet  ·  跨服聊天\n  /discord link  取得 Discord 綁定碼\n  /discord unlink  解除帳號綁定\n  /discord tag  <暱稱> <訊息>　按 Tab 選人\n  /discord say  <Discord ID> <訊息>\n  /discord help admin  › 管理工具"
+/playermeet:bridge "PlayerMeet  ·  跨服聊天\n  /playermeet:bridge link  取得 Discord 綁定碼\n  /playermeet:bridge unlink  解除帳號綁定\n  /playermeet:bridge tag  <暱稱> <訊息>　按 Tab 選人\n  /playermeet:bridge say  <Discord ID> <訊息>\n  /playermeet:bridge help admin  › 管理工具"
+/discord help admin "PlayerMeet  ·  管理工具\n  /discord status  查看連線與 Webhook\n  /discord panel  list / refresh / stop　管理面板\n  /discord diagnose  診斷路由與資料來源\n  /discord metrics  顯示執行統計\n  /discord reload  重載設定、文案與事件規則\n  /discord recover-history  補回遺漏的聊天訊息\n  /discord queue  檢查待送佇列\n  /discord retry  重新核對未確認操作\n  /discord abandon  <操作 ID> confirm　放棄操作\n  /discord help  › 玩家指令"
+/bridge status "Bridge not configured · 請設定 config.yml 的 discord.token，再執行 /playermeet reload"
+/playermeet reload "Bridge not configured · 請設定 config.yml 的 discord.token，再執行 /playermeet reload"
+/playermeet link "Bridge not configured · 請設定 config.yml 的 discord.token，再執行 /playermeet reload"
+/bukkit:help bridge ["--------- Help: /bridge -------------------------------","Description: 開啟 PlayerMeet 跨服聊天、帳號綁定與管理說明。","Usage: /bridge help","Aliases: playermeet, discord"]
+/help ["--------- Help: Index (1/25) --------------------------","Use /help [n] to get page n of help.","Aliases: Lists command aliases","Bukkit: All commands for Bukkit","Minecraft: All commands for Minecraft","Paper: All commands for Paper","PlayerMeet: All commands for PlayerMeet","/about: Gets the version of this server includin...","/advancement: A Mojang provided command.","/attribute: A Mojang provided command."]
+PASS G2Admin unconfirmed: 0
+client exit 0
+server exit 0

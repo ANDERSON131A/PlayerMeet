@@ -4,7 +4,7 @@
 
 **PlayerMeet**（原 ANCRAFT Bridge）是一個跨平台、事件驅動的社群訊息與互動核心。第一個預定交付是 Minecraft Paper × Discord 整合插件，但核心不知道這兩個平台的存在。以可自動回歸測試的 Software-in-the-Loop (SITL) 實現作為第一階段交付門檻，而非依靠人工開服測試。
 
-> 此分支（paper）在原本 Java 21 核心上新增 Paper／Purpur 26.x 與 Discord 外殼。原 plan、dev/core 分支完整保留；目前為 v0.6.4-SNAPSHOT 開發中，未發行。已通過隔離 Purpur 26.1.2 build 2591 載入，玩家端、Discord 和 Vault 整合仍待驗證。
+> 此分支（paper）在原本 Java 21 核心上新增 Paper／Purpur 26.x 與 Discord 外殼。原 plan、dev/core 分支完整保留；目前為 v0.6.4-SNAPSHOT 開發中，未發行。隔離 Purpur 26.1.2 build 2591 已驗證[玩家協議指令](paper/debug/client/RESULT.md)與 [Vault + EssentialsX 餘額讀取](paper/reports/g4-economy.md)。官方客戶端畫面和真實 Discord 尚待驗證。
 
 ## 0.6 安裝與遊戲指令
 
@@ -105,7 +105,7 @@ Discord 網路操作使用 Java HTTP Client 與 WebSocket，不需要另外打�
 
 Vault 排行榜以伺服器已知的玩家帳號為資料來源，未保證包含經濟插件內的所有帳戶，因此明確標記為部分資料。
 
-> 「已實作」代表已有相應程式碼，並不代表所有功能已通過真實 Minecraft、Discord 或 Vault 環境的 E2E 驗證。正式 Paper API 編譯及伺服器載入仍待驗證；核心 managed message / TTL 狀態已具備跨程序 checkpoint 持久化；不確定發送結果仍需保守復原。詳細限制見 [Paper 使用手冊](paper/README.md)。
+> 「已實作」代表已有相應程式碼，並不代表所有功能已通過真實 Minecraft、Discord 或 Vault 環境的 E2E 驗證。正式 Paper API 編譯及隔離伺服器載入已通過；核心 managed message / TTL 狀態已具備跨程序 checkpoint 持久化；不確定發送結果仍需保守復原。詳細限制見 [Paper 使用手冊](paper/README.md)。
 
 ## v0.3 Reliability
 

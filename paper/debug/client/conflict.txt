@@ -1,0 +1,30 @@
+plugins/PlayerMeet.jar b7b6169061e6b931f7bcd82da49efb012afea3fe4b3f281f45c583d9eb98f48d
+server.jar 2e5dc42c32c138aabfda5387b3ca3960a34ec82f46b35a4c311eb199626831e1
+minecraft-protocol 1.68.0 minecraft-data 3.120.0
+PLAY G2Guest 775
+TAB "/playermeet:bridge " 1 help,link,say,tag,unlink
+TAB "/playermeet " 2 help,link,say,tag,unlink
+/discord "G2 conflict owner"
+/playermeet:bridge "PlayerMeet  ·  跨服聊天\n  /playermeet:bridge link  取得 Discord 綁定碼\n  /playermeet:bridge unlink  解除帳號綁定\n  /playermeet:bridge tag  <暱稱> <訊息>　按 Tab 選人\n  /playermeet:bridge say  <Discord ID> <訊息>"
+/playermeet:bridge status "你沒有權限執行這個指令"
+PASS conflict G2Guest
+PLAY G2Admin 775
+TAB "/playermeet:bridge " 1 abandon,diagnose,help,link,metrics,panel,queue,recover-history,reload,retry,say,status,tag,unlink
+TAB "/playermeet " 2 abandon,diagnose,help,link,metrics,panel,queue,recover-history,reload,retry,say,status,tag,unlink
+/discord "G2 conflict owner"
+/playermeet:bridge "PlayerMeet  ·  跨服聊天\n  /playermeet:bridge link  取得 Discord 綁定碼\n  /playermeet:bridge unlink  解除帳號綁定\n  /playermeet:bridge tag  <暱稱> <訊息>　按 Tab 選人\n  /playermeet:bridge say  <Discord ID> <訊息>\n  /playermeet:bridge help admin  › 管理工具"
+/playermeet:bridge status "Bridge not configured · 請設定 config.yml 的 discord.token，再執行 /playermeet reload"
+PASS conflict G2Admin
+PLAY G2Limited 775
+TAB "/playermeet:bridge " 1 help
+TAB "/playermeet " 2 help
+/discord "G2 conflict owner"
+/playermeet:bridge "PlayerMeet  ·  跨服聊天"
+/playermeet:bridge link "你沒有權限執行這個指令"
+/playermeet:bridge unlink "你沒有權限執行這個指令"
+/playermeet:bridge tag hi hello "你沒有權限執行這個指令"
+/playermeet:bridge say 123 hi "你沒有權限執行這個指令"
+/playermeet:bridge reload "你沒有權限執行這個指令"
+PASS conflict G2Limited
+client exit 0
+server exit 0

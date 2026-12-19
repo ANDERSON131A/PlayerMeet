@@ -77,6 +77,8 @@ java -ea -cp "$cp${sep}$RUNNER_TEMP" one.ancraft.bridge.paper.AdventureSmoke
 
 ## G4　生命週期與經濟
 
+2026-12-19：[Vault + EssentialsX 實服讀取與合成回滾](../paper/reports/g4-economy.md)。`03188c2` 已驗證離線帳號、同額、變更餘額、無帳號和掃描中撤銷服務；以下 Discord 端仍須連線驗證。
+
 - 連續死亡、成就、加入、退出，核對聊天室 code block 在允許範圍內編輯同一 ID。真人插話後新開。另驗證上限、不同作者、其他 Bot、目標刪除與重啟。專用 events 固定歷史僅收死亡和成就。實測中文死亡、成就是否成為翻譯鍵。
 - 指定 alerts 且開啟 temporary-death，確認一則死亡可同時出現在聊天室、固定歷史、臨時通知。記錄實際發送、到期與刪除時間，測中途重啟。不要把虛擬毫秒精度當成真實 API 延遲保證。
 - 用真實 Vault provider 建立可核對餘額的帳號，含同額、離線和無帳號玩家。Discord /topmoney 限獲准者建立，調整餘額後等兩個週期，核對排序、限制、同 ID 更新、重開機、panel list/refresh/stop、失去 provider 和刪除面板的行為。不得聲稱涵蓋所有經濟帳戶。
