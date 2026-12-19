@@ -51,9 +51,14 @@
 | command.permission-denied | 你沒有權限執行這個指令 | 權限拒絕文案 | P02、CommandSmoke | 待實服 |
 | list.trigger | list | 清單觸發詞；清空可停用。排除無聊天權限、預設不可見及 `vanished=true` 的玩家 | P24 | 待實服核對隱身插件 |
 | list.embed | false | `true` 使用品牌色 Discord 內嵌卡片，需「嵌入連結」權限。支援 `/playermeet reload` | P35 | 待實服 |
+| list.linked / window.linked | true | 各自控制名單與新上下線紀錄的同列 Discord 帳號。禁止通知，歷史列保留事件當時的綁定。 | P36 | 待實服 |
+| window.diamond | true | 公開玩家打破一般或深層鑽石礦且掉落鑽石時記錄顆數，不計絲綢之觸的礦石。 | P37 | 待實服 |
+| window.codeblock | false | 內嵌卡片中使用程式碼區塊；含帳號時改用逐行行內程式碼，標註留在外側。 | P37 | 待實服 |
 | list.format / list.empty | ANCRAFT 公開人數與無人提示 | `{count}`、`{players}`；舊版預設自動套用新版，保留自訂模板 | P24 | 待實服 |
 | list.player / list.separator | 丨✅丨《{displayname}》丨、`+丨 \r\n` | 遊戲顯示名稱與行間分隔，保留請求和回覆 | P24 | 待實服 |
 | replies.r1–r32.trigger/text | 空 | 精確比對自動回覆；只回一次、補歷史不觸發 | P24、P12 | 待實服 |
+
+預設路由需要 `config.yml` 的 `events.adaptive: true` 和 Bot 嵌入連結權限。視窗依 `events.max-entries` 及訊息長度保留最近紀錄。挖礦只更新既有視窗（首次或已刪除時建立）；若有新聊天，上下線會另發帶有近期紀錄的視窗，舊卡保留歷史、移除名單。自訂 policies 取代預設路由，鑽石事件名稱為 `actor.diamond`。
 
 ## policies.yml / policies.json（選配，取代預設路由；熱重載）
 
