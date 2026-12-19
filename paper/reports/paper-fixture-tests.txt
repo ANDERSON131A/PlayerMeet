@@ -163,4 +163,5 @@ PASS P37 diamond window edits above chat, presence moves it, hook toggle and cod
 PASS P38 configurable drops, boss, fishing, API, separate windows and rolling limit
 PASS P39 reject bad hooks atomically and hot-reload window movement
 PASS P40 time-bounded mining totals, vanish before flush, quit order and no replay
-RESULT: 40 Paper fixture integration groups passed
+PASS P41 735 list template, live server capacity, complete fenced rows
+RESULT: 41 Paper fixture integration groups passed
