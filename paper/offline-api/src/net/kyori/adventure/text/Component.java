@@ -6,6 +6,11 @@ public interface Component extends ComponentLike {
     static TextComponent text(String s,TextColor c){return new FixtureText(List.of(new Segment(s,c,null,null)));}
     Component append(Component c); Component color(TextColor c); Component clickEvent(ClickEvent e); Component hoverEvent(HoverEventSource<?> e);
     List<Segment> fixtureSegments();
+    default List<Component> children(){return List.of();}
+    default Component children(List<? extends ComponentLike> children){
+        if(children.isEmpty()) return this;
+        throw new UnsupportedOperationException();
+    }
 }
 final class FixtureText implements TextComponent {
     private final List<Component.Segment> parts;

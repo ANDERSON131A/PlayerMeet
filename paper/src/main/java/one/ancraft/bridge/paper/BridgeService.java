@@ -41,6 +41,7 @@ final class BridgeService implements AutoCloseable {
     }
     BridgeService(Settings config,Path root,Consumer<Content> mc,Consumer<String> log,DiscordRest rest,GatewayLink.Factory gatewayFactory,one.ancraft.bridge.core.Ports.Clock clock)throws IOException{
         this.config=config;this.log=log;this.rest=rest;this.clock=clock;providers=new SnapshotRegistry(clock,180000);configureProviders(config.configuration());transport=new DiscordTransport(rest,config,mc,clock);transport.warnings(log);links=new LinkRegistry(root.resolve("account-links.properties"));mutations=new AsyncMutations(transport);
+        transport.presence=new PresenceCard(root,rest,()->onlineNames,log);
         checkpoint=new FileCheckpoint(root.resolve("runtime-state.bin"),FileCheckpoint.scope(config));
         try{
             State recovered=checkpoint.load().withoutLinks();
@@ -280,7 +281,10 @@ final class BridgeService implements AutoCloseable {
             else if(feedback!=null)feedback.accept(result==Engine.Intake.ACCEPTED?"已加入跨平台訊息佇列":"沒有啟用的轉送規則");
         });
     }
-    void event(String kind,String text){submit(()->{if(engine.accept(Event.text(UUID.randomUUID().toString(),Settings.MC,kind,"",text))==Engine.Intake.REJECTED)dropped.incrementAndGet();});}
+    void event(String kind,String text){
+        String prefix=switch(kind){case "actor.joined"->"join:";case "actor.left"->"quit:";default->"";};
+        submit(()->{if(engine.accept(Event.text(prefix+UUID.randomUUID(),Settings.MC,kind,"",text))==Engine.Intake.REJECTED)dropped.incrementAndGet();});
+    }
     void linkCode(String uuid,BiConsumer<String,Long> success,Consumer<String> error){
         if(!submit(()->{
             if(links.links().containsKey("mc:"+uuid)){error.accept("已綁定 Discord。如需更換，請先解除綁定。");return;}

@@ -8,6 +8,7 @@ import static one.ancraft.bridge.core.Ports.*;
 import static one.ancraft.bridge.paper.Wire.*;
 
 final class DiscordTransport implements Transport {
+    PresenceCard presence;
     private final DiscordRest rest;
     private final Settings config;
     private final Consumer<Content> minecraft;
@@ -132,8 +133,15 @@ final class DiscordTransport implements Transport {
         if(ep.equals(Settings.ep(config.chat()))&&!content.actor().isEmpty())ensureHook();
         boolean wh=!hookUrl.isBlank()&&ep.equals(Settings.ep(config.chat()))&&!content.actor().isEmpty();
         var body=payload(content,wh,!wh);
+        boolean card=!wh&&presence!=null&&presence.render(content,body);
+        if(card){
+            Status status=presence.detach(channel(ep),ownId);
+            if(status!=Status.CONFIRMED)return Result.fail(status);
+        }
         if(!wh){String nonce=noncePrefix+operation.replace("op-","");if(nonce.length()>25)nonce=nonce.substring(0,25);putBounded(nonceOps,nonce,operation);body.put("nonce",nonce);body.put("enforce_nonce",true);}
-        return send("POST",wh?hookUrl+"?wait=true":"channels/"+channel(ep)+"/messages",body,!wh,operation,ep,null,wh);
+        Result result=send("POST",wh?hookUrl+"?wait=true":"channels/"+channel(ep)+"/messages",body,!wh,operation,ep,null,wh);
+        if(card&&result.status()==Status.CONFIRMED)presence.remember(channel(ep),result.ref().id());
+        return result;
     }
     @Override public Result edit(Ref ref,Content content,String operation){
         Result existing=operations.get(operation);if(existing!=null)return existing;
@@ -143,7 +151,9 @@ final class DiscordTransport implements Transport {
         }
         boolean wh=webhooks.getOrDefault(ref,false);
         if(wh&&hookUrl.isBlank())return Result.fail(Status.FORBIDDEN);
-        return send("PATCH",wh?hookUrl+"/messages/"+ref.id():"channels/"+channel(ref.endpoint())+"/messages/"+ref.id(),payload(content,false,!wh),!wh,operation,ref.endpoint(),ref,wh);
+        var body=payload(content,false,!wh);
+        if(!wh&&presence!=null)presence.render(content,body);
+        return send("PATCH",wh?hookUrl+"/messages/"+ref.id():"channels/"+channel(ref.endpoint())+"/messages/"+ref.id(),body,!wh,operation,ref.endpoint(),ref,wh);
     }
     @Override public Result delete(Ref ref,String operation){
         Result existing=operations.get(operation);if(existing!=null)return existing;

@@ -91,7 +91,7 @@ final class DebugWorld implements AutoCloseable {
     void chat(String player,String text,boolean cancelled)throws Exception{paper.chat(player,text,cancelled);flush();}
     void event(String type,String text)throws Exception{
         Component c=text.equals("NULL")?null:Component.text(text);
-        switch(type){case "join"->paper.plugins.fire(new PlayerJoinEvent(c));case "quit"->paper.plugins.fire(new PlayerQuitEvent(c));case "death"->paper.plugins.fire(new PlayerDeathEvent(c));case "achievement"->paper.plugins.fire(new PlayerAdvancementDoneEvent(c));default->throw new IllegalArgumentException(type);}flush();
+        switch(type){case "join"->paper.plugins.fire(new PlayerJoinEvent(paper.bob,c));case "quit"->paper.plugins.fire(new PlayerQuitEvent(paper.bob,c));case "death"->paper.plugins.fire(new PlayerDeathEvent(c));case "achievement"->paper.plugins.fire(new PlayerAdvancementDoneEvent(c));default->throw new IllegalArgumentException(type);}flush();
     }
     void missed(String text,boolean attachment){discord.human(text,attachment);}
     void replay(Map<String,Object> m)throws Exception{gateway.event("MESSAGE_CREATE",m);flush();}

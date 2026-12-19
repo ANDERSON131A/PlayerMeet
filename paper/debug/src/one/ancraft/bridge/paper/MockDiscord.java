@@ -105,6 +105,7 @@ final class MockDiscord implements AutoCloseable {
                     if(denyNext){denyNext=false;response(e,403,map("message","fixture denied"));return;}
                     String nonce=str(body,"nonce");if(!nonce.isBlank()&&nonces.containsKey(nonce)){String existing=nonces.get(nonce);var m=messages.stream().filter(x->str(x,"id").equals(existing)).findFirst();if(m.isPresent()){response(e,200,m.get());return;}}
                     var m=map("id",next(),"channel_id",channel,"guild_id",GUILD,"author",map("id",BOT,"username","PlayerMeet","bot",true),"content",str(body,"content"),"nonce",nonce,"allowed_mentions",body.getOrDefault("allowed_mentions",Map.of()));
+                    if(body.containsKey("embeds"))m.put("embeds",body.get("embeds"));
                     messages.add(m);if(!nonce.isBlank())nonces.put(nonce,str(m,"id"));
                     if(failAfterCreate){failAfterCreate=false;response(e,503,map("message","lost acknowledgement"));return;}
                     response(e,200,m);return;
@@ -114,7 +115,10 @@ final class MockDiscord implements AutoCloseable {
                     if(m==null){response(e,404,map("message","missing"));return;}
                     if(method.equals("GET")){response(e,200,m);return;}
                     if(!str(obj(m.get("author")),"id").equals(BOT)){response(e,403,map("message","foreign owner"));return;}
-                    if(method.equals("PATCH")){m.put("content",str(body,"content"));response(e,200,m);return;}
+                    if(method.equals("PATCH")){
+                        for(String key:List.of("content","embeds"))if(body.containsKey(key))m.put(key,body.get(key));
+                        response(e,200,m);return;
+                    }
                     if(method.equals("DELETE")){
                         if(failDelete){failDelete=false;response(e,503,map("message","temporarily unavailable"));return;}
                         messages.remove(m);response(e,204,null);return;

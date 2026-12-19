@@ -289,6 +289,31 @@ public final class DebugCli {
                 "literal chat must not ping users or groups");
             pass("P32 attachment-only message, multiple files, ignored foreign URL and literal mentions");
         }
+        try(var w=new DebugWorld()){
+            w.enable();w.event("join","丨上線丨↢丨[一般玩家]Bob丨↢");
+            var first=w.messages("chat").getFirst();
+            var green=obj(arr(first.get("embeds")).getFirst());
+            equal(lng(green,"color"),0x00a163L,"join green");
+            equal(str(obj(green.get("footer")),"text"),"囗 線上 2 人 丨 Alice、Bob","public roster");
+            w.event("quit","丨離線丨↣丨Bob丨↣");
+            equal(w.messages("chat").size(),1,"presence aggregation");
+            var latest=w.messages("chat").getFirst();
+            equal(str(latest,"id"),str(first,"id"),"same card");
+            var pink=obj(arr(latest.get("embeds")).getFirst());
+            equal(lng(pink,"color"),0xed1e79L,"quit pink");
+            equal(str(obj(pink.get("footer")),"text"),"囗 線上 1 人 丨 Alice","departing player excluded");
+            require(str(pink,"description").contains("[一般玩家]Bob丨↢\n丨離線"),"event lines retained");
+            w.incoming("插話",false);w.event("join","Bob 上線");
+            equal(w.messages("chat").size(),3,"human boundary");
+            var archive=obj(arr(w.messages("chat").getFirst().get("embeds")).getFirst());
+            equal(str(archive,"description"),str(pink,"description"),"archived description");
+            require(!archive.containsKey("footer"),"old footer removed");
+            w.disable();w.enable();w.event("quit","Bob 離線");
+            var cards=w.messages("chat").stream().flatMap(m->arr(m.get("embeds")).stream()).map(Wire::obj).toList();
+            equal(cards.stream().filter(m->m.containsKey("footer")).count(),1L,"one footer after restart");
+            equal(str(obj(cards.getLast().get("footer")),"text"),"囗 線上 1 人 丨 Alice","latest footer");
+            pass("P33 presence embed aggregation, visibility, human boundary and roster migration across restart");
+        }
         System.out.println("RESULT: "+passed+" Paper fixture integration groups passed");
 
     }

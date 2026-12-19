@@ -117,13 +117,23 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         s.chat(p.getUniqueId().toString(),displayName(p),text(e.message()),null);
     }
     @EventHandler(priority=EventPriority.MONITOR)
-    public void join(PlayerJoinEvent e){BridgeService s=service;String msg=text(e.joinMessage());if(s!=null&&!msg.isBlank())s.event("actor.joined",msg);}
+    public void join(PlayerJoinEvent e){presence(e.getPlayer(),e.joinMessage(),true);}
+    private void presence(Player player,Component announcement,boolean joined){
+        BridgeService s=service;
+        if(s==null||text(announcement).isBlank()||!publiclyListed(player))return;
+        // Paper can still include the departing player during PlayerQuitEvent.
+        var names=new TreeSet<String>();
+        for(Player online:Bukkit.getOnlinePlayers())if(publiclyListed(online))names.add(online.getName());
+        if(joined)names.add(player.getName());else names.remove(player.getName());
+        s.players(List.copyOf(names));
+        s.event(joined?"actor.joined":"actor.left",text(announcement));
+    }
     @EventHandler(priority=EventPriority.MONITOR)
-    public void quit(PlayerQuitEvent e){BridgeService s=service;String msg=text(e.quitMessage());if(s!=null&&!msg.isBlank())s.event("actor.left",msg);}
+    public void quit(PlayerQuitEvent e){presence(e.getPlayer(),e.quitMessage(),false);}
     @EventHandler(priority=EventPriority.MONITOR)
-    public void death(PlayerDeathEvent e){BridgeService s=service;String msg=text(e.deathMessage());if(s!=null&&!msg.isBlank())s.event("actor.death",msg);}
+    public void death(PlayerDeathEvent e){BridgeService s=service;String msg=EventText.render(e.deathMessage());if(s!=null&&!msg.isBlank())s.event("actor.death",msg);}
     @EventHandler(priority=EventPriority.MONITOR)
-    public void advancement(PlayerAdvancementDoneEvent e){BridgeService s=service;String msg=text(e.message());if(s!=null&&!msg.isBlank())s.event("actor.achievement",msg);}
+    public void advancement(PlayerAdvancementDoneEvent e){BridgeService s=service;String msg=EventText.render(e.message());if(s!=null&&!msg.isBlank())s.event("actor.achievement",msg);}
     private void display(Content c){
         Bukkit.getScheduler().runTask(this,()->{
             if(service==null)return;

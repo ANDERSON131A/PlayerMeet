@@ -69,7 +69,8 @@ record Settings(String token,String guild,String chat,String events,String alert
                 name?r.namePriority():List.of("origin.label"),avatar?r.avatarPriority():List.of("origin.avatar")));
         }
         if(toMc&&!chat.isBlank())rules.add(Rule.of("dc-chat",ep(chat),MC,Set.of("chat.received"),Mode.CREATE));
-        Set<String> kinds=Set.of("actor.death","actor.achievement","actor.joined","actor.left");
+        Set<String> kinds=Set.of("actor.death","actor.achievement");
+        if(adaptive&&!chat.isBlank())rules.add(Rule.of("presence",MC,ep(chat),Set.of("actor.joined","actor.left"),Mode.APPEND_ADAPTIVE).options(Format.RICH,0,maxEntries,0,0,Overflow.ROLLOVER,Missing.STOP,false,zone));
         if(adaptive&&!chat.isBlank())rules.add(Rule.of("activity",MC,ep(chat),kinds,Mode.APPEND_ADAPTIVE).options(activityCodeblock?Format.CODEBLOCK:Format.PLAIN,0,maxEntries,0,0,Overflow.ROLLOVER,Missing.STOP,false,zone));
         if(history&&!events.isBlank())rules.add(Rule.of("history",MC,ep(events),Set.of("actor.death","actor.achievement"),Mode.APPEND_FIXED).options(Format.CODEBLOCK,0,maxEntries,0,0,Overflow.ROLLING_WINDOW,Missing.RECREATE,daily,zone));
         if(temporary&&!alerts.isBlank())rules.add(Rule.of("death-alert",MC,ep(alerts),Set.of("actor.death"),Mode.CREATE).options(Format.PLAIN,ttl,maxEntries,0,0,Overflow.ROLLOVER,Missing.STOP,false,zone));
