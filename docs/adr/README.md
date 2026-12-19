@@ -14,3 +14,4 @@
 新增決策應列背景、方案、取捨、驗證方式。
 
 - [ADR 007 — Per-destination asynchronous mutations](007-async-mutation.md)
+- [ADR 008 — 在同步聊天事件確認收件範圍](008-chat-viewers.md)

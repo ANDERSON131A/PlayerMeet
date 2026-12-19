@@ -61,6 +61,53 @@ public final class LinkSmoke {
             assert w.interaction("link",OTHER,cmd).equals("Account linked.");
             System.out.println("PASS L5 history ignored, configured TTL, full pasted slash option");
         }
-        System.out.println("RESULT: 5 clipboard and link groups passed");
+        Path risk=Files.createTempDirectory("link-risk");
+        try{
+            var links=new LinkRegistry(risk.resolve("links.properties"));
+            for(int i=0;i<1000;i++)links.issue("mc:"+i,0,30000);
+            boolean capped=false;
+            try{links.issue("mc:overflow",0,30000);}catch(IllegalStateException e){capped=true;}
+            assert capped:"1001st concurrent pending code must be refused";
+            String a=links.issue("mc:7",0,30000),b=links.issue("mc:7",0,30000);
+            assert !a.equals(b)&&links.consume(a,1).isEmpty()&&links.consume(b,1).isPresent():"re-issue must invalidate the actor's previous code without growing pending set";
+            assert links.consume(null,1).isEmpty();
+        }finally{Files.delete(risk);}
+        try(var w=new DebugWorld()){
+            w.yaml("discord:\n  token: fixture-token\n");w.enable();
+            assert w.interaction("link",OTHER,"ZZZZZ").equals("Invalid or expired code.");
+            assert w.interaction("link",OTHER,"YYYYY").equals("Wait before retrying.");
+            w.advance(3100);
+            assert w.interaction("link",OTHER,"XXXXX").equals("Invalid or expired code.");
+            System.out.println("PASS L6 pending cap 1000, same-actor re-issue replaces, generic error text, 3s per-user bind throttle");
+        }
+        try(var w=new DebugWorld()){
+            w.yaml("discord:\n  token: fixture-token\n");w.enable();
+            String code=copy(w,"alice").substring(6);
+            int before=w.messages("chat").size();
+            int received=w.paper.bob.messages.size();
+            var botAuthor=map("id","877777777777777701","channel_id",CHAT,"guild_id",GUILD,"author",map("id","877777777777777702","username","EvilBot","bot",true),"member",map(),"content","/link "+code,"mentions",List.of(),"attachments",List.of());
+            var webhookAuthor=map("id","877777777777777703","channel_id",CHAT,"guild_id",GUILD,"webhook_id",WEBHOOK,"author",map("id",WEBHOOK,"username","SpoofedHook","bot",true),"member",map(),"content","/link "+code,"mentions",List.of(),"attachments",List.of());
+            var foreignGuild=map("id","877777777777777704","channel_id",CHAT,"guild_id",EVENTS,"author",user("877777777777777705","Attacker"),"member",map("nick","Attacker"),"content","/link "+code,"mentions",List.of(),"attachments",List.of());
+            var foreignChannel=map("id","877777777777777706","channel_id",EVENTS,"guild_id",GUILD,"author",user("877777777777777705","Attacker"),"member",map("nick","Attacker"),"content","/link "+code,"mentions",List.of(),"attachments",List.of());
+            w.replay(botAuthor);w.replay(webhookAuthor);w.replay(foreignGuild);w.replay(foreignChannel);
+            assert w.messages("chat").size()==before:"spoofed or out-of-scope link texts must not bind, reply or relay";
+            assert w.paper.bob.messages.size()==received:"out-of-scope codes must not appear in game";
+            assert w.interaction("link",USER,code).equals("Account linked."):"code must remain redeemable after spoofed attempts";
+            System.out.println("PASS L7 bot, webhook, foreign guild and foreign channel authors cannot consume codes or trigger replies");
+        }
+        try(var w=new DebugWorld()){
+            w.yaml("discord:\n  token: fixture-token\n");w.enable();
+            String code=copy(w,"alice").substring(6);
+            assert w.interaction("link",OTHER,code).equals("Account linked."):"code is a bearer capability: any authenticated member may redeem";
+            w.chat("alice","leak check",false);
+            assert str(obj(obj(w.messages("chat").getLast()).get("author")),"username").equals("小明"):"redeemer's Discord identity takes over the bound player";
+            w.command("alice","unlink");
+            assert w.paper.alice.last().contains("已解除綁定");
+            w.chat("alice","after unlink",false);
+            assert str(obj(w.messages("chat").getLast().get("author")),"username").equals("Alice"):"unlink restores MC identity";
+            assert w.interaction("link",USER,code).equals("Invalid or expired code."):"unlink must not reactivate a used code";
+            System.out.println("PASS L8 documented exposure: redeemed by any authenticated member, bounded by one-time use and TTL; unlink restores");
+        }
+        System.out.println("RESULT: 8 clipboard and link groups passed");
     }
 }

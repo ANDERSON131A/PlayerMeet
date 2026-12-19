@@ -10,7 +10,7 @@ cp_candidate="paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar${sep}paper/build/test
 cp_candidate_debug="paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar${sep}paper/build/debug"
 export ANCRAFT_DISCORD_TOKEN=fixture-token
 case "${1:-list}" in
-  commands) unset ANCRAFT_DISCORD_TOKEN; java -ea -cp "$cp_candidate_full" one.ancraft.bridge.paper.CommandSmoke;;
+  commands) unset ANCRAFT_DISCORD_TOKEN; java -Dstdout.encoding=UTF-8 -ea -cp "$cp_candidate_full" one.ancraft.bridge.paper.CommandSmoke;;
   unit) java -ea -cp "$cp_candidate" one.ancraft.bridge.paper.AdapterTest;;
   history) java -ea -cp "$cp_candidate_debug" one.ancraft.bridge.paper.HistoryRecoveryTest;;
   mutation-wire) java -ea -cp "$cp_candidate" one.ancraft.bridge.paper.MutationWireTest;;

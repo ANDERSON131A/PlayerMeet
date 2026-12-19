@@ -3,6 +3,7 @@ package one.ancraft.bridge.paper;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import org.bukkit.command.*;
+import static one.ancraft.bridge.paper.MockDiscord.*;
 import static one.ancraft.bridge.paper.Wire.*;
 
 /** Only dispatch labels declared by the candidate JAR. Global /help belongs to the server. */
@@ -16,6 +17,9 @@ public final class CommandSmoke {
         public boolean hasPermission(String node){return true;}
     };
     private static void check(boolean ok,String msg){if(!ok)throw new AssertionError(msg);}
+    private List<String> ids(String channel){
+        return w.messages(channel).stream().map(message->str(message,"id")).toList();
+    }
     private CommandSmoke(DebugWorld world)throws Exception{
         w=world;
         try(var in=Objects.requireNonNull(getClass().getResourceAsStream("/plugin.yml"))){
@@ -110,6 +114,50 @@ public final class CommandSmoke {
             check(cli.tab("alice","/playermeet panel refresh ").contains("wealth"),"panel Tab");
             System.out.println("PASS CLI05 live config, templates, rollback, restart notice, no duplicate listeners or timers");
         }
-        System.out.println("RESULT: 6 CLI command groups passed");
+        try(var w=new DebugWorld()){
+            String base="discord:\n  token: fixture-token\n  events: \""+EVENTS+"\"\n  alerts: \""+ALERTS+"\"\nidentity:\n  link-seconds: 300\nevents:\n  ttl-seconds: 60\n";
+            w.yaml(base);w.enable();var cli=new CommandSmoke(w);
+            w.event("death","agg-a");w.flush();
+            check(w.messages("chat").size()==1,"activity entry posted");
+            var activity=cli.ids("chat");
+            var history=cli.ids("events");
+            w.event("death","agg-b");w.flush();
+            check(cli.ids("chat").equals(activity)&&str(w.messages("chat").getFirst(),"content").contains("agg-b"),
+                "second event edits the same adaptive entry");
+            var oldAlerts=cli.ids("alerts");
+            check(oldAlerts.size()==2&&history.size()==1,"two individual alerts and one history entry");
+            w.yaml(base.replace("ttl-seconds: 60","ttl-seconds: 5"));
+            cli.run("alice","/playermeet reload","已重載");
+            w.event("death","ttl");w.flush();
+            var allAlerts=cli.ids("alerts");
+            check(allAlerts.size()==3&&allAlerts.containsAll(oldAlerts),"reload keeps old alerts and adds a new one");
+            w.advance(4999);
+            check(cli.ids("alerts").equals(allAlerts),"all alerts still visible at 4999ms");
+            w.advance(1);
+            check(cli.ids("alerts").equals(oldAlerts),"only the reloaded 5s alert expires");
+            w.advance(55000);
+            check(cli.ids("alerts").isEmpty(),"original alerts expire at 60s");
+            check(cli.ids("events").equals(history)&&str(w.messages("events").getFirst(),"content").contains("ttl"),
+                "permanent history retains all events under the original ID");
+            String updated=base.replace("link-seconds: 300","link-seconds: 30").replace("ttl-seconds: 60","ttl-seconds: 5");
+            w.yaml(updated);
+            cli.run("alice","/playermeet reload","已重載");
+            w.command("bob","/playermeet link");
+            check(w.paper.bob.last().contains("30 秒"),"hint ttl template reflects reloaded link-seconds");
+            w.yaml(updated.replace(EVENTS,ALERTS));
+            cli.run("alice","/playermeet reload","遷移");
+            cli.run("alice","/discord status","ready");
+            w.yaml(updated.replace("discord:\n","discord:\n  webhook:\n    enabled: false\n"));
+            cli.run("alice","/playermeet reload","請重啟。保留原設定");
+            w.yaml(updated+"chat:\n  mc-to-discord: false\n");
+            cli.run("alice","/playermeet reload","請重啟。保留原設定");
+            w.chat("alice","still connected",false);
+            check(str(w.messages("chat").getLast(),"content").equals("still connected"),"rejected reload preserves outbound chat");
+            w.yaml(updated);
+            cli.run("alice","/playermeet reload","已重載");
+            cli.run("alice","/discord status","ready");
+            System.out.println("PASS CLI07 per-option reload matrix: adaptive aggregation, alert TTL, hint template, scope migration refusal, restart-required toggles");
+        }
+        System.out.println("RESULT: 7 CLI command groups passed");
     }
 }

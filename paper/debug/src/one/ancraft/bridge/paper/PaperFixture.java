@@ -85,5 +85,16 @@ final class PaperFixture {
             if(!Set.of("bridge","playermeet","discord").contains(label))throw new IllegalArgumentException("Unknown plugin label");
         }
         plugin.onCommand(player(player),new Command(){},label,text.isEmpty()?new String[0]:text.split(" +"));}
-    void chat(String player,String text,boolean cancelled){plugins.fire(new io.papermc.paper.event.player.AsyncChatEvent(player(player),Component.text(text),cancelled));}
+    void chat(String player,String text,boolean cancelled){
+        chat(player,text,cancelled,cancelled,players.values());
+    }
+    void chat(String player,String text,boolean cancelled,boolean finalCancelled,Collection<SimPlayer> viewers){
+        var sender=player(player);
+        var message=Component.text(text);
+        // Older upgrade candidates listen during the first phase. A sync plugin can still narrow or cancel.
+        plugins.fire(new io.papermc.paper.event.player.AsyncChatEvent(sender,message,cancelled));
+        var event=new io.papermc.paper.event.player.ChatEvent(sender,message,finalCancelled,Set.copyOf(viewers));
+        if(Bukkit.isPrimaryThread())plugins.fire(event);
+        else scheduler.runTask(null,()->plugins.fire(event));
+    }
 }

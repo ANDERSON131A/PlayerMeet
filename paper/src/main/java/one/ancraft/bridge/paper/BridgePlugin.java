@@ -9,7 +9,7 @@ import org.bukkit.event.*;
 import org.bukkit.event.player.*;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import io.papermc.paper.event.player.AsyncChatEvent;
+import io.papermc.paper.event.player.ChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -103,14 +103,12 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         return name.isEmpty()?player.getName():name;
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void chat(AsyncChatEvent e){
+    public void chat(ChatEvent e){
         BridgeService s=service;if(s==null)return;
-        Player p=e.getPlayer();String message=text(e.message());
-        Runnable forward=()->{
-            if(service==s&&p.hasPermission("ancraftbridge.chat"))
-                s.chat(p.getUniqueId().toString(),displayName(p),message,null);
-        };
-        if(Bukkit.isPrimaryThread())forward.run();else Bukkit.getScheduler().runTask(this,forward);
+        Player p=e.getPlayer();
+        // Sync listeners can still restrict viewers after AsyncChatEvent. Check every online player here.
+        if(!p.hasPermission("ancraftbridge.chat")||!e.viewers().containsAll(Bukkit.getOnlinePlayers()))return;
+        s.chat(p.getUniqueId().toString(),displayName(p),text(e.message()),null);
     }
     @EventHandler(priority=EventPriority.MONITOR)
     public void join(PlayerJoinEvent e){BridgeService s=service;String msg=text(e.joinMessage());if(s!=null&&!msg.isBlank())s.event("actor.joined",msg);}

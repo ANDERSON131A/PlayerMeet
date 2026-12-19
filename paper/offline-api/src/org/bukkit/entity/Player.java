@@ -1,1 +1,1 @@
-package org.bukkit.entity; import org.bukkit.OfflinePlayer; import org.bukkit.command.CommandSender; import net.kyori.adventure.text.Component; public interface Player extends OfflinePlayer,CommandSender { void sendMessage(Component c); Component displayName(); }
+package org.bukkit.entity; import org.bukkit.OfflinePlayer; import org.bukkit.command.CommandSender; import net.kyori.adventure.text.Component; public interface Player extends OfflinePlayer,CommandSender,net.kyori.adventure.audience.Audience { void sendMessage(Component c); Component displayName(); }

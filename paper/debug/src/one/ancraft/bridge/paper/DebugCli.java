@@ -17,7 +17,13 @@ public final class DebugCli {
             w.command("bob","status");equal(w.paper.bob.last(),"你沒有權限執行這個指令","operator only");w.command("alice","status");require(w.paper.alice.last().contains("ready"),"status ready");pass("P02 command permissions and status");
             int before=w.messages("chat").size();
             w.chat("alice","hello from Minecraft",false);equal(w.messages("chat").size(),before+1,"chat relay");require(lastContent(w,"chat").contains("hello from Minecraft"),"relay text");
-            w.chat("alice","CANCELLED",true);w.chat("hidden","NO_PERMISSION",false);equal(w.messages("chat").size(),before+1,"cancelled and denied not forwarded");pass("P03 AsyncChatEvent, cancellation, permission gating");
+            w.chat("alice","CANCELLED",true);w.chat("hidden","NO_PERMISSION",false);equal(w.messages("chat").size(),before+1,"cancelled and denied not forwarded");
+            w.paper.chat("alice","LOCAL_ONLY",false,false,List.of(w.paper.alice,w.paper.bob));w.flush();
+            equal(w.messages("chat").size(),before+1,"P03 restricted chat must not reach Discord even if only Hidden is excluded");
+            w.paper.chat("alice","SYNC_CANCELLED",false,true,w.paper.players.values());w.flush();
+            equal(w.messages("chat").size(),before+1,"P03 sync cancellation");
+            require(lastContent(w,"chat").contains("hello from Minecraft")&&!lastContent(w,"chat").contains("LOCAL_ONLY"),"P03 public message preserved");
+            pass("P03 public chat, restricted viewers, cancellation and permission gating");
             w.event("death","Steve died");String aggregate=str(w.messages("chat").getLast(),"id");
             w.event("death","Alex fell");equal(str(w.messages("chat").getLast(),"id"),aggregate,"adaptive same id");require(lastContent(w,"chat").contains("Steve died\nAlex fell"),"aggregated");
             equal(w.messages("events").size(),1,"event fixed block");equal(w.messages("alerts").size(),2,"individual alerts");

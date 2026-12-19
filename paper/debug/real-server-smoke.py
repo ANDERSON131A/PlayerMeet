@@ -38,6 +38,12 @@ with tempfile.TemporaryDirectory(prefix="playermeet-paper-real-") as root:
         except (ValueError,OSError): pass
     pumper=threading.Thread(target=pump,daemon=True); pumper.start()
     deadline=time.monotonic()+args.timeout; ready=False; enabled=False; configured=False; failed=False
+    config=path/"plugins/PlayerMeet/config.yml"
+    def break_config():
+        config.rename(config.with_suffix(".backup"))
+        config.write_text("discord:\n   token: ''\n",encoding="utf-8")
+    def restore_config():
+        config.with_suffix(".backup").replace(config)
     checks=[
         ("help", ("/help", "/minecraft:", "/bukkit:", "Help:")),
         ("bukkit:help bridge", ("開啟 PlayerMeet", "/bridge help")),
@@ -45,10 +51,21 @@ with tempfile.TemporaryDirectory(prefix="playermeet-paper-real-") as root:
         ("discord help admin", ("/discord reload",)),
         ("bridge reload", ("Bridge not configured",)),
         ("playermeet status", ("Bridge not configured",)),
+        ("playermeet:bridge help admin", ("/playermeet:bridge reload", "/bridge reload")),
+        ("playermeet ?", ("/playermeet abandon",)),
+        ("discord help invalid", ("用法 /discord help [admin]",)),
+        ("bridge unknown", ("未知指令。輸入 /bridge help",)),
+        ("bridge link", ("你沒有權限執行這個指令",)),
+        ("playermeet reload typo", ("用法 /playermeet reload",)),
+        ("bridge reload", ("修正後可重新 reload",), break_config),
+        ("playermeet status", ("設定載入失敗",)),
+        ("discord reload", ("Bridge not configured",), restore_config),
+        ("bridge status", ("Bridge not configured",)),
     ]
     index=0
     def issue():
-        cmd=checks[index][0]
+        cmd,_,*actions=checks[index]
+        for action in actions: action()
         print("CONSOLE >",cmd,flush=True)
         proc.stdin.write(cmd+"\n")
         proc.stdin.flush()
@@ -74,8 +91,11 @@ with tempfile.TemporaryDirectory(prefix="playermeet-paper-real-") as root:
                 issue()
         if not (ready and enabled and configured and not failed):
             raise SystemExit(f"FAIL: server startup or command check {index}/{len(checks)}")
-        print("PASS: real Paper server loaded plugin and help, aliases, reload, status responded (unconfigured, no live Discord)")
     finally:
         if proc.poll() is None:
             try: proc.stdin.write("stop\n");proc.stdin.flush();proc.wait(timeout=30)
-            except (BrokenPipeError,subprocess.TimeoutExpired): proc.kill();proc.wait()
+            except (BrokenPipeError,subprocess.TimeoutExpired):
+                proc.kill();proc.wait()
+                raise SystemExit("FAIL: server did not stop normally")
+    if proc.returncode!=0: raise SystemExit(f"FAIL: server exited with {proc.returncode}")
+    print(f"PASS: {index} console checks and normal shutdown (unconfigured, no live Discord)")
