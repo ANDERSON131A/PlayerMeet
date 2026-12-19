@@ -156,4 +156,5 @@ PASS P30 HTTP 503 on TTL delete, retry removes only the alert
 PASS P31 external panel deletion stops refresh across restart
 PASS P32 attachment-only message, multiple files, ignored foreign URL and literal mentions
 PASS P33 presence embed aggregation, visibility, human boundary and roster migration across restart
-RESULT: 33 Paper fixture integration groups passed
+PASS P34 ANCRAFT list retention, duplicate display names, legacy and custom templates
+RESULT: 34 Paper fixture integration groups passed
