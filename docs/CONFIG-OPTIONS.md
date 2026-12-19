@@ -60,6 +60,23 @@
 
 預設路由需要 `config.yml` 的 `events.adaptive: true` 和 Bot 嵌入連結權限。視窗依 `events.max-entries` 及訊息長度保留最近紀錄。挖礦只更新既有視窗（首次或已刪除時建立）；若有新聊天，上下線會另發帶有近期紀錄的視窗，舊卡保留歷史、移除名單。自訂 policies 取代預設路由，鑽石事件名稱為 `actor.diamond`。
 
+## hooks.yml（事件通知；熱重載）
+
+首次啟動自動產生 [hooks.yml](../paper/src/main/resources/hooks.yml)。保留預設鑽石通知，其他範例需個別將 `enabled` 改成 `true`。執行 `/playermeet reload`；設定不合法時保留舊設定。原 `messages.yml` 的 `window.diamond: false` 仍可關閉 `diamond`。
+
+| 來源 | 條件 | 替換欄位（另有 `{player}`、`{amount}`） |
+|---|---|---|
+| `block-drop` | `materials` 實際掉落物，選填 `blocks` 限制來源方塊 | `{item}` |
+| `entity-kill` | `entities`，需能取得擊殺玩家 | `{entity}` |
+| `fishing` | `materials`，僅成功釣起的物品 | `{item}` |
+| `custom.reward` 等 `custom.*` | 其他插件在主執行緒呼叫 `PlayerMeetApi.publishEvent("custom.reward", uuid, "寶箱", 2)`，只接受已配置事件與公開在線玩家；回傳 true 代表排入工作，非 Discord 回執 | `{value}` |
+
+`labels` 將 Bukkit 常數換成中文。規則可以複製改名，符合多條會逐條通知。`batch-ticks` 僅供 `block-drop`，預設 0 即時；設 100 時從首次掉落起算 100 ticks（正常約 5 秒），同一玩家、規則及物品合計一次。登出前提前結算；隱身、停服或撤銷規則會捨棄尚未結算的批次。最多同時 512 批。
+
+`window` 指向 `windows` 下的名稱，訊息發往聊天頻道。`activity` 與上下線共用，保留公開名單；其他視窗各自編輯。`style` 選 `embed` 或 `codeblock`（activity 的程式碼放在卡片內）。`max-entries` 為 1–100，省略則沿用 `events.max-entries`。`refresh: edit` 固定編輯；`bring-forward: []` 永遠留在原位，或列出觸發來源，如 `["player-join", "player-quit", "entity-kill"]`，該視窗收到該類事件時才會移至下方。`player-join`、`player-quit` 只進 activity。
+
+若已使用自訂 policies，需自行路由 `actor.diamond` 和 `hook.<規則名>`，取代預設視窗。
+
 ## policies.yml / policies.json（選配，取代預設路由；熱重載）
 
 - 規則：id（64 字內）、source/destination（限既有端點與 mc:chat）、kinds（chat.received、actor.death/achievement/joined/left）、mode、format（PLAIN/CODEBLOCK）、ttl≤86400000、maxEntries≤100、debounce≤60000、overflow、missing、daily、timezone、name/avatar priority。入站（dc→mc）僅接受 chat.received＋CREATE＋無 TTL。

@@ -160,4 +160,7 @@ PASS P34 ANCRAFT list retention, duplicate display names, legacy and custom temp
 PASS P35 optional list embed, reload both ways, empty roster and unrelated replies
 PASS P36 linked presence and list, no notification permissions, unlink
 PASS P37 diamond window edits above chat, presence moves it, hook toggle and code block
-RESULT: 37 Paper fixture integration groups passed
+PASS P38 configurable drops, boss, fishing, API, separate windows and rolling limit
+PASS P39 reject bad hooks atomically and hot-reload window movement
+PASS P40 time-bounded mining totals, vanish before flush, quit order and no replay
+RESULT: 40 Paper fixture integration groups passed
