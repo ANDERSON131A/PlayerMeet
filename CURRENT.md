@@ -51,9 +51,9 @@
 - 未結案：最新版真實 Discord 雙向聊天、綁定與靜音、官方客戶端點擊／剪貼簿、通知與排行、隱身插件、實際 24 小時長跑、真實配對備份回滾及同一遠端的重複送達核對。虛擬長跑、模擬 Discord 不能代替這些。詳細見 [TODO](TODO.md) 與 [STAGING](docs/STAGING.md)。
 - 本機既有未提交報告：`paper/reports/checkpoint-process-tests.txt`、`paper/reports/upgrade-smoke.txt`、`reports/soak-tests.txt`。不要直接清除、覆寫或順手提交。不得記錄 Token、使用正式頻道做測試。
 
-## 暫停的獨立計畫
+## 已分出的獨立計畫
 
-[PLAN-HOT-UPDATE.md](PLAN-HOT-UPDATE.md) 僅是未來方案。先以 PlayerMeet 試點，再驗證第二個插件，若可行由服主另開共用 Repo。**尚無 `/playermeet update`、模組熱替換或自動回滾**；現在 `/playermeet reload` 僅重載支援的設定。
+2026-12-19 已在桌面建立獨立 Git Repo `插件包管理平台`（暫名，`main`，初始提交 `b45a87f`）。接續平台設計請讀該 Repo 的 `CURRENT.md`、`PLAN.md` 和 `PLAN-HOT-UPDATE.md`。本地 [原始構想](PLAN-HOT-UPDATE.md) 僅作歷史參考。PlayerMeet 是預定試點，尚未接入；`/playermeet reload` 只重載設定。服主測試與缺陷追蹤仍在本 Repo。
 
 ## 更新本頁的時機
 

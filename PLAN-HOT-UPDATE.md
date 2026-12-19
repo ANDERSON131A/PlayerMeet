@@ -1,5 +1,7 @@
 # ANCRAFT 多插件熱更新計畫（以 PlayerMeet 試點）
 
+> **歷史快照，後續不在本檔維護。** 2026-12-19 已分出桌面 `插件包管理平台` 獨立 Git Repo，初始提交 `b45a87f`。平台設計以該 Repo 的 `PLAN-HOT-UPDATE.md` 為準，PlayerMeet 接入見其中的 `integrations/playermeet/README.md`。下文保留分出前的規劃背景。
+
 **狀態：候選方案，尚未排入版本。** 等目前功能實測完成後再決定是否開發。本文中的指令與模組皆為提案。
 
 ## 獨立 Repo 與旗下插件接入
