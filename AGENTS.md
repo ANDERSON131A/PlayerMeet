@@ -1,5 +1,7 @@
 # Agent 開發交接
 
+- 接手先讀 [CURRENT.md](CURRENT.md) 確認服主實測版本、最新交付與下一步，再讀以下歷史文件。新回報、交付、實測結論或切換專案前同步更新 CURRENT.md。
+
 - 目前從 paper 分支接手，先讀 HANDOFF.md、TODO.md、docs/STAGING.md，再閱讀 README、PLAN 及需求、契約、生命週期、SITL、驗收文件。不得把「建議」當成已確認需求。
 - 沿用既有 ADR 和建置流程。Java 21 執行離線建置，正式插件用 Java 25 + Maven。變更語言、建置、持久化或並行模型時另記 ADR。
 - 核心的依賴方向永遠朝內。核心不能引用 Paper、Bukkit、Discord、JDA、Webhook HTTP payload、Adventure，也不得直接呼叫網路、系統時鐘、睡眠或真實排程器。

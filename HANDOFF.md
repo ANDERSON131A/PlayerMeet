@@ -1,5 +1,7 @@
 # PlayerMeet｜本地 agent 接手指南
 
+> **先讀 [CURRENT.md](CURRENT.md)**：這裡保留歷史交接背景。最新版本、服主正在測的 JAR、缺陷處理與待驗項目以進度摘要為準。
+
 2026-12-19 · ANCRAFT · paper · 0.6.4-SNAPSHOT · **未發行，正式服維持現狀**
 
 ## 可直接交給本地 agent 的任務
