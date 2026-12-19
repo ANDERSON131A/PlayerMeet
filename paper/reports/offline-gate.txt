@@ -1,4 +1,4 @@
-Offline regression cc7c298cc8d742fcb8d7dafa75f1bb49de9376dc
+Offline regression 7128ff2094e4c085637227a108317e7d8d7e24f8
 openjdk version "26.0.1" 2026-04-21
 OpenJDK Runtime Environment Corretto-26.0.1.8.1 (build 26.0.1+8-FR)
 OpenJDK 64-Bit Server VM Corretto-26.0.1.8.1 (build 26.0.1+8-FR, mixed mode, sharing)
@@ -11,7 +11,7 @@ RESULT: 3 asynchronous mutation groups passed
 RESULT: 16 adapter tests passed
 RESULT: 1 concurrent HTTP group passed
 RESULT: 2 subprocess/filesystem groups passed
-RESULT: 34 Paper fixture integration groups passed
+RESULT: 35 Paper fixture integration groups passed
 RESULT: 4 Gateway wire tests passed
 RESULT: 5 history and mention groups passed
 RESULT: 7 CLI command groups passed
@@ -25,43 +25,43 @@ OBSERVE bad say syntax -> 用法 /playermeet say <Discord ID> <訊息>　按 Tab
 OBSERVE bad help argument -> 用法 /playermeet help
 PASS sample: 3/2/0 alerts, one history, Chinese text and attachment
 Upgrade + rollback d4a6fe51fca709c1e5a83640b82583deaf6866a3
-seed SHA256 0383a29a2ecee3558e8a2bd1f2baf48b7d2c2af9a80829540bebc625afc98afa
+seed SHA256 67790bccddd7f4d5e1b112248d5b0549974cfe716096ede91670a8cbe4aa840a
 PASS U1 previous JVM persisted account, history cursor and pending chat
-verify SHA256 d79481a8e766c0abf916b2a9a23c3158d12050e914c8d5b5a69b116eb7db8907
+verify SHA256 e89c0bf7230e59b84a9583f4900fccfe6233d909ff4d6277480cb24564668059
 PASS U2 pending sent once, webhook reused, stale link schema repaired, foreign command preserved
 PASS U3 preserved link, nickname precedence, upgraded old layout, retained attachment
 PASS U4 scope change safely refused, settings restored, second restart without duplicates or overwrites
 RESULT: 4 upgrade groups passed
-rollback SHA256 0383a29a2ecee3558e8a2bd1f2baf48b7d2c2af9a80829540bebc625afc98afa
+rollback SHA256 67790bccddd7f4d5e1b112248d5b0549974cfe716096ede91670a8cbe4aa840a
 PASS U5 original JAR + matched backup, linked identity, pending replay once in fresh mock, second restart
 Upgrade + rollback dbccabccab6bc1c369f8fda48c8f65ec6beee372
-seed SHA256 06682aff9225e7b9a1d6f059199231c0c16f6e05d7af4c0e55dcf3a872e73f17
+seed SHA256 c0a31f15ef266f1cca6076ca29a4b5cffaeda9aa19613c3623bd302b91e8ecb6
 PASS U1 previous JVM persisted account, history cursor and pending chat
-verify SHA256 d79481a8e766c0abf916b2a9a23c3158d12050e914c8d5b5a69b116eb7db8907
+verify SHA256 e89c0bf7230e59b84a9583f4900fccfe6233d909ff4d6277480cb24564668059
 PASS U2 pending sent once, webhook reused, stale link schema repaired, foreign command preserved
 PASS U3 preserved link, nickname precedence, upgraded old layout, retained attachment
 PASS U4 scope change safely refused, settings restored, second restart without duplicates or overwrites
 RESULT: 4 upgrade groups passed
-rollback SHA256 06682aff9225e7b9a1d6f059199231c0c16f6e05d7af4c0e55dcf3a872e73f17
+rollback SHA256 c0a31f15ef266f1cca6076ca29a4b5cffaeda9aa19613c3623bd302b91e8ecb6
 PASS U5 original JAR + matched backup, linked identity, pending replay once in fresh mock, second restart
 Upgrade + rollback b15449e0f2f53af2824ba81c9fda00323560a5b9
-seed SHA256 5065610a71ddb92639f5b8c3901417925a51dd1e02c7b7d47811bff8999426f7
+seed SHA256 cb96774619fb813a6082e1d8ba685c2ab1b155c2559d88ed9eacd647a643121e
 PASS U1 previous JVM persisted account, history cursor and pending chat
-verify SHA256 d79481a8e766c0abf916b2a9a23c3158d12050e914c8d5b5a69b116eb7db8907
+verify SHA256 e89c0bf7230e59b84a9583f4900fccfe6233d909ff4d6277480cb24564668059
 PASS U2 pending sent once, webhook reused, stale link schema repaired, foreign command preserved
 PASS U3 preserved link, nickname precedence, upgraded old layout, retained attachment
 PASS U4 scope change safely refused, settings restored, second restart without duplicates or overwrites
 RESULT: 4 upgrade groups passed
-rollback SHA256 5065610a71ddb92639f5b8c3901417925a51dd1e02c7b7d47811bff8999426f7
+rollback SHA256 cb96774619fb813a6082e1d8ba685c2ab1b155c2559d88ed9eacd647a643121e
 PASS U5 original JAR + matched backup, linked identity, pending replay once in fresh mock, second restart
 Upgrade + rollback 7577f715c4718762f618ba3e8134fd35e7c2a59a
-seed SHA256 f43c6c2d297fc22a360df2fbe852112dd347dd23e1a3aff5f868a24dd5ffec55
+seed SHA256 3e5518f2817a56b292ae1e14ef6be95280f0b85992f73e66de2338f8a210e17d
 PASS U1 previous JVM persisted account, history cursor and pending chat
-verify SHA256 d79481a8e766c0abf916b2a9a23c3158d12050e914c8d5b5a69b116eb7db8907
+verify SHA256 e89c0bf7230e59b84a9583f4900fccfe6233d909ff4d6277480cb24564668059
 PASS U2 pending sent once, webhook reused, stale link schema repaired, foreign command preserved
 PASS U3 preserved link, nickname precedence, upgraded old layout, retained attachment
 PASS U4 scope change safely refused, settings restored, second restart without duplicates or overwrites
 RESULT: 4 upgrade groups passed
-rollback SHA256 f43c6c2d297fc22a360df2fbe852112dd347dd23e1a3aff5f868a24dd5ffec55
+rollback SHA256 3e5518f2817a56b292ae1e14ef6be95280f0b85992f73e66de2338f8a210e17d
 PASS U5 original JAR + matched backup, linked identity, pending replay once in fresh mock, second restart
 PASS offline gate

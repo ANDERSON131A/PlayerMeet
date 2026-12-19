@@ -157,4 +157,5 @@ PASS P31 external panel deletion stops refresh across restart
 PASS P32 attachment-only message, multiple files, ignored foreign URL and literal mentions
 PASS P33 presence embed aggregation, visibility, human boundary and roster migration across restart
 PASS P34 ANCRAFT list retention, duplicate display names, legacy and custom templates
-RESULT: 34 Paper fixture integration groups passed
+PASS P35 optional list embed, reload both ways, empty roster and unrelated replies
+RESULT: 35 Paper fixture integration groups passed
