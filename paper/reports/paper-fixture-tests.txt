@@ -45,11 +45,11 @@ DISCORD alerts count=0
 DISCORD rank count=1
   100000000000000028 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=7
-  丨 Discord 綁定 丨↣ [ /link [fixture-redacted] ]  點擊複製 · 30 秒內有效
-  CLICK [ /link [fixture-redacted] ] => copy_to_clipboard "/link [fixture-redacted]"
+  丨 Discord 綁定 丨↣ /link [fixture-redacted] 丨 點擊複製 丨 30 秒內有效
+  CLICK /link [fixture-redacted] => copy_to_clipboard "/link [fixture-redacted]"
 PAPER Bob inbox=3
-  丨 Discord 綁定 丨↣ [ /link [fixture-redacted] ]  點擊複製 · 30 秒內有效
-  CLICK [ /link [fixture-redacted] ] => copy_to_clipboard "/link [fixture-redacted]"
+  丨 Discord 綁定 丨↣ /link [fixture-redacted] 丨 點擊複製 丨 30 秒內有效
+  CLICK /link [fixture-redacted] => copy_to_clipboard "/link [fixture-redacted]"
 PAPER Hidden inbox=0
 PASS P12 gateway offline / reconnect drains queue
 PASS P13 actual HTTP 429 retry through plugin
@@ -74,10 +74,10 @@ DISCORD alerts count=0
 DISCORD rank count=1
   100000000000000028 PlayerMeet: ``` | 1. Bob: 3500.0 | 2. Alice: 1200.0 | 3. Hidden: 10.0 | [Partial data] | ```
 PAPER Alice inbox=8
-  PlayerMeet  ›  已解除綁定
+  丨 PlayerMeet 丨↣ 已解除綁定
 PAPER Bob inbox=3
-  丨 Discord 綁定 丨↣ [ /link [fixture-redacted] ]  點擊複製 · 30 秒內有效
-  CLICK [ /link [fixture-redacted] ] => copy_to_clipboard "/link [fixture-redacted]"
+  丨 Discord 綁定 丨↣ /link [fixture-redacted] 丨 點擊複製 丨 30 秒內有效
+  CLICK /link [fixture-redacted] => copy_to_clipboard "/link [fixture-redacted]"
 PAPER Hidden inbox=0
 PASS P26 missing Vault, invalid balance, stale panel, tie ordering and same-ID recovery
 PASS P27 valid empty economy is partial, not stale
@@ -88,8 +88,8 @@ DISCORD events count=0
 DISCORD alerts count=0
 DISCORD rank count=0
 PAPER Alice inbox=1
-  丨 Discord 綁定 丨↣ [ /link [fixture-redacted] ]  點擊複製 · 30 秒內有效
-  CLICK [ /link [fixture-redacted] ] => copy_to_clipboard "/link [fixture-redacted]"
+  丨 Discord 綁定 丨↣ /link [fixture-redacted] 丨 點擊複製 丨 30 秒內有效
+  CLICK /link [fixture-redacted] => copy_to_clipboard "/link [fixture-redacted]"
 PAPER Bob inbox=0
 PAPER Hidden inbox=0
 PASS P16 actual HTTP webhook auth/linked nickname+avatar/create/edit
@@ -155,4 +155,5 @@ PASS P29 uncertain create survives restart, only explicit admin abandon unblocks
 PASS P30 HTTP 503 on TTL delete, retry removes only the alert
 PASS P31 external panel deletion stops refresh across restart
 PASS P32 attachment-only message, multiple files, ignored foreign URL and literal mentions
-RESULT: 32 Paper fixture integration groups passed
+PASS P33 presence embed aggregation, visibility, human boundary and roster migration across restart
+RESULT: 33 Paper fixture integration groups passed

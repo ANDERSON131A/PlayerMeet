@@ -4,6 +4,8 @@
 
 ## G0　重現已知基線
 
+`20eaee8`：151 項或情境組，P33 驗證預設 `events.adaptive` 上下線內嵌卡片、公開名單與重啟後移動。另以 Java 25 官方 API 執行 `AdventureSmoke`、`EventTextSmoke` 通過。實測聊天頻道需授予 Bot「嵌入連結」；自訂 policies 不會自動拆出 presence 規則。`presence-<頻道 ID>.id` 記錄上次卡片，備份時一併保留。若舊名單已清除但新卡發送失敗，可能暫無名單；遠端建立結果不明時需核對實際訊息。
+
 **先離線，再實機。** 在完整 Git 歷史的乾淨副本，用 JDK 21 執行 `bash paper/debug/offline-gate.sh`。退出碼必須為 0，且當次 `paper/reports/offline-gate.txt` 必須以 `PASS offline gate` 結束。若失敗、缺少舊提交、或最新程式尚未跑過，先排除問題，暫停後續實機測試。CI 的 `official-api` 也依賴這個檢查。
 
 此腳本會依次執行以下離線套件、ExtraAudit、sample 時間點與附件斷言，以及 `d4a6fe5`、`dbccabc`、`b15449e`、`7577f71` 四個歷史版本的合成升級及回滾。只從 Git 匯出舊版原始碼與資源，以 JDK 21 重建測試 JAR。需要 Bash、Git、tar、awk、diff、coreutils。以下分步命令供定位失敗使用。
