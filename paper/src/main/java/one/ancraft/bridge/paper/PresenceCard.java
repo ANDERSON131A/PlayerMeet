@@ -16,12 +16,26 @@ final class PresenceCard {
     private final Consumer<String> log;
     volatile boolean codeblock;
 
-    PresenceCard(Path root,DiscordRest rest,Supplier<List<String>> players,Consumer<String> log){
+    volatile HookPlan plan;
+    PresenceCard(Path root,DiscordRest rest,Supplier<List<String>> players,Consumer<String> log,HookPlan plan){
+        this.plan=plan;
         this.root=root;this.rest=rest;this.players=players;this.log=log;
     }
     boolean render(Content c,Map<String,Object> body){
         if(c.format()!=Format.RICH||c.entries().isEmpty())return false;
         String last=c.entries().getLast();
+        if(last.startsWith("window:")){
+            var window=plan.windows().get(last.split(":",3)[1]);
+            String text=str(body,"content").replace("`","｀");
+            if(window!=null&&window.style().equals("codeblock")){
+                body.put("content","```\n"+text+"\n```");
+                body.put("embeds",List.of());
+            }else{
+                body.put("content","");
+                body.put("embeds",List.of(map("description",text,"color",0x6283a0)));
+            }
+            return false; // Only activity owns the movable public roster.
+        }
         if(!last.startsWith("join:")&&!last.startsWith("quit:")&&!last.startsWith("ore:"))return false;
         var names=players.get();
         StringBuilder footer=new StringBuilder(PREFIX).append(names.size()).append(" 人");
@@ -33,7 +47,7 @@ final class PresenceCard {
         // Only trusted account IDs from the event metadata become mentions.
         String[] lines=str(body,"content").replace("`","｀").split("\n",-1);
         var description=new StringJoiner("\n");
-        boolean block=codeblock;
+        boolean block=codeblock||plan.windows().get("activity").style().equals("codeblock");
         boolean fenced=block&&c.entries().stream().noneMatch(e->id(e.substring(e.lastIndexOf(':')+1)));
         for(int n=0;n<lines.length;n++){
             String entry=lines.length==c.entries().size()?c.entries().get(n):"";

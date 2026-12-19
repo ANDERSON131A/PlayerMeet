@@ -399,6 +399,63 @@ public final class DebugCli {
             require(str(obj(arr(w.messages("chat").getLast().get("embeds")).getFirst()),"description").startsWith("```"),"code block");
             pass("P37 diamond window edits above chat, presence moves it, hook toggle and code block");
         }
+        try(var w=new DebugWorld()){
+            w.enable();
+            var file=w.data().resolve("hooks.yml");
+            String defaults=Files.readString(file);
+            var emerald=new org.bukkit.entity.Item(new org.bukkit.inventory.ItemStack(Material.EMERALD,2));
+            var drop=new BlockDropItemEvent(w.paper.bob,new org.bukkit.block.BlockState(Material.EMERALD_ORE),
+                List.of(emerald,emerald),false);
+            w.paper.plugins.fire(drop);w.flush();
+            equal(w.messages("chat").size(),0,"extra hooks opt-in");
+            String enabled=defaults.replace("enabled: false","enabled: true").replace("max-entries: 10","max-entries: 2");
+            Files.writeString(file,enabled);w.command("alice","reload");
+            w.paper.plugins.fire(drop);w.flush();
+            var first=w.messages("chat").getFirst();
+            equal(str(obj(arr(first.get("embeds")).getFirst()),"description"),"丨採集丨↣丨Bob丨↣ 綠寶石 × 4","sum drops");
+            var victim=new org.bukkit.entity.LivingEntity(){
+                public org.bukkit.entity.Player getKiller(){return w.paper.alice;}
+                public org.bukkit.entity.EntityType getType(){return org.bukkit.entity.EntityType.WITHER;}
+            };
+            w.paper.plugins.fire(new org.bukkit.event.entity.EntityDeathEvent(victim,false));w.flush();
+            equal(w.messages("chat").size(),1,"same activity window");
+            require(str(obj(arr(w.messages("chat").getFirst().get("embeds")).getFirst()),"description").endsWith("丨討伐丨↣丨Alice丨↣ 凋零怪"),"kill label");
+            var book=new org.bukkit.entity.Item(new org.bukkit.inventory.ItemStack(Material.ENCHANTED_BOOK,1));
+            w.paper.plugins.fire(new org.bukkit.event.player.PlayerFishEvent(w.paper.bob,org.bukkit.event.player.PlayerFishEvent.State.CAUGHT_FISH,book,false));
+            w.flush();
+            equal(lastContent(w,"chat"),"```\n丨釣魚丨↣丨Bob丨↣ 附魔書 × 1\n```","second window");
+            String loot=str(w.messages("chat").getLast(),"id");
+            require(!w.entry().publishEvent("custom.reward",w.paper.hidden.id,"hidden",1),"hidden API");
+            require(!w.entry().publishEvent("custom.unknown",w.paper.bob.id,"unknown",1),"unregistered API");
+            require(w.entry().publishEvent("custom.reward",w.paper.bob.id,"{player} @everyone",2),"custom reward");
+            w.flush();
+            require(lastContent(w,"chat").contains("{player} ＠everyone × 2"),"literal, no ping");
+            require(w.entry().publishEvent("custom.reward",w.paper.bob.id,"寶箱",1),"second reward");
+            w.flush();
+            equal(str(w.messages("chat").getLast(),"id"),loot,"edit loot window");
+            require(!lastContent(w,"chat").contains("附魔書")&&lastContent(w,"chat").contains("寶箱"),"rolling cap");
+            w.event("join","Bob 上線");
+            equal(w.messages("chat").size(),3,"only activity comes forward");
+            equal(str(w.messages("chat").get(1),"id"),loot,"independent window");
+            pass("P38 configurable drops, boss, fishing, API, separate windows and rolling limit");
+        }
+        try(var w=new DebugWorld()){
+            w.enable();
+            Path file=w.data().resolve("hooks.yml");
+            String defaults=Files.readString(file);
+            for(String bad:List.of(defaults.replace("window: activity","window: missing"),
+                defaults.replace("{amount}","{invalid}"),defaults.replace("DIAMOND_ORE","FAKE_ORE"))){
+                Files.writeString(file,bad);w.command("alice","reload");
+                require(w.paper.alice.last().contains("保留原設定"),"reject invalid hooks");
+            }
+            w.event("join","Bob 上線");w.incoming("hello",false);w.event("quit","Bob 離線");
+            equal(w.messages("chat").size(),3,"previous bring-forward policy retained");
+            Files.writeString(file,defaults.replace("[\"player-join\", \"player-quit\"]","[]"));
+            w.command("alice","reload");w.incoming("again",false);w.event("join","Bob 上線");
+            equal(w.messages("chat").size(),4,"bring-forward disabled");
+            equal(lastContent(w,"chat"),"again","chat still latest");
+            pass("P39 reject bad hooks atomically and hot-reload window movement");
+        }
         System.out.println("RESULT: "+passed+" Paper fixture integration groups passed");
 
     }

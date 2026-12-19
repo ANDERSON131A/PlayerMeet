@@ -41,7 +41,7 @@ final class BridgeService implements AutoCloseable {
     }
     BridgeService(Settings config,Path root,Consumer<Content> mc,Consumer<String> log,DiscordRest rest,GatewayLink.Factory gatewayFactory,one.ancraft.bridge.core.Ports.Clock clock)throws IOException{
         this.config=config;this.log=log;this.rest=rest;this.clock=clock;providers=new SnapshotRegistry(clock,180000);configureProviders(config.configuration());transport=new DiscordTransport(rest,config,mc,clock);transport.warnings(log);links=new LinkRegistry(root.resolve("account-links.properties"));mutations=new AsyncMutations(transport);
-        transport.presence=new PresenceCard(root,rest,()->onlineNames.stream().map(Listed::name).toList(),log);
+        transport.presence=new PresenceCard(root,rest,()->onlineNames.stream().map(Listed::name).toList(),log,config.hooks());
         checkpoint=new FileCheckpoint(root.resolve("runtime-state.bin"),FileCheckpoint.scope(config));
         try{
             State recovered=checkpoint.load().withoutLinks();
@@ -98,6 +98,7 @@ final class BridgeService implements AutoCloseable {
         listLinked=Boolean.parseBoolean(messages.getProperty("list.linked","true"));
         windowLinked=Boolean.parseBoolean(messages.getProperty("window.linked","true"));
         transport.presence.codeblock=Boolean.parseBoolean(messages.getProperty("window.codeblock","false"));
+        transport.presence.plan=config.hooks();
         String legacy=messages.getProperty("list.format","線上 {count} 人　{players}");
         boolean classic=legacy.equals("線上 {count} 人　{players}");
         listFormat=classic?"**正在公開顯示的線上玩家有 〖`✔`〗⫸{count} 》**\n{players}":legacy;
@@ -314,6 +315,14 @@ final class BridgeService implements AutoCloseable {
         });
     }
     void event(String kind,String text){event(kind,text,null);}
+    boolean hook(HookPlan.Hook hook,String text){
+        return submit(()->{
+            if(!config.hooks().hooks().contains(hook))return;
+            String prefix=hook.window().equals("activity")?"ore:":"window:"+hook.window()+":";
+            var event=Event.text(prefix+UUID.randomUUID(),Settings.MC,hook.kind(),"",text.replaceAll("\\R"," "));
+            if(engine.accept(event)==Engine.Intake.REJECTED)dropped.incrementAndGet();
+        });
+    }
     void event(String kind,String text,UUID player){
         String prefix=switch(kind){case "actor.joined"->"join:";case "actor.left"->"quit:";case "actor.diamond"->"ore:";default->"";};
         submit(()->{

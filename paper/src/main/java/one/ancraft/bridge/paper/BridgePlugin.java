@@ -31,18 +31,26 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
     BridgePlugin(RuntimeFactory runtimeFactory,java.util.function.Function<Settings,DiscordRest> restFactory){this.runtimeFactory=Objects.requireNonNull(runtimeFactory);this.restFactory=restFactory;}
     private boolean discovering;
     private ChatStyle style=new ChatStyle(new Properties());
+    private HookPlan hooks;
     private record Fileset(Settings config,Properties messages,boolean legacy,ChatStyle style){}
     private Fileset readFiles()throws java.io.IOException{
         var folder=getDataFolder().toPath();
         boolean old=java.nio.file.Files.notExists(folder.resolve("config.yml"))&&java.nio.file.Files.exists(folder.resolve("bridge.properties"));
         String name=old?"bridge.properties":"config.yml";
         Settings config=Settings.load(folder.resolve(name),Objects.requireNonNull(getResource(name)));
+        for(var hook:config.hooks().hooks()){
+            for(String block:hook.blocks())org.bukkit.Material.valueOf(block);
+            for(String target:hook.targets()){
+                if(hook.event().equals("entity-kill"))org.bukkit.entity.EntityType.valueOf(target);
+                else org.bukkit.Material.valueOf(target);
+            }
+        }
         var file=folder.resolve("messages.yml");
         if(java.nio.file.Files.notExists(file))try(var defaults=Objects.requireNonNull(getResource("messages.yml"))){java.nio.file.Files.copy(defaults,file);}
         Properties loaded=YamlConfig.properties(YamlConfig.read(file));
         return new Fileset(config,loaded,old,new ChatStyle(loaded));
     }
-    private void applyMessages(Fileset files){messages=files.messages();style=files.style();invite=files.config().invite();}
+    private void applyMessages(Fileset files){messages=files.messages();style=files.style();invite=files.config().invite();hooks=files.config().hooks();}
     @Override public void onEnable(){active=true;loadSettings(getLogger()::info);}
     private void loadSettings(Consumer<String> reply){
         if(discovering){reply.accept("正在確認 Discord 頻道，請稍後使用 /playermeet status");return;}
@@ -76,7 +84,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
                 });
             });
         }catch(Exception e){
-            String error="設定載入失敗，請檢查 config.yml、messages.yml 或 policies 檔";
+            String error="設定載入失敗，請檢查 config.yml、messages.yml、hooks.yml 或 policies 檔";
             if(service==null)setup=error;
             reply.accept(error+(service==null?"，修正後可重新 reload":"，保留原設定"));
         }
@@ -149,16 +157,45 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         return List.copyOf(names.values());
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void diamond(org.bukkit.event.block.BlockDropItemEvent e){
+    public void drops(org.bukkit.event.block.BlockDropItemEvent e){
+        if(service==null||e.getItems().isEmpty())return;
+        String block=e.getBlockState().getType().name();
+        if(hooks.hooks().stream().noneMatch(h->h.event().equals("block-drop")&&(h.blocks().isEmpty()||h.blocks().contains(block))))return;
+        var totals=new LinkedHashMap<String,Integer>();
+        for(var item:e.getItems()){
+            var stack=item.getItemStack();
+            totals.merge(stack.getType().name(),stack.getAmount(),Integer::sum);
+        }
+        totals.forEach((target,amount)->trigger(e.getPlayer(),"block-drop",target,block,amount));
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void kill(org.bukkit.event.entity.EntityDeathEvent e){
+        var victim=e.getEntity();
+        if(victim instanceof Player p&&!publiclyListed(p))return;
+        var killer=victim.getKiller();
+        if(killer!=null)trigger(killer,"entity-kill",victim.getType().name(),"",1);
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void fish(PlayerFishEvent e){
+        if(e.getState()!=PlayerFishEvent.State.CAUGHT_FISH||!(e.getCaught() instanceof org.bukkit.entity.Item item))return;
+        var stack=item.getItemStack();
+        trigger(e.getPlayer(),"fishing",stack.getType().name(),"",stack.getAmount());
+    }
+    @Override public boolean publishEvent(String event,UUID player,String value,int amount){
+        if(!Bukkit.isPrimaryThread()||event==null||!event.startsWith("custom.")||player==null
+            ||value==null||value.isBlank()||value.length()>256||value.matches("(?s).*\\R.*"))return false;
+        return trigger(Bukkit.getPlayer(player),event,value,"",amount);
+    }
+    private boolean trigger(Player player,String event,String target,String block,int amount){
         BridgeService s=service;
-        if(s==null||!Boolean.parseBoolean(messages.getProperty("window.diamond","true")))return;
-        var type=e.getBlockState().getType();
-        if(type!=org.bukkit.Material.DIAMOND_ORE&&type!=org.bukkit.Material.DEEPSLATE_DIAMOND_ORE)return;
-        Player p=e.getPlayer();
-        if(!publiclyListed(p))return;
-        int count=e.getItems().stream().map(item->item.getItemStack())
-            .filter(stack->stack.getType()==org.bukkit.Material.DIAMOND).mapToInt(stack->stack.getAmount()).sum();
-        if(count>0)s.event("actor.diamond","丨鑽石丨↣丨"+displayName(p)+"丨↣ "+count+" 顆");
+        if(s==null||player==null||amount<=0||!publiclyListed(player))return false;
+        boolean queued=false;
+        for(var hook:hooks.hooks()){
+            if(!hook.matches(event,target,block))continue;
+            if(hook.id().equals("diamond")&&!Boolean.parseBoolean(messages.getProperty("window.diamond","true")))continue;
+            queued|=s.hook(hook,hooks.render(hook,displayName(player),target,amount));
+        }
+        return queued;
     }
     @EventHandler(priority=EventPriority.MONITOR)
     public void quit(PlayerQuitEvent e){presence(e.getPlayer(),e.quitMessage(),false);}

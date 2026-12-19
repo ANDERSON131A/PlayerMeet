@@ -1,0 +1,53 @@
+# 活動視窗與上下線共用。其他視窗可獨立指定 embed 或 codeblock。
+windows:
+  activity:
+    style: embed
+    refresh: edit
+    bring-forward: ["player-join", "player-quit"]
+  loot:
+    style: codeblock
+    max-entries: 10
+    refresh: edit
+    bring-forward: []
+
+labels:
+  DIAMOND: 鑽石
+  EMERALD: 綠寶石
+  ANCIENT_DEBRIS: 遠古遺骸
+  ENDER_DRAGON: 終界龍
+  WITHER: 凋零怪
+  WARDEN: 伏守者
+  ENCHANTED_BOOK: 附魔書
+
+hooks:
+  diamond:
+    enabled: true
+    event: block-drop
+    blocks: ["DIAMOND_ORE", "DEEPSLATE_DIAMOND_ORE"]
+    materials: ["DIAMOND"]
+    format: "丨鑽石丨↣丨{player}丨↣ {amount} 顆"
+    window: activity
+  mining:
+    enabled: false
+    event: block-drop
+    blocks: ["EMERALD_ORE", "DEEPSLATE_EMERALD_ORE", "ANCIENT_DEBRIS"]
+    materials: ["EMERALD", "ANCIENT_DEBRIS"]
+    format: "丨採集丨↣丨{player}丨↣ {item} × {amount}"
+    window: activity
+  boss:
+    enabled: false
+    event: entity-kill
+    entities: ["ENDER_DRAGON", "WITHER", "WARDEN"]
+    format: "丨討伐丨↣丨{player}丨↣ {entity}"
+    window: activity
+  fishing:
+    enabled: false
+    event: fishing
+    materials: ["ENCHANTED_BOOK"]
+    format: "丨釣魚丨↣丨{player}丨↣ {item} × {amount}"
+    window: loot
+  reward:
+    enabled: false
+    event: custom.reward
+    format: "丨獎勵丨↣丨{player}丨↣ {value} × {amount}"
+    window: loot

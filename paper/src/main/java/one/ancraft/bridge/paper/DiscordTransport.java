@@ -10,8 +10,7 @@ import static one.ancraft.bridge.paper.Wire.*;
 final class DiscordTransport implements Transport {
     PresenceCard presence;
     @Override public boolean bringForward(Rule rule,Event event){
-        return rule.format()==Format.RICH&&rule.id().equals("presence")
-            &&(event.kind().equals("actor.joined")||event.kind().equals("actor.left"));
+        return presence!=null&&presence.plan.forward(rule,event);
     }
     private final DiscordRest rest;
     private final Settings config;
@@ -130,7 +129,10 @@ final class DiscordTransport implements Transport {
         if(override){String label=c.label().replaceAll("[\\p{Cntrl}]","").strip();if(label.isEmpty())label="Minecraft";m.put("username",label.substring(0,Math.min(80,label.length())));if(c.avatar().startsWith("https://"))m.put("avatar_url",c.avatar());}
         return m;
     }
-    @Override public int renderedSize(Content c){return str(payload(c,false,true),"content").length();}
+    @Override public int renderedSize(Content c){
+        int size=str(payload(c,false,true),"content").length();
+        return c.format()==Format.RICH?size+8:size;
+    }
     @Override public Result create(String ep,Content content,String operation){
         Result existing=operations.get(operation);if(existing!=null)return existing;
         if(ep.equals(Settings.MC)){minecraft.accept(content);Result ok=Result.ok(new Ref(ep,"local-"+(++localId)));putBounded(operations,operation,ok);return ok;}
