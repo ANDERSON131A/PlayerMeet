@@ -90,8 +90,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
                 VaultSnapshot vault=new VaultSnapshot(config.scan(),runtime::economy,runtime.clock());
                 Bukkit.getScheduler().runTaskTimer(this,vault::tick,20L,1L);
             }
-            Bukkit.getScheduler().runTaskTimer(this,()->runtime.players(Bukkit.getOnlinePlayers().stream()
-                .filter(BridgePlugin::publiclyListed).map(Player::getName).sorted().toList()),1L,20L);
+            Bukkit.getScheduler().runTaskTimer(this,()->runtime.players(roster(null,false)),1L,20L);
             runtime.start();getLogger().info("PlayerMeet core initialized; Discord connects asynchronously.");
         }catch(Exception e){setup="啟動失敗，請檢查資料檔、頻道範圍和寫入權限";BridgeService failed=service;service=null;if(failed!=null)failed.close();Bukkit.getScheduler().cancelTasks(this);getLogger().severe("Bridge configuration/startup error: "+e.getClass().getSimpleName()+". Verify configuration and runtime-state.bin checksum/scope/permissions; do not delete existing state. Token not logged.");}
     }
@@ -121,12 +120,18 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
     private void presence(Player player,Component announcement,boolean joined){
         BridgeService s=service;
         if(s==null||text(announcement).isBlank()||!publiclyListed(player))return;
-        // Paper can still include the departing player during PlayerQuitEvent.
-        var names=new TreeSet<String>();
-        for(Player online:Bukkit.getOnlinePlayers())if(publiclyListed(online))names.add(online.getName());
-        if(joined)names.add(player.getName());else names.remove(player.getName());
-        s.players(List.copyOf(names));
+        s.players(roster(player,joined));
         s.event(joined?"actor.joined":"actor.left",text(announcement));
+    }
+    private static List<String> roster(Player changed,boolean joined){
+        // Key by account, not nickname: two players can share a display name.
+        var names=new TreeMap<String,String>();
+        for(Player p:Bukkit.getOnlinePlayers())if(publiclyListed(p))names.put(p.getName(),displayName(p));
+        if(changed!=null){
+            if(joined)names.put(changed.getName(),displayName(changed));
+            else names.remove(changed.getName());
+        }
+        return List.copyOf(names.values());
     }
     @EventHandler(priority=EventPriority.MONITOR)
     public void quit(PlayerQuitEvent e){presence(e.getPlayer(),e.quitMessage(),false);}

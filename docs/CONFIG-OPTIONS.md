@@ -50,7 +50,8 @@
 | command.invite | 加入我們的 Discord：{invite} | 根選單邀請行（連結格式正確才顯示） | P24 | 待實服 |
 | command.permission-denied | 你沒有權限執行這個指令 | 權限拒絕文案 | P02、CommandSmoke | 待實服 |
 | list.trigger | list | 清單觸發詞；清空可停用。排除無聊天權限、預設不可見及 `vanished=true` 的玩家 | P24 | 待實服核對隱身插件 |
-| list.format | 線上 {count} 人　{players} | 清單版面 | P24 | 待實服 |
+| list.format / list.empty | ANCRAFT 公開人數與無人提示 | `{count}`、`{players}`；舊版預設自動套用新版，保留自訂模板 | P24 | 待實服 |
+| list.player / list.separator | 丨✅丨《{displayname}》丨、`+丨 \r\n` | 遊戲顯示名稱與行間分隔，保留請求和回覆 | P24 | 待實服 |
 | replies.r1–r32.trigger/text | 空 | 精確比對自動回覆；只回一次、補歷史不觸發 | P24、P12 | 待實服 |
 
 ## policies.yml / policies.json（選配，取代預設路由；熱重載）

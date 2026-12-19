@@ -86,11 +86,17 @@ final class BridgeService implements AutoCloseable {
     }
     private final AtomicInteger pendingReplies=new AtomicInteger();
     private volatile List<String> onlineNames=List.of();
-    private String listTrigger="", listFormat="";
+    private String listTrigger="", listFormat="",listEmpty="",listPlayer="",listSeparator="";
     private final Map<String,String> replies=new LinkedHashMap<>();
     private final Set<String> responded=new LinkedHashSet<>();
     void configureChat(Properties messages){
-        replies.clear();listTrigger=messages.getProperty("list.trigger","list");listFormat=messages.getProperty("list.format","線上 {count} 人　{players}");
+        replies.clear();listTrigger=messages.getProperty("list.trigger","list");
+        String legacy=messages.getProperty("list.format","線上 {count} 人　{players}");
+        boolean classic=legacy.equals("線上 {count} 人　{players}");
+        listFormat=classic?"**正在公開顯示的線上玩家有 〖`✔`〗⫸{count} 》**\n{players}":legacy;
+        listEmpty=messages.getProperty("list.empty",classic?"**`〖⚠〗⫸`沒有可顯示的線上玩家**":listFormat);
+        listPlayer=messages.getProperty("list.player",classic?"丨✅丨《{displayname}》丨":"{displayname}");
+        listSeparator=messages.getProperty("list.separator",classic?"+丨 \r\n":"、");
         for(int n=1;n<=32;n++){
             String key="replies.r"+n+".",trigger=messages.getProperty(key+"trigger",""),text=messages.getProperty(key+"text","");
             if(!trigger.isBlank()&&!text.isBlank())replies.put(trigger,text);
@@ -104,7 +110,10 @@ final class BridgeService implements AutoCloseable {
         boolean link=linkText(input);
         String answer=link?"":replies.get(input);
         if(!link&&!listTrigger.isBlank()&&listTrigger.equalsIgnoreCase(input)){
-            var names=onlineNames;answer=listFormat.replace("{count}",Integer.toString(names.size())).replace("{players}",String.join("、",names));
+            var names=onlineNames;
+            String rows=names.stream().map(name->listPlayer.replace("{displayname}",name.replaceAll("\\R"," ")))
+                .collect(java.util.stream.Collectors.joining(listSeparator));
+            answer=(names.isEmpty()?listEmpty:listFormat).replace("{count}",Integer.toString(names.size())).replace("{players}",rows);
         }
         if(answer==null)return false;
         if(!live||!responded.add(mid))return true;

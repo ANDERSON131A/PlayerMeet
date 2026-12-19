@@ -199,12 +199,12 @@ public final class DebugCli {
             require(!lastContent(w,"chat").contains("Hidden"),"list respects chat permission");
             w.paper.alice.vanished=true;w.paper.bob.visible=false;w.ticks(21);
             w.incoming("list",false);
-            require(lastContent(w,"chat").contains("線上 0 人")&&!lastContent(w,"chat").contains("Alice")
-                &&!lastContent(w,"chat").contains("Bob"),"list leaked a vanished name or count: "+lastContent(w,"chat"));
+            equal(lastContent(w,"chat"),"**`〖⚠〗⫸`沒有可顯示的線上玩家**","empty public roster");
+            w.paper.alice.display="§a[一般玩家]Alice";
             w.paper.alice.vanished=false;w.paper.bob.visible=true;w.ticks(21);
             w.incoming("list",false);
-            require(lastContent(w,"chat").contains("線上 2 人")&&lastContent(w,"chat").contains("Alice、Bob"),
-                "list must restore unvanished players");
+            equal(lastContent(w,"chat"),"**正在公開顯示的線上玩家有 〖`✔`〗⫸2 》**\n丨✅丨《[一般玩家]Alice》丨+丨 \r\n丨✅丨《Bob》丨",
+                "list must restore unvanished display names and original separator");
             w.incoming("!ip",false);w.await(()->lastContent(w,"chat").equals("範例回覆"));
             pass("P24 online list permissions, visibility, vanish/unvanish counts and exact-match replies");
         }
@@ -313,6 +313,21 @@ public final class DebugCli {
             equal(cards.stream().filter(m->m.containsKey("footer")).count(),1L,"one footer after restart");
             equal(str(obj(cards.getLast().get("footer")),"text"),"囗 線上 1 人 丨 Alice","latest footer");
             pass("P33 presence embed aggregation, visibility, human boundary and roster migration across restart");
+        }
+        try(var w=new DebugWorld()){
+            w.paper.bob.display="Alice";
+            w.enable();w.ticks(25);w.incoming("list",false);
+            String expected="**正在公開顯示的線上玩家有 〖`✔`〗⫸2 》**\n丨✅丨《Alice》丨+丨 \r\n丨✅丨《Alice》丨";
+            equal(lastContent(w,"chat"),expected,"packaged template and shared nickname");
+            w.advance(120000);
+            equal(w.messages("chat").stream().map(m->str(m,"content")).toList(),List.of("list",expected),"request and response retained");
+            w.templates("list:\n  format: '線上 {count} 人　{players}'\n");
+            w.command("alice","reload");w.incoming("LIST",false);
+            equal(lastContent(w,"chat"),expected,"legacy default migration");
+            w.templates("list:\n  format: '{count}: {players}'\n");
+            w.command("alice","reload");w.incoming("list",false);
+            equal(lastContent(w,"chat"),"2: Alice、Alice","custom template retained");
+            pass("P34 ANCRAFT list retention, duplicate display names, legacy and custom templates");
         }
         System.out.println("RESULT: "+passed+" Paper fixture integration groups passed");
 
