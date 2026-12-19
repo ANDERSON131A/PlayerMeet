@@ -15,5 +15,5 @@ case "${1:-list}" in
   history) java -ea -cp "$cp_candidate_debug" one.ancraft.bridge.paper.HistoryRecoveryTest;;
   mutation-wire) java -ea -cp "$cp_candidate" one.ancraft.bridge.paper.MutationWireTest;;
   gateway-wire) java -ea -cp "$cp_candidate_debug" one.ancraft.bridge.paper.GatewayWireTest;;
-  *) java -ea -cp "$cp_candidate_full" one.ancraft.bridge.paper.DebugCli "$@";;
+  *) java -Dstdout.encoding=UTF-8 -ea -cp "$cp_candidate_full" one.ancraft.bridge.paper.DebugCli "$@";;
 esac

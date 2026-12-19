@@ -17,7 +17,7 @@ final class MockDiscord implements AutoCloseable {
     private final Map<String,String> nonces=new HashMap<>();
     private final Map<String,Map<String,Object>> commands=new LinkedHashMap<>();
     boolean hookExists,hookDenied,multi,onlyApplication;int hookCreates;
-    private boolean rateLimit,denyNext,historyDenied;
+    private boolean rateLimit,denyNext,historyDenied,failAfterCreate,failDelete;
     MockDiscord()throws IOException{
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
         server.createContext("/api/v10/",this::handle);server.start();
@@ -34,6 +34,8 @@ final class MockDiscord implements AutoCloseable {
     synchronized String reply(String token){return replies.get(token);}
     synchronized void rateLimit(){rateLimit=true;}
     synchronized void denyNext(){denyNext=true;}
+    synchronized void failAfterCreate(){failAfterCreate=true;}
+    synchronized void failDelete(){failDelete=true;}
     synchronized void historyDenied(boolean value){historyDenied=value;}
     static Map<String,Object> user(String id,String name){return map("id",id,"username",name,"global_name",name,"avatar","abc123","bot",false);}
     synchronized Map<String,Object> human(String text,boolean attachment){
@@ -103,7 +105,9 @@ final class MockDiscord implements AutoCloseable {
                     if(denyNext){denyNext=false;response(e,403,map("message","fixture denied"));return;}
                     String nonce=str(body,"nonce");if(!nonce.isBlank()&&nonces.containsKey(nonce)){String existing=nonces.get(nonce);var m=messages.stream().filter(x->str(x,"id").equals(existing)).findFirst();if(m.isPresent()){response(e,200,m.get());return;}}
                     var m=map("id",next(),"channel_id",channel,"guild_id",GUILD,"author",map("id",BOT,"username","PlayerMeet","bot",true),"content",str(body,"content"),"nonce",nonce,"allowed_mentions",body.getOrDefault("allowed_mentions",Map.of()));
-                    messages.add(m);if(!nonce.isBlank())nonces.put(nonce,str(m,"id"));response(e,200,m);return;
+                    messages.add(m);if(!nonce.isBlank())nonces.put(nonce,str(m,"id"));
+                    if(failAfterCreate){failAfterCreate=false;response(e,503,map("message","lost acknowledgement"));return;}
+                    response(e,200,m);return;
                 }
                 if(parts.length==4){
                     Map<String,Object> m=messages.stream().filter(x->str(x,"id").equals(parts[3])).findFirst().orElse(null);
@@ -111,7 +115,10 @@ final class MockDiscord implements AutoCloseable {
                     if(method.equals("GET")){response(e,200,m);return;}
                     if(!str(obj(m.get("author")),"id").equals(BOT)){response(e,403,map("message","foreign owner"));return;}
                     if(method.equals("PATCH")){m.put("content",str(body,"content"));response(e,200,m);return;}
-                    if(method.equals("DELETE")){messages.remove(m);response(e,204,null);return;}
+                    if(method.equals("DELETE")){
+                        if(failDelete){failDelete=false;response(e,503,map("message","temporarily unavailable"));return;}
+                        messages.remove(m);response(e,204,null);return;
+                    }
                 }
             }
             response(e,404,map("message","unknown fixture route"));

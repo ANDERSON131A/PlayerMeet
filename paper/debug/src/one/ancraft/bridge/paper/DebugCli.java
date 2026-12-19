@@ -215,6 +215,80 @@ public final class DebugCli {
             equal(w.discord.hookCreates,0,"no webhook on ambiguous guild");
             pass("P25 multi-guild discovery fails closed");
         }
+        try(var w=new DebugWorld()){
+            w.enable();w.discord.failAfterCreate();w.chat("alice","lost ack",false);
+            var original=w.messages("chat").getFirst();
+            w.chat("bob","behind uncertain",false);w.advance(5000);
+            equal(w.messages("chat"),List.of(original),"lost acknowledgement must block later sends");
+            w.command("alice","queue");require(w.paper.alice.last().contains("uncertain=1"),"missing uncertain operation");
+            w.command("alice","retry");w.advance(5000);
+            equal(w.messages("chat"),List.of(original),"reconciliation without evidence cannot resend");
+            equal(w.discord.trace().stream().filter(op->op.equals("POST channels/"+CHAT+"/messages")).count(),1L,
+                "nonce deduplication must not mask a blind retry");
+            w.replay(original);w.command("alice","retry");w.flush();
+            equal(w.messages("chat").size(),2,"nonce echo must release the next send exactly once");
+            equal(w.messages("chat").getFirst(),original,"lost acknowledgement keeps its original ID");
+            require(lastContent(w,"chat").contains("behind uncertain"),"FIFO after reconciliation");
+            w.command("alice","queue");require(w.paper.alice.last().contains("uncertain=0"),"still blocked after proof");
+            pass("P28 HTTP 503 after create, no blind resend, nonce echo recovers FIFO");
+        }
+        try(var w=new DebugWorld()){
+            w.enable();w.discord.failAfterCreate();w.chat("alice","before restart",false);
+            var original=w.messages("chat").getFirst();
+            w.disable();w.enable();w.advance(60000);w.command("alice","retry");w.flush();
+            w.command("alice","queue");
+            var match=java.util.regex.Pattern.compile("operation=(op-[0-9]+)").matcher(w.paper.alice.last());
+            require(match.find(),"unknown operation lost on restart: "+w.paper.alice.last());
+            String op=match.group(1);
+            w.command("bob","abandon "+op+" confirm");w.command("alice","abandon "+op);
+            w.command("alice","queue");require(w.paper.alice.last().contains("uncertain=1"),"unconfirmed abandon lost pending operation");
+            w.command("alice","abandon "+op+" confirm");w.chat("bob","after abandon",false);
+            equal(w.messages("chat").size(),2,"abandon must not send a duplicate");
+            equal(w.messages("chat").getFirst(),original,"abandon must not delete the original");
+            require(lastContent(w,"chat").contains("after abandon"),"queue blocked after abandon");
+            pass("P29 uncertain create survives restart, only explicit admin abandon unblocks");
+        }
+        try(var w=new DebugWorld()){
+            w.enable();w.event("death","transient delete");
+            var history=w.messages("events");var alerts=w.messages("alerts");
+            equal(alerts.size(),1,"expected one temporary alert");
+            w.discord.failDelete();w.advance(60000);
+            equal(w.messages("alerts"),alerts,"failed delete must not lose the target");
+            w.advance(5000);
+            require(w.messages("alerts").isEmpty(),"failed DELETE not retried");
+            equal(w.messages("events"),history,"DELETE retry changed permanent history");
+            pass("P30 HTTP 503 on TTL delete, retry removes only the alert");
+        }
+        try(var w=new DebugWorld()){
+            w.enable();w.ticks(30);w.interaction("topmoney",USER,null);
+            w.discord.externalDelete(RANK,str(w.messages("rank").getFirst(),"id"));
+            w.advance(60000);w.command("alice","panel list");
+            require(w.paper.alice.last().contains("stopped"),"deleted panel not stopped");
+            w.disable();w.enable();w.ticks(30);w.advance(120000);
+            require(w.messages("rank").isEmpty(),"deleted STOP panel resurrected on restart");
+            pass("P31 external panel deletion stops refresh across restart");
+        }
+        try(var w=new DebugWorld()){
+            w.enable();
+            var message=new LinkedHashMap<>(w.discord.human("",false));
+            String first="https://cdn.discordapp.com/attachments/123/456/a.png?sig=fixture";
+            String second="https://media.discordapp.net/attachments/123/789/b.jpg";
+            message.put("attachments",List.of(map("url",first,"filename","&f%name%.png"),
+                map("url","https://example.org/invalid.png","filename","invalid.png"),
+                map("url",second,"filename","第二張.jpg")));
+            w.replay(message);
+            var line=w.paper.bob.messages.getLast();
+            require(w.visible(line).endsWith("[&f%name%.png] [第二張.jpg]")&&!w.visible(line).contains("https://"),
+                "attachment-only message must retain literal names and hide raw URLs");
+            equal(line.fixtureSegments().stream().filter(p->p.click()!=null&&p.click().fixtureAction().equals("open_url"))
+                .map(p->p.click().fixtureValue()).toList(),List.of(first,second),"attachment targets and order");
+            w.chat("alice","@everyone @here <@"+USER+">",false);
+            var sent=w.messages("chat").getLast();
+            var allowed=obj(sent.get("allowed_mentions"));
+            require(!str(sent,"content").contains("@")&&arr(allowed.get("parse")).isEmpty()&&arr(allowed.get("users")).isEmpty(),
+                "literal chat must not ping users or groups");
+            pass("P32 attachment-only message, multiple files, ignored foreign URL and literal mentions");
+        }
         System.out.println("RESULT: "+passed+" Paper fixture integration groups passed");
 
     }

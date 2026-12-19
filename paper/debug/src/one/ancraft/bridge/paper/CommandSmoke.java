@@ -75,6 +75,9 @@ public final class CommandSmoke {
             System.out.println("PASS CLI02 fresh install, root, help, aliases, console, missing token, permissions and invalid input");
             check(cli.tab("bob","/playermeet ").equals(List.of("help","link","unlink","tag","say")),"player Tab");
             check(cli.tab("bob","/discord re").isEmpty(),"permission Tab");
+            for(String input:List.of("/bridge help ","/discord panel ","/playermeet re")){
+                check(cli.tab("bob",input).isEmpty(),"guest saw restricted completions: "+input);
+            }
             check(cli.tab("alice","/bridge rel").equals(List.of("reload")),"admin prefix");
             check(cli.tab("alice","/bridge help ").equals(List.of("admin")),"help Tab");
             System.out.println("PASS CLI03 Tab without Discord");

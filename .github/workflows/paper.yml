@@ -16,11 +16,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      - run: ./paper/build-offline.sh
+      - run: bash paper/debug/offline-gate.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -30,6 +32,7 @@ jobs:
             paper/reports/*.txt
             paper/reports/*.log
   official-api:
+    needs: offline-regression
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
