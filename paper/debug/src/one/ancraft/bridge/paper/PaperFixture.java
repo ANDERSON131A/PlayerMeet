@@ -22,6 +22,10 @@ final class PaperFixture {
         SimPlayer(String name,double balance,boolean admin){this.name=name;this.balance=balance;id=UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8));permissions.addAll(Set.of("ancraftbridge.chat","ancraftbridge.link"));if(admin)permissions.add("ancraftbridge.admin");}
         public UUID getUniqueId(){return id;}
         public String getName(){return name;}
+        java.net.URL skin;
+        public com.destroystokyo.paper.profile.PlayerProfile getPlayerProfile(){
+            Bukkit.fixtureAssertMain();return ()->()->skin;
+        }
         String display; public Component displayName(){Bukkit.fixtureAssertMain();return Component.text(display==null?name:display);}
         public boolean hasPermission(String permission){return permissions.contains(permission);}
         boolean visible=true,vanished;

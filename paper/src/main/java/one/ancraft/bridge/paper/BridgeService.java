@@ -296,10 +296,9 @@ final class BridgeService implements AutoCloseable {
         try{var r=rest.get("guilds/"+config.guild()+"/members/"+linked.substring(3));if(r.code()==200){engine.identity().profile(profile(obj(r.object().get("user")),r.object()));profileUntil.put(linked,now+300000);}else profileUntil.put(linked,now+30000);}catch(Exception e){profileUntil.put(linked,now+30000);}finally{bound(profileUntil);}
     }
     List<String> completeMention(String prefix){return directory.complete(prefix);}
-    boolean chat(String uuid,String name,String text,String target){return chat(uuid,name,text,target,null);}
-    boolean chat(String uuid,String name,String text,String target,Consumer<String> feedback){
+    boolean chat(String uuid,String name,String avatarKey,String text,String target,Consumer<String> feedback){
         return submit(()->{
-            String actor="mc:"+uuid;engine.identity().profile(new Profile(actor,name,"https://mc-heads.net/avatar/"+uuid+"/128","",""));
+            String actor="mc:"+uuid;engine.identity().profile(new Profile(actor,name,"https://mc-heads.net/avatar/"+avatarKey+"/128","",""));
             refreshProfile(actor);List<Part> parts=new ArrayList<>();
             if(target!=null){
                 var resolved=directory.resolve(target);

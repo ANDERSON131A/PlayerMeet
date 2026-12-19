@@ -103,6 +103,21 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         return player.hasPermission("ancraftbridge.chat")&&player.isVisibleByDefault()
             &&player.getMetadata("vanished").stream().noneMatch(value->value.asBoolean());
     }
+    // Read Paper's already-loaded profile on the server thread. Never fetch a skin here.
+    private static String avatarKey(Player player){
+        try{
+            var skin=player.getPlayerProfile().getTextures().getSkin();
+            if(skin!=null&&"textures.minecraft.net".equalsIgnoreCase(skin.getHost())
+                &&skin.getPath().matches("/texture/[0-9a-fA-F]{32,64}")){
+                return skin.getPath().substring("/texture/".length()).toLowerCase(Locale.ROOT);
+            }
+        }catch(IllegalArgumentException | IllegalStateException ignored){
+            // A malformed profile from a skin provider must not interrupt chat.
+        }
+        UUID uuid=player.getUniqueId();
+        String name=player.getName();
+        return uuid.version()==3&&name.matches("[A-Za-z0-9_]{1,16}")?name:uuid.toString();
+    }
     private static String displayName(Player player){
         String name=text(player.displayName()).replaceAll("§[0-9A-FK-ORXa-fk-orx]","").strip();
         return name.isEmpty()?player.getName():name;
@@ -113,7 +128,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         Player p=e.getPlayer();
         // Sync listeners can still restrict viewers after AsyncChatEvent. Check every online player here.
         if(!p.hasPermission("ancraftbridge.chat")||!e.viewers().containsAll(Bukkit.getOnlinePlayers()))return;
-        s.chat(p.getUniqueId().toString(),displayName(p),text(e.message()),null);
+        s.chat(p.getUniqueId().toString(),displayName(p),avatarKey(p),text(e.message()),null,null);
     }
     @EventHandler(priority=EventPriority.MONITOR)
     public void join(PlayerJoinEvent e){presence(e.getPlayer(),e.joinMessage(),true);}
@@ -275,7 +290,7 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
                 if(args.length<3||(args[0].equalsIgnoreCase("say")&&!Wire.id(args[1]))){sender.sendMessage("用法 /"+label+(sub.equals("say")?" say <Discord ID>":" tag <暱稱或 ID>")+" <訊息>　按 Tab 選人");break;}
                 String message=String.join(" ",Arrays.copyOfRange(args,2,args.length));
                 if(message.length()>500){sender.sendMessage("訊息最多 500 字元");break;}
-                if(!s.chat(id,displayName(player),message,args[1],feedback(player.getUniqueId())))sender.sendMessage("Bridge busy");
+                if(!s.chat(id,displayName(player),avatarKey(player),message,args[1],feedback(player.getUniqueId())))sender.sendMessage("Bridge busy");
             }
             default->sender.sendMessage("未知指令。輸入 /"+label+" help 查看可用指令");
         }

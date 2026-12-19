@@ -26,6 +26,17 @@ public class StyleSmoke {
             var user=obj(sent.get("author"));
             assert str(user,"username").equals("[一般玩家]POTOCO76")&&str(user,"avatar_url").contains("mc-heads.net");
             assert w.discord.hookCreates==1;
+            assert str(user,"avatar_url").equals("https://mc-heads.net/avatar/Alice/128"):"offline UUID fallback";
+            for(String hash:java.util.List.of("a".repeat(64),"b".repeat(64))){
+                w.paper.alice.skin=java.net.URI.create("http://textures.minecraft.net/texture/"+hash).toURL();
+                w.chat("alice","skin",false);
+                var authorSkin=obj(w.messages("chat").getLast().get("author"));
+                assert str(authorSkin,"avatar_url").equals("https://mc-heads.net/avatar/"+hash+"/128"):"current skin";
+            }
+            w.paper.alice.skin=java.net.URI.create("https://example.org/texture/"+"a".repeat(64)).toURL();
+            w.chat("alice","fallback",false);
+            assert str(obj(w.messages("chat").getLast().get("author")),"avatar_url").equals("https://mc-heads.net/avatar/Alice/128");
+            w.paper.alice.skin=java.net.URI.create("https://textures.minecraft.net/texture/"+"b".repeat(64)).toURL();
             System.out.println("PASS S2 Discord webhook username="+str(user,"username")+" content="+str(sent,"content")+" avatar=MC");
             w.command("alice","link");assert w.interaction("link",USER,w.linkCode("alice")).equals("Account linked.");
             w.chat("alice","hi",false);sent=w.messages("chat").getLast();user=obj(sent.get("author"));
