@@ -79,6 +79,8 @@ PAPER Bob inbox=3
   丨 Discord 綁定 丨↣ [ /link [fixture-redacted] ]  點擊複製 · 30 秒內有效
   CLICK [ /link [fixture-redacted] ] => copy_to_clipboard "/link [fixture-redacted]"
 PAPER Hidden inbox=0
+PASS P26 missing Vault, invalid balance, stale panel, tie ordering and same-ID recovery
+PASS P27 valid empty economy is partial, not stale
 === SAMPLE t=0ms status=ready | webhook=manual | queued tasks=0 | pending=0 uncertain=0 inFlight=0 dropped=0 | history=baseline ready scheduler=2 ===
 DISCORD chat count=1
   100000000000000006 小明: webhook first | webhook second
@@ -146,6 +148,6 @@ PASS P20 persistent cursor restart, HTTP 403 isolation, manual recovery retries
 PASS P21 token-only guild/chat discovery, webhook ownership, creation, reuse and codeblock
 PASS P22 clickable help, command permissions, root, prefix and live panel completion
 PASS P23 configured chat resolves guild, permission fallback and repair
-PASS P24 online list and custom exact-match replies
+PASS P24 online list permissions, visibility, vanish/unvanish counts and exact-match replies
 PASS P25 multi-guild discovery fails closed
-RESULT: 25 Paper fixture integration groups passed
+RESULT: 27 Paper fixture integration groups passed

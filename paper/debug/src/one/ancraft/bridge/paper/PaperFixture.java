@@ -24,6 +24,12 @@ final class PaperFixture {
         public String getName(){return name;}
         String display; public Component displayName(){Bukkit.fixtureAssertMain();return Component.text(display==null?name:display);}
         public boolean hasPermission(String permission){return permissions.contains(permission);}
+        boolean visible=true,vanished;
+        public boolean isVisibleByDefault(){Bukkit.fixtureAssertMain();return visible;}
+        public List<org.bukkit.metadata.MetadataValue> getMetadata(String key){
+            Bukkit.fixtureAssertMain();
+            return key.equals("vanished")?List.of(()->false,()->vanished):List.of();
+        }
         public void sendMessage(String message){sendMessage(Component.text(message));}
         public void sendMessage(Component c){Bukkit.fixtureAssertMain();messages.add(c);}
         String last(){return messages.isEmpty()?"":PlainTextComponentSerializer.plainText().serialize(messages.getLast());}
@@ -64,8 +70,9 @@ final class PaperFixture {
     final SimScheduler scheduler=new SimScheduler();
     final SimPlugins plugins=new SimPlugins();
     final Map<String,SimPlayer> players=Map.of("alice",alice,"bob",bob,"hidden",hidden);
+    final Set<UUID> withoutAccount=new HashSet<>();
     final Economy economy=new Economy(){
-        public boolean hasAccount(OfflinePlayer p){Bukkit.fixtureAssertMain();return p instanceof SimPlayer;}
+        public boolean hasAccount(OfflinePlayer p){Bukkit.fixtureAssertMain();return p instanceof SimPlayer&&!withoutAccount.contains(p.getUniqueId());}
         public double getBalance(OfflinePlayer p){Bukkit.fixtureAssertMain();return ((SimPlayer)p).balance;}
     };
     PaperFixture(Path root){

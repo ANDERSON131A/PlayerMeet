@@ -1,0 +1,8 @@
+name: EconomyProbe
+main: staging.EconomyProbe
+version: '1'
+api-version: '26.1'
+depend: [PlayerMeet, Vault, Essentials]
+commands:
+  pmeconomyprobe:
+    description: Test synthetic offline accounts on a disposable loopback server

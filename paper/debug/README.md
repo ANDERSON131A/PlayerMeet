@@ -80,7 +80,7 @@ Core regression and JSON scenarios remain unchanged and execute as part of build
 - artifact-validation.txt
 - environment-probe.txt
 
-## Real Paper staging smoke (not executed in development VM)
+## Real Paper staging smoke
 
 Needs a real Paper 26.x server JAR, Java 25 JDK, and the plugin compiled against official Paper API:
 
@@ -92,7 +92,22 @@ python3 paper/debug/real-server-smoke.py \
   --accept-eula
 ```
 
-Read and accept the Minecraft EULA before passing the flag. The script starts an isolated temporary server bound to loopback, without Discord credentials, waits for startup, checks plugin enabling and `bridge status`, then stops it. This smoke tests actual loading and command registration, not authenticated Discord/Vault E2E. Official dependencies, real server JAR, and Java 25 were unavailable in the development VM; do not confuse fixture integration with real Minecraft server validation.
+Read and accept the Minecraft EULA before passing the flag. The script starts a temporary loopback server without Discord credentials, checks plugin enabling, console commands and configuration recovery, then stops it.
+
+### Vault / EssentialsX
+
+Use JDK 25 on PATH and the Maven classpath file from [G1](../../docs/STAGING.md). Test with Purpur 26.1.2 build 2591, Vault 1.7.3-b131 and EssentialsX 2.22.0:
+
+```bash
+python paper/debug/economy-smoke.py --accept-eula --server-jar "$PURPUR_JAR" \
+  --vault "$VAULT_JAR" --essentials "$ESSENTIALSX_JAR" --classpath "$RUNNER_TEMP/api.txt"
+```
+
+The disposable probe uses three synthetic offline players and two seeded Essentials accounts. It invokes the installed `VaultSnapshot` with a controlled clock and a one-player batch, changes a balance through Vault, then unregisters and restores the economy service mid-scan. The probe is built separately; never install it on a persistent server. The corresponding Discord panel assertions use the offline fixture (P10, P17, P26, P27).
+
+### Paired rollback drill
+
+After building the offline suite, use `./paper/debug/upgrade.sh "$OLD_OFFLINE_JAR" --rollback` with a trusted prior local build. U5 starts a third JVM with the original JAR and original synthetic backup, independent of the upgraded copy. Each JVM has a separate mock destination. Restoring pending operations against a shared real destination requires reconciliation to avoid duplicate sends.
 
 P19: reconnect history + named tags; P20: persisted cursor, denied REST isolation and retry. A01—A03: asynchronous core FIFO and in-flight checkpoint; W01: real concurrent loopback HTTP. S01: 24 simulated hours, not 24 real hours. H01—H05: recovery pagination, scope, cap and ambiguity.
 

@@ -80,7 +80,9 @@ final class BridgeService implements AutoCloseable {
         try{worker.schedule(()->flushStep(done),10,TimeUnit.MILLISECONDS);}catch(RejectedExecutionException ex){done.completeExceptionally(ex);}
     }
     one.ancraft.bridge.core.Ports.Clock clock(){return clock;}
-    void economy(Snapshot snap){providers.publish("economy",snap);}
+    void economy(Optional<Snapshot> snap){
+        if(snap.isEmpty()||!providers.publish("economy",snap.get()))providers.withdraw("economy");
+    }
     private final AtomicInteger pendingReplies=new AtomicInteger();
     private volatile List<String> onlineNames=List.of();
     private String listTrigger="", listFormat="";

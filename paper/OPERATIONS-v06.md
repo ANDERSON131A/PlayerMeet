@@ -26,8 +26,9 @@
 - `/playermeet tag 暱稱 訊息` 可按 Tab 補已觀察到的使用者。同名或空格暱稱建議點暱稱 使用 ID。一般玩家權限為 ancraftbridge.chat 和 ancraftbridge.link。
 - 管理員使用 `/playermeet help admin`，權限 ancraftbridge.admin 預設授予 OP。panel refresh 與 panel stop 可補面板 ID。未連線時，填好 Token 後可直接執行 `/playermeet reload` 重試初始化。已連線時可重載文案、事件、排行榜間隔、邀請連結、面板管理員與自訂規則。佇列未清空或設定無效時保留原設定。更換 Token、目的頻道、Webhook、雙向同步開關、歷史補發開關、排行榜開關或掃描批量需重啟。變更頻道前請備份，既有 checkpoint 有範圍保護，不會自動遷移。
 - 裸 `/help` 由伺服器管理。插件提供 `/playermeet help`、`/playermeet ?` 與指令說明資料，未覆寫伺服器指令。
-- Discord 的 list 顯示有跨服聊天權限的線上玩家。未整合隱身插件，若需隱身請將 messages.yml 的 list.trigger 設為空字串。replies.r1 至 r32 為精確匹配，歷史補發不會重複回覆。
+- Discord 的 list 僅列出有跨服聊天權限、預設可見且沒有任何 `vanished=true` 標記的玩家。名單與人數每 20 ticks 更新一次。只按觀察者隱藏、未設定上述標記的插件可能仍會曝光；此時將 messages.yml 的 list.trigger 設為空字串。replies.r1 至 r32 為精確匹配，歷史補發不會重複回覆。
 - /topmoney 預設在聊天頻道，每 60 秒更新。需要 Vault 及經濟供應者。panel-admins 空清單限管理伺服器或管理員，有填則限指定 ID。
+- `[Partial data]` 表示只掃描 Bukkit 已知帳號，`No records` 表示掃描成功但沒有資料。若供應者消失或讀取失敗，既有榜單下次更新會保留舊值並顯示 `[Stale data]`；首次取不到資料時不建立空榜。請用 `/playermeet diagnose` 檢查 `economy` 是否存在。掃描失敗後 30 秒重試，成功後等下次面板更新或執行 `/playermeet panel refresh wealth`。
 
 ## 設定範圍
 

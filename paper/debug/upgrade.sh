@@ -7,9 +7,11 @@ trap 'rm -rf "$scratch"' EXIT
 current=paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar
 previous=${1:-$current}
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) sep=';';; *) sep=':';; esac
-for step in seed verify; do
+steps=(seed verify)
+if [[ "${2:-}" == --rollback ]]; then steps+=(rollback); fi
+for step in "${steps[@]}"; do
     jar=$current
-    if [[ "$step" == seed ]]; then jar=$previous; fi
+    if [[ "$step" != verify ]]; then jar=$previous; fi
     test -f "$jar"
     echo "$step SHA256 $(sha256sum "$jar" | cut -d' ' -f1)"
     java -ea -cp "$jar${sep}paper/build/stubs${sep}paper/build/debug" one.ancraft.bridge.paper.UpgradeSmoke "$step" "$scratch"

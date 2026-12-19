@@ -90,7 +90,8 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
                 VaultSnapshot vault=new VaultSnapshot(config.scan(),runtime::economy,runtime.clock());
                 Bukkit.getScheduler().runTaskTimer(this,vault::tick,20L,1L);
             }
-            Bukkit.getScheduler().runTaskTimer(this,()->runtime.players(Bukkit.getOnlinePlayers().stream().filter(p->p.hasPermission("ancraftbridge.chat")).map(Player::getName).sorted().toList()),1L,20L);
+            Bukkit.getScheduler().runTaskTimer(this,()->runtime.players(Bukkit.getOnlinePlayers().stream()
+                .filter(BridgePlugin::publiclyListed).map(Player::getName).sorted().toList()),1L,20L);
             runtime.start();getLogger().info("PlayerMeet core initialized; Discord connects asynchronously.");
         }catch(Exception e){setup="啟動失敗，請檢查資料檔、頻道範圍和寫入權限";BridgeService failed=service;service=null;if(failed!=null)failed.close();Bukkit.getScheduler().cancelTasks(this);getLogger().severe("Bridge configuration/startup error: "+e.getClass().getSimpleName()+". Verify configuration and runtime-state.bin checksum/scope/permissions; do not delete existing state. Token not logged.");}
     }
@@ -98,6 +99,11 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
     @Override public boolean publishSnapshot(String provider,Snapshot snapshot){BridgeService s=service;return s!=null&&s.publishCustom(provider,snapshot);}
     @Override public boolean withdrawSnapshot(String provider){BridgeService s=service;return s!=null&&s.withdrawCustom(provider);}
     private static String text(Component c){return c==null?"":PlainTextComponentSerializer.plainText().serialize(c);}
+    private static boolean publiclyListed(Player player){
+        // EssentialsX retains a false marker after unvanishing. Any active marker takes precedence.
+        return player.hasPermission("ancraftbridge.chat")&&player.isVisibleByDefault()
+            &&player.getMetadata("vanished").stream().noneMatch(value->value.asBoolean());
+    }
     private static String displayName(Player player){
         String name=text(player.displayName()).replaceAll("§[0-9A-FK-ORXa-fk-orx]","").strip();
         return name.isEmpty()?player.getName():name;

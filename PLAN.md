@@ -63,6 +63,11 @@
 - 🔴 U11：可平行驗證 BridgePlugin 聊天收件範圍。用 Paper fixture 重現限區訊息外流，阻擋非全服收件的聊天，回歸公開、取消及權限案例。注意 Paper 非同步事件與主執行緒邊界。
 - 🟡 合併後跑 G0、G1，更新 TODO 與驗收證據。維持核心及資料格式相容；實際客戶端、Discord、Vault 和長跑另驗。
 
+## Task Breakdown — G4 經濟整合
+
+- 🔴 用 DebugCli 重現 Vault 消失或回傳非有限餘額時的榜單行為；VaultSnapshot 與 BridgeService 應區分不可用與空榜。驗收：保留舊排名、標記過期、恢復後沿用 ID。
+- 🟡 在隔離 Purpur 使用 Vault + EssentialsX，新增獨立 debug 探針驗證實際離線帳號、餘額變化和供應者失效。與 G2 玩家協議測試分開執行。探針不得進正式 JAR。
+
 ## 交付物清單
 
 core library build artifact、使用者 API、configuration schema/examples、SITL runner、unit/contract/scenario/property tests、CI recipe、真實執行報告與失敗重播、README 與 ADR。測試不得要求真實平台憑證或伺服器啟動。

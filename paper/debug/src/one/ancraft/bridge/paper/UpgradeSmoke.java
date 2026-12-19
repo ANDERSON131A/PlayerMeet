@@ -28,6 +28,22 @@ public final class UpgradeSmoke {
                 copy(w.data(),path);
                 System.out.println("PASS U1 previous JVM persisted account, history cursor and pending chat");return;
             }
+            if(args[0].equals("rollback")){
+                // Restore only the original offline backup, in a separate mock destination.
+                copy(path,w.data());
+                for(String name:DATA)assert Files.mismatch(w.data().resolve(name),path.resolve(name))==-1:name;
+                w.discord.hookExists=true;
+                w.enable();w.await(()->w.status().startsWith("ready"));w.flush();
+                assert w.messages("chat").stream().filter(m->str(m,"content").equals("waiting-before-restart")).count()==1;
+                w.chat("alice","after-rollback",false);
+                var restored=w.messages("chat").getLast();
+                assert str(restored,"content").equals("after-rollback");
+                assert str(obj(restored.get("author")),"username").equals("小明");
+                w.disable();w.enable();w.flush();
+                assert w.messages("chat").stream().filter(m->str(m,"content").equals("waiting-before-restart")).count()==1;
+                System.out.println("PASS U5 original JAR + matched backup, linked identity, pending replay once in fresh mock, second restart");
+                return;
+            }
             copy(path,w.data());w.discord.hookExists=true;w.discord.staleLink();w.discord.foreignCommand("foreign");
             w.enable();w.await(()->w.status().startsWith("ready"));w.flush();
             assert w.discord.hookCreates==0&&w.discord.stringCode()&&w.discord.commandNames().contains("foreign");

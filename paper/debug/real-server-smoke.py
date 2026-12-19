@@ -4,6 +4,7 @@ import argparse, os, pathlib, queue, shutil, subprocess, tempfile, threading, ti
 parser=argparse.ArgumentParser()
 parser.add_argument("--server-jar",required=True,type=pathlib.Path)
 parser.add_argument("--plugin-jar",required=True,type=pathlib.Path)
+parser.add_argument("--economy",nargs=3,type=pathlib.Path,metavar=("VAULT","ESSENTIALSX","PROBE"))
 parser.add_argument("--accept-eula",action="store_true",help="You have read and accept the Minecraft EULA")
 parser.add_argument("--java",default="java")
 parser.add_argument("--timeout",type=int,default=180)
@@ -19,6 +20,15 @@ with tempfile.TemporaryDirectory(prefix="playermeet-paper-real-") as root:
     shutil.copy2(args.server_jar,path/"server.jar")
     (path/"plugins").mkdir()
     shutil.copy2(args.plugin_jar,path/"plugins/PlayerMeet.jar")
+    if args.economy:
+        for jar,name in zip(args.economy,("Vault","Essentials","EconomyProbe")):
+            shutil.copy2(jar,path/f"plugins/{name}.jar")
+        (path/".pm-disposable").touch()
+        users=path/"plugins/Essentials/userdata"
+        users.mkdir(parents=True)
+        for i,name in enumerate(("PMAlpha","PMBeta"),1):
+            (users/f"00000000-0000-4000-8000-{i:012d}.yml").write_text(
+                f"last-account-name: {name}\nmoney: '125.50'\n",encoding="utf-8")
     (path/"eula.txt").write_text("eula=true\n")
     (path/"server.properties").write_text("server-ip=127.0.0.1\nserver-port=25591\nonline-mode=true\nview-distance=3\nsimulation-distance=3\nmotd=PlayerMeet isolated smoke test\n")
     env=dict(os.environ);env.pop("ANCRAFT_DISCORD_TOKEN",None)
@@ -62,6 +72,7 @@ with tempfile.TemporaryDirectory(prefix="playermeet-paper-real-") as root:
         ("discord reload", ("Bridge not configured",), restore_config),
         ("bridge status", ("Bridge not configured",)),
     ]
+    if args.economy: checks.append(("pmeconomyprobe",("PM_ECONOMY_PASS",)))
     index=0
     def issue():
         cmd,_,*actions=checks[index]
@@ -77,6 +88,8 @@ with tempfile.TemporaryDirectory(prefix="playermeet-paper-real-") as root:
                     raise SystemExit(f"FAIL: console pump ended before server was ready; check {index}/{len(checks)}")
                 continue
             print(line,end="",flush=True)
+            if args.economy and ("PM_ECONOMY_FAIL" in line or "Error occurred while enabling EconomyProbe" in line):
+                raise SystemExit("FAIL: economy probe")
             if "Enabling PlayerMeet" in line: enabled=True
             if "Error occurred while enabling PlayerMeet" in line or "Could not load" in line and "PlayerMeet" in line: failed=True
             if "Done (" in line and not ready:

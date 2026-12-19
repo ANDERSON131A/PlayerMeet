@@ -8,9 +8,11 @@ import static one.ancraft.bridge.paper.Wire.*;
 public final class DebugCli {
     static void require(boolean b,String detail){if(!b)throw new AssertionError(detail);}
     static void equal(Object a,Object b,String detail){require(Objects.equals(a,b),detail+": expected "+b+", got "+a);}
-    private static void pass(String text){System.out.println("PASS "+text);}
+    private static int passed;
+    private static void pass(String text){passed++;System.out.println("PASS "+text);}
     private static String lastContent(DebugWorld w,String channel){return str(w.messages(channel).getLast(),"content");}
     static void all()throws Exception{
+        passed=0;
         try(var w=new DebugWorld()){
             w.writeConfig(false);w.enable();require(w.status().contains("not configured"),"missing settings safe");equal(w.scheduled(),0,"no tasks");w.command("alice","status");require(w.paper.alice.last().contains("not configured"),"status");
             w.disable();w.writeConfig(true);w.enable();require(w.status().startsWith("ready"),"ready");equal(w.paper.plugins.listeners.size(),1,"listener");pass("P01 onEnable missing settings / configured startup and listener registration");
@@ -58,6 +60,34 @@ public final class DebugCli {
             w.command("alice","unlink");w.chat("alice","unlinked",false);require(lastContent(w,"chat").contains("[Alice]"),"unlink profile fallback");pass("P15 disable cleanup, restart persisted link, unlink");
             w.disable();equal(w.scheduled(),0,"tasks stopped");w.snapshot();
 
+        }
+        try(var w=new DebugWorld()){
+            w.enable();w.ticks(30);w.interaction("topmoney",USER,null);
+            String panel=str(w.messages("rank").getFirst(),"id");
+            String good=lastContent(w,"rank");
+            require(good.contains("1. Alice: 1200.0"),"initial ranking");
+            w.paper.plugins.hasVault=false;
+            w.advance(60000);w.ticks(5);w.command("alice","panel refresh wealth");
+            require(lastContent(w,"rank").contains("Alice: 1200.0")&&lastContent(w,"rank").contains("[Stale data]"),
+                "missing Vault must retain the previous ranking and mark it stale: "+lastContent(w,"rank"));
+            String stale=lastContent(w,"rank");
+            w.paper.plugins.hasVault=true;w.paper.alice.balance=Double.NaN;
+            w.advance(30000);w.ticks(5);w.command("alice","panel refresh wealth");
+            equal(lastContent(w,"rank"),stale,"invalid balance cannot replace good data or repeat stale marker");
+            w.paper.alice.balance=850;
+            w.advance(60000);w.ticks(5);w.command("alice","panel refresh wealth");
+            String recovered=lastContent(w,"rank");
+            require(recovered.contains("1. Alice: 850.0\n2. Bob: 850.0")&&!recovered.contains("[Stale data]"),"tie ordering and recovery");
+            equal(w.messages("rank").size(),1,"only one ranking");
+            equal(str(w.messages("rank").getFirst(),"id"),panel,"same ranking ID after recovery");
+            pass("P26 missing Vault, invalid balance, stale panel, tie ordering and same-ID recovery");
+            w.paper.players.values().forEach(player->w.paper.withoutAccount.add(player.getUniqueId()));
+            w.advance(60000);w.ticks(5);w.command("alice","panel refresh wealth");
+            String empty=lastContent(w,"rank");
+            require(empty.contains("No records")&&empty.contains("[Partial data]")&&!empty.contains("[Stale data]"),
+                "successful empty scan must not be mistaken for a provider outage");
+            equal(str(w.messages("rank").getFirst(),"id"),panel,"empty panel keeps ID");
+            pass("P27 valid empty economy is partial, not stale");
         }
         try(var w=new DebugWorld()){
             w.writeConfig(true,true);w.enable();
@@ -167,8 +197,16 @@ public final class DebugCli {
             w.enable();w.ticks(25);w.incoming("list",false);
             w.await(()->w.messages("chat").stream().anyMatch(m->str(m,"content").contains("Alice")));
             require(!lastContent(w,"chat").contains("Hidden"),"list respects chat permission");
+            w.paper.alice.vanished=true;w.paper.bob.visible=false;w.ticks(21);
+            w.incoming("list",false);
+            require(lastContent(w,"chat").contains("線上 0 人")&&!lastContent(w,"chat").contains("Alice")
+                &&!lastContent(w,"chat").contains("Bob"),"list leaked a vanished name or count: "+lastContent(w,"chat"));
+            w.paper.alice.vanished=false;w.paper.bob.visible=true;w.ticks(21);
+            w.incoming("list",false);
+            require(lastContent(w,"chat").contains("線上 2 人")&&lastContent(w,"chat").contains("Alice、Bob"),
+                "list must restore unvanished players");
             w.incoming("!ip",false);w.await(()->lastContent(w,"chat").equals("範例回覆"));
-            pass("P24 online list and custom exact-match replies");
+            pass("P24 online list permissions, visibility, vanish/unvanish counts and exact-match replies");
         }
         try(var w=new DebugWorld()){
             w.yaml("discord:\n  token: fixture-token\n");w.discord.multi=true;
@@ -177,7 +215,7 @@ public final class DebugCli {
             equal(w.discord.hookCreates,0,"no webhook on ambiguous guild");
             pass("P25 multi-guild discovery fails closed");
         }
-        System.out.println("RESULT: 25 Paper fixture integration groups passed");
+        System.out.println("RESULT: "+passed+" Paper fixture integration groups passed");
 
     }
     private static final List<String> COMMANDS=List.of(
