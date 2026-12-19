@@ -10,4 +10,5 @@
 - 測試不靠 sleep；注入 VirtualClock、VirtualScheduler、DeterministicIdGenerator。固定 seed，記錄失敗 scenario。
 - 不承諾 exactly-once；明確處理重送、未知結果及復原。
 - 不交付空殼或假裝通過未執行的測試。記錄真實指令、退出碼、測試報告和未完成項目。
+- 服主要求先做完能在本機完成的測試，再進入實機驗收。實機前用完整 Git 歷史的乾淨副本跑 `bash paper/debug/offline-gate.sh`，核對退出碼、當次報告及本次改動的未覆蓋情境。失敗先修正與回歸，不拿實服代替可離線重現的檢查。
 - 如文件互相矛盾，優先 TODO 中使用者後續修正及 REQUIREMENTS 中的明確需求，再依 ADR 與驗收矩陣釐清；重大變更另立 ADR。

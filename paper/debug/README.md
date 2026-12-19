@@ -11,7 +11,8 @@ The CLI, simulated Paper API, mock server and test classes are **not included in
 From repository root, with Java 21+:
 
 ```bash
-./paper/build-offline.sh       # compile + run every test
+bash paper/debug/offline-gate.sh  # full checkout: suite, ExtraAudit, sample assertions, 4 upgrade/rollback drills
+./paper/build-offline.sh       # compile + run the main suite only
 ./paper/debug.sh commands      # packaged aliases, permissions, help, Tab, reload from zero setup, rollback
 ./paper/debug.sh call BridgePlugin.onCommand bob /playermeet  # root menu and click actions
 ./paper/debug.sh list          # supported function/class entrypoints
@@ -66,6 +67,11 @@ Each CLI process uses a temporary data folder, local loopback HTTP, fixture toke
 | P14 | HTTP 403 rejection and subsequent delivery |
 | P15 | disable cancels scheduled jobs, instance restart, persisted link/unlink |
 | P16 | actual loopback Webhook GET/POST/PATCH, linked nickname and avatar, same-author merge |
+| P28 | mock stores the message but returns HTTP 503; retry waits for nonce evidence and keeps FIFO |
+| P29 | restart with unknown remote result; permission and confirmation required to abandon |
+| P30 | transient failure deleting a temporary alert; retry preserves permanent history |
+| P31 | externally deleted STOP panel stays stopped across restart |
+| P32 | multiple attachments without text, literal filenames, ignored foreign URL, no unintended pings |
 | G01 | real JDK WebSocket client handshake, HELLO and IDENTIFY |
 | G02 | actual heartbeat and ACK |
 | G03 | reconnect and RESUME session / sequence |

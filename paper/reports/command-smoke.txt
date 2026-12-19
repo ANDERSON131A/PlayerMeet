@@ -17,6 +17,9 @@ console > /bridge reload => Bridge not configured · 請設定 config.yml 的 di
 PASS CLI02 fresh install, root, help, aliases, console, missing token, permissions and invalid input
 bob > /playermeet <TAB> => [help, link, unlink, tag, say]
 bob > /discord re<TAB> => []
+bob > /bridge help <TAB> => []
+bob > /discord panel <TAB> => []
+bob > /playermeet re<TAB> => []
 alice > /bridge rel<TAB> => [reload]
 alice > /bridge help <TAB> => [admin]
 PASS CLI03 Tab without Discord

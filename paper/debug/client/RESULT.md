@@ -9,6 +9,8 @@
 
 此次驗證的是協議封包，未實際操作官方 GUI、點擊或系統剪貼簿。
 
+**後續離線回歸**：`5c04488` 在 CLI03 對 `/bridge help `、`/discord panel ` 和 `/playermeet re` 直接核對一般玩家的 `onTabComplete`，三者均回傳 `[]`，見 [command-smoke.txt](../../reports/command-smoke.txt)。協議層的「未回包」仍單獨記錄。
+
 ## 初次驗收：84c4dae
 
 2026-12-19，Windows。`84c4dae` 建置的 PlayerMeet 0.6.4-SNAPSHOT，依

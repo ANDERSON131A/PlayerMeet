@@ -12,6 +12,8 @@
 
 ### 指令驗收
 
+進入實機測試前，先在完整 Git 歷史的獨立副本以 JDK 21 執行 `bash paper/debug/offline-gate.sh`。它會執行主套件、額外檢查、驗證重播結果，再用四個舊版本測試升級和回滾。退出碼 0 且摘要末行為 `PASS offline gate` 才算通過。詳見 [G0 驗收順序](docs/STAGING.md)。
+
 每次 `./paper/build-offline.sh` 均會用空白資料目錄測試候選 JAR。單獨執行 `./paper/debug.sh commands` 可重現玩家、管理員與主控台操作，詳細紀錄在 [command-smoke.txt](paper/reports/command-smoke.txt)。離線測試從 JAR 讀取 plugin.yml，透過模擬命令分派呼叫實際處理函式。主控台 `/help` 見 [G1](docs/STAGING.md)，客戶端渲染待驗。
 
 遊戲聊天只在發言者有聊天權限、事件未取消且所有線上玩家都在收件名單內時轉發。若聊天插件的私有頻道未反映在收件名單，請先關閉 `chat.mc-to-discord`，在隔離服驗證後再啟用。詳見 [收件範圍限制](docs/adr/008-chat-viewers.md)。

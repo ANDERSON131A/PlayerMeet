@@ -68,6 +68,11 @@
 - 🔴 用 DebugCli 重現 Vault 消失或回傳非有限餘額時的榜單行為；VaultSnapshot 與 BridgeService 應區分不可用與空榜。驗收：保留舊排名、標記過期、恢復後沿用 ID。
 - 🟡 在隔離 Purpur 使用 Vault + EssentialsX，新增獨立 debug 探針驗證實際離線帳號、餘額變化和供應者失效。與 G2 玩家協議測試分開執行。探針不得進正式 JAR。
 
+## Task Breakdown — 離線優先
+
+- 任何實機驗收前先用完整歷史的獨立副本執行 G0。失敗即停止進入實機階段；新的缺陷先加入可重播回歸。
+- 核對 503 回覆不明、重啟後核對與放棄、TTL 刪除重試、面板刪除、純附件及權限補全；四版合成資料逐一跑升級與回滾。
+
 ## 交付物清單
 
 core library build artifact、使用者 API、configuration schema/examples、SITL runner、unit/contract/scenario/property tests、CI recipe、真實執行報告與失敗重播、README 與 ADR。測試不得要求真實平台憑證或伺服器啟動。

@@ -150,4 +150,9 @@ PASS P22 clickable help, command permissions, root, prefix and live panel comple
 PASS P23 configured chat resolves guild, permission fallback and repair
 PASS P24 online list permissions, visibility, vanish/unvanish counts and exact-match replies
 PASS P25 multi-guild discovery fails closed
-RESULT: 27 Paper fixture integration groups passed
+PASS P28 HTTP 503 after create, no blind resend, nonce echo recovers FIFO
+PASS P29 uncertain create survives restart, only explicit admin abandon unblocks
+PASS P30 HTTP 503 on TTL delete, retry removes only the alert
+PASS P31 external panel deletion stops refresh across restart
+PASS P32 attachment-only message, multiple files, ignored foreign URL and literal mentions
+RESULT: 32 Paper fixture integration groups passed

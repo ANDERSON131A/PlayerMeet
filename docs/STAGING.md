@@ -4,6 +4,10 @@
 
 ## G0　重現已知基線
 
+**先離線，再實機。** 在完整 Git 歷史的乾淨副本，用 JDK 21 執行 `bash paper/debug/offline-gate.sh`。退出碼必須為 0，且當次 `paper/reports/offline-gate.txt` 必須以 `PASS offline gate` 結束。若失敗、缺少舊提交、或最新程式尚未跑過，先排除問題，暫停後續實機測試。CI 的 `official-api` 也依賴這個檢查。
+
+此腳本會依次執行以下離線套件、ExtraAudit、sample 時間點與附件斷言，以及 `d4a6fe5`、`dbccabc`、`b15449e`、`7577f71` 四個歷史版本的合成升級及回滾。只從 Git 匯出舊版原始碼與資源，以 JDK 21 重建測試 JAR。需要 Bash、Git、tar、awk、diff、coreutils。以下分步命令供定位失敗使用。
+
 從 repo 根目錄在 Bash 執行。測試會重新產生受版本控制的 reports，建議在獨立 clone 跑，檢閱差異後僅提交有意保留的結果。建議 Linux、Git、Python 3、curl、coreutils、JDK 21。正式建置另用 JDK 25。
 
 ```bash
@@ -22,6 +26,8 @@ java -ea -cp "paper/build/PlayerMeet-OFFLINE-CANDIDATE.jar${sep}paper/build/stub
 ```
 
 - 基線 `7577f71` 共 16 行 RESULT、139 項或情境組，CLI 6 組已包含在內。ExtraAudit A1–A3 另計。詳見 paper/reports/requirements-audit.txt、style-smoke.txt、link-smoke.txt、command-smoke.txt 及 upgrade-matrix.txt。測試數量不代表覆蓋率。迭代新增測試後應更新統計。
+- `ca855f3` 乾淨副本：145 項或情境組。`5c04488` 起主套件加入 [P28–P32](../paper/reports/paper-fixture-tests.txt)，共 150 項或情境組（含 32 組 Paper fixture）。ExtraAudit、sample 和跨版本驗收分開記錄，避免重複加總 U1–U4。三個未收到協議回包的 Tab 請求另在 [CLI03](../paper/reports/command-smoke.txt) 核對插件回傳空清單；不能據此聲稱客戶端收到空封包。
+- Windows Git Bash：`5c04488` 初次整合驗收在舊版 seed 階段 exit 1（`NoClassDefFoundError: GatewayLink`），確認 JAR 內有該類別，但 `;` 分隔的 classpath 未轉換 POSIX 絕對路徑。`ed19602` 使用 `cygpath -am` 修正。另在獨立副本注入建置失敗 exit 23，驗證腳本原樣傳回 23、寫入 FAIL 且不執行後續步驟。
 - 交接時在乾淨 clone 重跑。見 paper/reports/handoff-sample.txt。虛擬 5、60、65 秒時臨時通知剩 3、2、0 則，固定歷史一直是 1 則。MC 顯示「丨 小明 丨↣ 看我蓋的房子 [house.png]」。這個 sample 使用 DebugWorld 的舊 properties，刻意設 webhook.enabled=false。要看自建與重用請跑 StyleSmoke、P21、P23、ExtraAudit。不可拿 sample 的 off 推斷 YAML 預設。
 - `./paper/debug.sh shell` 可持續注入事件。其他入口見 paper/debug/README.md。測試替身只有本機連線。輸出檔可能含合成 ID，實服採樣要另行脫敏。
 - 升級測試先在舊 commit 的獨立 clone 執行 build-offline.sh，再回新 clone 執行 `./paper/debug/upgrade.sh /absolute/path/to/old.jar`。依次用 d4a6fe5、dbccabc、b15449e。原紀錄的 0.6.3 使用當時封存的 JAR，重建不保證逐位元相同。測試會執行舊程式，只用可信本地建置。合成檔案不可取代真實資料副本演練。
