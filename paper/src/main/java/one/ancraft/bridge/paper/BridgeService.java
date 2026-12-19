@@ -87,10 +87,12 @@ final class BridgeService implements AutoCloseable {
     private final AtomicInteger pendingReplies=new AtomicInteger();
     private volatile List<String> onlineNames=List.of();
     private String listTrigger="", listFormat="",listEmpty="",listPlayer="",listSeparator="";
+    private boolean listEmbed;
     private final Map<String,String> replies=new LinkedHashMap<>();
     private final Set<String> responded=new LinkedHashSet<>();
     void configureChat(Properties messages){
         replies.clear();listTrigger=messages.getProperty("list.trigger","list");
+        listEmbed=Boolean.parseBoolean(messages.getProperty("list.embed","false"));
         String legacy=messages.getProperty("list.format","線上 {count} 人　{players}");
         boolean classic=legacy.equals("線上 {count} 人　{players}");
         listFormat=classic?"**正在公開顯示的線上玩家有 〖`✔`〗⫸{count} 》**\n{players}":legacy;
@@ -109,7 +111,8 @@ final class BridgeService implements AutoCloseable {
         String input=str(d,"content").strip(),mid=str(d,"id");
         boolean link=linkText(input);
         String answer=link?"":replies.get(input);
-        if(!link&&!listTrigger.isBlank()&&listTrigger.equalsIgnoreCase(input)){
+        boolean listing=!link&&!listTrigger.isBlank()&&listTrigger.equalsIgnoreCase(input);
+        if(listing){
             var names=onlineNames;
             String rows=names.stream().map(name->listPlayer.replace("{displayname}",name.replaceAll("\\R"," ")))
                 .collect(java.util.stream.Collectors.joining(listSeparator));
@@ -125,10 +128,19 @@ final class BridgeService implements AutoCloseable {
             catch(IOException e){answer="綁定儲存失敗，請重新取得綁定碼。";}
             if(answer.equals("Wait before retrying."))return true;
         }
-        String body=answer.length()>1900?answer.substring(0,1900)+"…":answer;
+        boolean embed=listing&&listEmbed;
+        int limit=embed?4096:1901;
+        if(answer.length()>limit){
+            int end=limit-1;
+            if(Character.isHighSurrogate(answer.charAt(end-1)))end--;
+            answer=answer.substring(0,end)+"…";
+        }
+        var payload=map("allowed_mentions",map("parse",List.of()),"nonce",mid,"enforce_nonce",true);
+        if(embed)payload.put("embeds",List.of(map("color",0x6283a0,"description",answer)));
+        else payload.put("content",answer);
         pendingReplies.incrementAndGet();
         try{interactions.execute(()->{
-            try{var result=rest.request("POST","channels/"+config.chat()+"/messages",map("content",body,"allowed_mentions",map("parse",List.of()),"nonce",mid,"enforce_nonce",true),true);
+            try{var result=rest.request("POST","channels/"+config.chat()+"/messages",payload,true);
                 if(result.code()/100==2)submit(()->{var m=transport.observed(result.object());if(transport.isTail(m))engine.observe(m);});
                 else log.accept("Chat command response HTTP "+result.code());
             }catch(Exception ex){log.accept("Chat command response failed");}finally{pendingReplies.decrementAndGet();}

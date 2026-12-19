@@ -329,6 +329,27 @@ public final class DebugCli {
             equal(lastContent(w,"chat"),"2: Alice、Alice","custom template retained");
             pass("P34 ANCRAFT list retention, duplicate display names, legacy and custom templates");
         }
+        try(var w=new DebugWorld()){
+            w.enable();w.ticks(25);w.incoming("list",false);
+            String plain=lastContent(w,"chat");
+            w.templates("list:\n  embed: true\nreplies:\n  r1:\n    trigger: 'QQ'\n    text: '幫QQ'\n");
+            w.command("alice","reload");w.incoming("list",false);
+            var reply=w.messages("chat").getLast();
+            var card=obj(arr(reply.get("embeds")).getFirst());
+            equal(str(card,"description"),plain,"same roster template");
+            equal(lng(card,"color"),0x6283a0L,"brand color");
+            equal(str(reply,"content"),"","no duplicate text");
+            w.incoming("QQ",false);
+            equal(lastContent(w,"chat"),"幫QQ","other replies stay plain");
+            w.paper.alice.vanished=true;w.paper.bob.visible=false;w.ticks(21);
+            w.incoming("list",false);
+            var empty=obj(arr(w.messages("chat").getLast().get("embeds")).getFirst());
+            equal(str(empty,"description"),"**`〖⚠〗⫸`沒有可顯示的線上玩家**","empty card");
+            w.templates("list:\n  embed: false\n");w.command("alice","reload");w.incoming("list",false);
+            equal(lastContent(w,"chat"),str(empty,"description"),"restore plain on reload");
+            equal(w.messages("chat").size(),10,"one reply per request");
+            pass("P35 optional list embed, reload both ways, empty roster and unrelated replies");
+        }
         System.out.println("RESULT: "+passed+" Paper fixture integration groups passed");
 
     }
