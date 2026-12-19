@@ -3,6 +3,7 @@ package one.ancraft.bridge.paper;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import org.bukkit.command.*;
+import net.kyori.adventure.text.format.TextColor;
 import static one.ancraft.bridge.paper.MockDiscord.*;
 import static one.ancraft.bridge.paper.Wire.*;
 
@@ -55,6 +56,18 @@ public final class CommandSmoke {
         var result=w.entry().onTabComplete(w.paper.player(who),command,p[0],Arrays.copyOfRange(p,1,p.length));
         System.out.println(who+" > "+line+"<TAB> => "+result);return result;
     }
+    private static void checkMenu(PaperFixture.SimPlayer player,String label,boolean admin){
+        String title=admin?"管理工具":"跨服聊天";
+        String first="/"+label+(admin?" status":" link");
+        check(player.last().startsWith("丨 PlayerMeet 丨↣ "+title+"\n囗 "+first+" 丨↣ "),"ANCRAFT heading and command layout");
+        var parts=player.messages.getLast().fixtureSegments();
+        check(parts.stream().anyMatch(p->p.text().equals("PlayerMeet")&&TextColor.color(0x6283a0).equals(p.color())),"brand RGB");
+        check(parts.stream().anyMatch(p->p.text().equals(first)&&TextColor.color(0x0071bc).equals(p.color())
+            &&p.click()!=null&&p.click().fixtureAction().equals("suggest_command")&&p.click().fixtureValue().equals(first+" ")&&p.hover()!=null),"command RGB and action");
+        check(parts.stream().anyMatch(p->p.text().equals(" 丨↣ ")&&TextColor.color(0xffffff).equals(p.color())&&p.click()==null),"white separator");
+        String warning="/"+label+(admin?" abandon":" unlink");
+        check(parts.stream().anyMatch(p->p.text().equals(warning)&&TextColor.color(0xed1e79).equals(p.color())),"destructive command RGB");
+    }
     public static void main(String[] args)throws Exception{
         check(System.getenv("ANCRAFT_DISCORD_TOKEN")==null,"unset token before running");
         try(var w=new DebugWorld()){
@@ -62,8 +75,10 @@ public final class CommandSmoke {
             for(String label:cli.labels){
                 String menu=cli.run("bob","/"+label,"/"+label+" link");
                 check(!menu.contains("reload"),"admin controls leaked");
+                checkMenu(w.paper.bob,label,false);
                 cli.run("bob","/"+label+" help","按 Tab");
                 cli.run("alice","/"+label+" help admin","/"+label+" reload");
+                checkMenu(w.paper.alice,label,true);
             }
             cli.run("console","/playermeet","管理工具");
             cli.run("bob","/discord ?","跨服聊天");

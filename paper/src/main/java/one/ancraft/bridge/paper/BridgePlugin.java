@@ -13,7 +13,7 @@ import io.papermc.paper.event.player.ChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
-import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import static one.ancraft.bridge.core.Model.*;
 
@@ -132,23 +132,31 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
         });
     }
     private String msg(String key,String fallback){return messages.getProperty(key,fallback);}
+    private static final TextColor BRAND=TextColor.color(0x6283a0), WHITE=TextColor.color(0xffffff),
+        ACTION=TextColor.color(0x0071bc), POSITIVE=TextColor.color(0x00a163), WARNING=TextColor.color(0xed1e79);
+    private static Component heading(String title){
+        return Component.text("丨 ",WHITE).append(Component.text(title,BRAND)).append(Component.text(" 丨↣ ",WHITE));
+    }
+    private static Component helpRow(String command,String description,TextColor color,String draft){
+        return Component.text("\n囗 ",color)
+            .append(Component.text(command,color).clickEvent(ClickEvent.suggestCommand(draft))
+                .hoverEvent(HoverEvent.showText(Component.text("點擊填入指令，按 Enter 確認",WHITE))))
+            .append(Component.text(" 丨↣ ",WHITE)).append(Component.text(description,WHITE));
+    }
     private void showLink(UUID id,String code,long seconds){
         Bukkit.getScheduler().runTask(this,()->{
             Player player=Bukkit.getPlayer(id);
             if(player==null||!player.hasPermission("ancraftbridge.link"))return;
             String command="/link "+code;
-            var white=net.kyori.adventure.text.format.TextColor.color(0xffffff);
-            var blue=net.kyori.adventure.text.format.TextColor.color(0x6283a0);
             String ttl=seconds%60==0?(seconds/60)+" 分鐘":seconds+" 秒";
-            Component copy=Component.text("[ "+command+" ]",NamedTextColor.AQUA)
+            Component copy=Component.text(command,POSITIVE)
                 .clickEvent(ClickEvent.copyToClipboard(command))
                 .hoverEvent(HoverEvent.showText(Component.text(msg("command.link-hover","點擊複製整行指令，貼到 Discord"))));
-            player.sendMessage(Component.text("丨 ",white).append(Component.text("Discord 綁定",blue))
-                .append(Component.text(" 丨↣ ",white)).append(copy)
-                .append(Component.text("  "+msg("command.link-hint","點擊複製 · {ttl}內有效").replace("{ttl}",ttl),white)));
+            player.sendMessage(heading("Discord 綁定").append(copy)
+                .append(Component.text(" 丨 "+msg("command.link-hint","點擊複製 丨 {ttl}內有效").replace("{ttl}",ttl),WHITE)));
         });
     }
-    private Consumer<String> feedback(UUID id){return message->Bukkit.getScheduler().runTask(this,()->{Player player=Bukkit.getPlayer(id);if(player!=null)player.sendMessage(Component.text("PlayerMeet  ›  ",NamedTextColor.AQUA).append(Component.text(message)));});}
+    private Consumer<String> feedback(UUID id){return message->Bukkit.getScheduler().runTask(this,()->{Player player=Bukkit.getPlayer(id);if(player!=null)player.sendMessage(heading("PlayerMeet").append(Component.text(message,WHITE)));});}
     private static final Map<String,String> HELP=Map.ofEntries(
         Map.entry("help","顯示指令與用法"),Map.entry("link","取得 Discord 綁定碼"),
         Map.entry("unlink","解除帳號綁定"),Map.entry("tag","<暱稱> <訊息>　按 Tab 選人"),
@@ -166,18 +174,17 @@ public final class BridgePlugin extends JavaPlugin implements Listener, PlayerMe
     }
     private void help(CommandSender sender,String label,boolean admin){
         if(admin&&!sender.hasPermission("ancraftbridge.admin")){denied(sender);return;}
-        Component menu=Component.text("PlayerMeet  ·  "+(admin?"管理工具":"跨服聊天"),NamedTextColor.LIGHT_PURPLE);
+        Component menu=heading("PlayerMeet").append(Component.text(admin?"管理工具":"跨服聊天",WHITE));
         for(String name:commands(sender)){
             if(name.equals("help")||admin==Set.of("link","unlink","say","tag").contains(name))continue;
             String line="/"+label+" "+name;
-            menu=menu.append(Component.text("\n  "+line,NamedTextColor.AQUA)
-                .clickEvent(ClickEvent.suggestCommand(line+" ")).hoverEvent(HoverEvent.showText(Component.text("點擊填入指令，按 Enter 確認"))))
-                .append(Component.text("  "+HELP.get(name)));
+            TextColor color=name.equals("unlink")||name.equals("abandon")?WARNING:ACTION;
+            menu=menu.append(helpRow(line,HELP.get(name),color,line+" "));
         }
-        if(!admin&&invite.startsWith("https://discord.gg/"))menu=menu.append(Component.text("\n  "+msg("command.invite","加入 Discord：{invite}").replace("{invite}",invite),NamedTextColor.BLUE).clickEvent(ClickEvent.openUrl(invite)));
+        if(!admin&&invite.startsWith("https://discord.gg/"))menu=menu.append(Component.text("\n囗 "+msg("command.invite","加入 Discord：{invite}").replace("{invite}",invite),POSITIVE).clickEvent(ClickEvent.openUrl(invite)));
         if(sender instanceof Player&&sender.hasPermission("ancraftbridge.admin")){
             String switchPage="/"+label+" help"+(admin?"":" admin");
-            menu=menu.append(Component.text("\n  "+switchPage+"  › "+(admin?"玩家指令":"管理工具"),NamedTextColor.AQUA).clickEvent(ClickEvent.suggestCommand(switchPage)));
+            menu=menu.append(helpRow(switchPage,admin?"玩家指令":"管理工具",POSITIVE,switchPage));
         }
         if(sender instanceof Player player)player.sendMessage(menu);else sender.sendMessage(text(menu));
     }

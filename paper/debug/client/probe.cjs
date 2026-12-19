@@ -88,7 +88,7 @@ async function probe (op, limited = false) {
       await tab('/playermeet ', expected)
       await command('discord', /G2 conflict owner/)
       if (limited) {
-        await command('playermeet:bridge', /^PlayerMeet\s+·\s+跨服聊天$/)
+        await command('playermeet:bridge', /^丨 PlayerMeet 丨↣ 跨服聊天$/)
         for (const action of ['link', 'unlink', 'tag hi hello', 'say 123 hi', 'reload']) {
           await command(`playermeet:bridge ${action}`, /你沒有權限執行這個指令/)
         }

@@ -46,7 +46,7 @@
 | chat.tag-hover | 點擊暱稱標註對方 | 提及懸停提示 | P05、P07 | 待實服 |
 | chat.attachment-hover | 開啟 {name} | 附件懸停提示 | P05、A1 | 待實服 |
 | command.link-hover | 點擊複製整行指令… | 綁定碼懸停 | P09、LinkSmoke | 待實服 |
-| command.link-hint | 點擊複製 · {ttl}內有效 | 綁定碼尾註；{ttl} 代入時效 | P09、LinkSmoke | 待實服 |
+| command.link-hint | `點擊複製 丨 {ttl}內有效` | 綁定碼尾註；{ttl} 代入時效 | P09、LinkSmoke | 待實服 |
 | command.invite | 加入我們的 Discord：{invite} | 根選單邀請行（連結格式正確才顯示） | P24 | 待實服 |
 | command.permission-denied | 你沒有權限執行這個指令 | 權限拒絕文案 | P02、CommandSmoke | 待實服 |
 | list.trigger | list | 清單觸發詞；清空可停用。排除無聊天權限、預設不可見及 `vanished=true` 的玩家 | P24 | 待實服核對隱身插件 |
